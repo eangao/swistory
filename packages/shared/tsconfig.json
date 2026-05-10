@@ -1,0 +1,5 @@
+{
+  "extends": "@swistory/config-typescript/library.json",
+  "include": ["lib/**/*.ts", "types/**/*.ts", "schemas/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

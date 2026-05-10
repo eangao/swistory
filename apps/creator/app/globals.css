@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* ============================================================================
+ * swiStory theme tokens — single source of truth.
+ *
+ * ALL theme values live here as CSS variables. Tailwind utilities reference
+ * them via `var(--swi-*)`. Components reference them via Tailwind classes
+ * (`bg-swi-bg`, `text-swi-ink`, etc).
+ *
+ * VP Brand may refresh the warm palette before public launch by editing
+ * THIS BLOCK alone — no component edits required, no Tailwind config edits
+ * required. (Build prompt §3.)
+ *
+ * RULE: do not hard-code any of these hex values, font names, or radii
+ * anywhere outside this file. Linter rule will be added in DEFERRED.md
+ * follow-up to enforce.
+ *
+ * RULE: SwiVerse colors (#0a0a12, #7c5cfc, #ec4899) MUST NEVER appear on
+ * any swiStory surface. (Root CLAUDE.md §14 rule 2.)
+ * ========================================================================== */
+:root {
+  /* Surface */
+  --swi-bg: #FFFBF5;              /* Cream */
+  --swi-surface: #FFFFFF;
+  --swi-surface-warm: #FFF6E8;    /* Warm white */
+  --swi-border: #F0E6D2;
+
+  /* Ink */
+  --swi-ink: #2A1F14;             /* Warm dark brown — primary text */
+  --swi-ink-muted: #6B5A45;
+  --swi-ink-soft: #9E8B73;
+
+  /* Accents (warm earthy) */
+  --swi-accent: #C77D43;          /* Warm terracotta */
+  --swi-accent-fg: #FFFBF5;
+  --swi-accent-soft: #F4D4B0;
+  --swi-success: #6B8E4E;         /* Sage green */
+  --swi-warn: #D4983A;            /* Honey */
+  --swi-danger: #B65454;          /* Brick — used sparingly */
+
+  /* Content rating badge colors (semantic, not brand) */
+  --swi-rating-k: #6B8E4E;        /* Kids — sage */
+  --swi-rating-t: #5878A8;        /* Teen — slate blue */
+  --swi-rating-m: #B65454;        /* Mature — brick */
+
+  /* Typography */
+  --swi-font-display: 'Inter', system-ui, sans-serif;
+  --swi-font-body: 'Inter', system-ui, sans-serif;
+  --swi-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Shape */
+  --swi-radius: 14px;
+  --swi-radius-lg: 20px;
+  --swi-shadow-soft: 0 2px 12px rgba(42, 31, 20, 0.06);
+  --swi-shadow-card: 0 4px 24px rgba(42, 31, 20, 0.08);
+}
+
+/* ============================================================================
+ * Tailwind v4 @theme bridge — exposes the tokens above as Tailwind utilities.
+ * (e.g. bg-swi-bg, text-swi-ink, font-display, rounded-swi, shadow-swi-soft)
+ * ========================================================================== */
+@theme {
+  --color-swi-bg: var(--swi-bg);
+  --color-swi-surface: var(--swi-surface);
+  --color-swi-surface-warm: var(--swi-surface-warm);
+  --color-swi-border: var(--swi-border);
+  --color-swi-ink: var(--swi-ink);
+  --color-swi-ink-muted: var(--swi-ink-muted);
+  --color-swi-ink-soft: var(--swi-ink-soft);
+  --color-swi-accent: var(--swi-accent);
+  --color-swi-accent-fg: var(--swi-accent-fg);
+  --color-swi-accent-soft: var(--swi-accent-soft);
+  --color-swi-success: var(--swi-success);
+  --color-swi-warn: var(--swi-warn);
+  --color-swi-danger: var(--swi-danger);
+  --color-swi-rating-k: var(--swi-rating-k);
+  --color-swi-rating-t: var(--swi-rating-t);
+  --color-swi-rating-m: var(--swi-rating-m);
+  --font-display: var(--swi-font-display);
+  --font-body: var(--swi-font-body);
+  --font-mono: var(--swi-font-mono);
+  --radius-swi: var(--swi-radius);
+  --radius-swi-lg: var(--swi-radius-lg);
+  --shadow-swi-soft: var(--swi-shadow-soft);
+  --shadow-swi-card: var(--swi-shadow-card);
+}
+
+/* Base body */
+body {
+  background: var(--swi-bg);
+  color: var(--swi-ink);
+  font-family: var(--swi-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

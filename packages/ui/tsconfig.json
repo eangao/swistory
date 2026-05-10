@@ -1,0 +1,9 @@
+{
+  "extends": "@swistory/config-typescript/library.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "lib": ["dom", "dom.iterable", "ES2022"]
+  },
+  "include": ["lib/**/*.ts", "components/**/*.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

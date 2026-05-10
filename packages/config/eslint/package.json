@@ -1,0 +1,17 @@
+{
+  "name": "@swistory/config-eslint",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.js",
+  "type": "module",
+  "files": ["index.js", "nextjs.js"],
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.20.0",
+    "@typescript-eslint/parser": "^8.20.0",
+    "eslint-config-next": "~16.2.6",
+    "eslint-config-prettier": "^9.1.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@swistory/story-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/pipeline.ts",
+    "./generate-story-draft": "./src/generate-story-draft.ts",
+    "./generate-illustrations": "./src/generate-illustrations.ts",
+    "./generate-cover": "./src/generate-cover.ts"
+  },
+  "scripts": {
+    "lint": "echo '[story-engine] lint deferred — see DEFERRED.md'",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .turbo dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@swistory/shared": "*"
+  },
+  "devDependencies": {
+    "@swistory/config-typescript": "*",
+    "typescript": "~6.0.3"
+  }
+}
