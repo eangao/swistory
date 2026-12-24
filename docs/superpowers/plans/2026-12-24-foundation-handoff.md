@@ -115,3 +115,20 @@ From the branch review; none blocks the item.
 - `clientEnv()` is all or nothing: a missing `NEXT_PUBLIC_SITE_URL` breaks the Supabase clients, which do not use it.
 - `packages/config/eslint/index.js` is itself never linted.
 - The placeholder page's copy mentions video, which arrives in item 16.
+
+## What the terminal session did (2026-12-24)
+
+On the engineer's Windows computer, Node 24.16, npm 11.13.
+
+- The push had worked: the branch was taken from GitHub, not the bundle. `dev` was merged in (the two stages of the roadmap). Three files conflicted and were settled by hand: `CHANGELOG.md` (both lines kept), the roadmap (item 1 keeps its Terminal list beside its design and plan), and `AGENTS.md` (the foundation's rewrite).
+- `npm install`, then a clean `npm ci`: both fine, the lockfile unchanged.
+- The five checks. Lint, typecheck, `db:check`, and build passed. One test failed on Windows only: a guard compared `ci.yml` to text with LF line ends, and a Windows checkout has CRLF. Fixed in `tests/repo-files.ts`, where every guard reads its files. After it: 150 tests in 15 files.
+- `drizzle-kit generate` with no database set, through a throwaway config writing outside the repo: seven tables read, one SQL file written, nothing left in the repo.
+- The placeholder page on `next dev`, in Chrome: Baloo 2 headings, Nunito body, the mock's colours, the fonts served from the app itself, no console error. At desktop width and in a 360 wide frame: no sideways scroll, nothing cut off.
+- `AGENTS.md` now gives the two stages; the branch's rewrite was older than that change and still told a cloud session to open the PR.
+- `docs/archive/` is no longer tracked. The engineer decided on 2026-12-24 that the archive stays on his computer, and the roadmap says the same. The old deferral list is in the history of `dev` (`DEFERRED.md`). This undoes call 18 above.
+
+Not done, and why:
+
+- `apps/creator/.env.local` with the dev Supabase values, and the Trigger.dev dev worker: see the PR.
+- `npx shadcn add` against the hand-written `components.json`: still not tried.
