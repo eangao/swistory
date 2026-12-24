@@ -139,7 +139,6 @@
 
   --spacing-swi-touch: var(--swi-touch);
   --spacing-swi-touch-read: var(--swi-touch-read);
-  --border-width-swi: var(--swi-border-width);
 }
 
 @layer base {
