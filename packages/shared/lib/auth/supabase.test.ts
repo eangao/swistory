@@ -1,5 +1,7 @@
-const createServerClient = vi.fn((..._args: unknown[]) => ({ kind: "server" }));
-const createBrowserClient = vi.fn((..._args: unknown[]) => ({ kind: "browser" }));
+import type { Mock } from "vitest";
+
+const createServerClient: Mock<(...args: unknown[]) => { kind: string }> = vi.fn(() => ({ kind: "server" }));
+const createBrowserClient: Mock<(...args: unknown[]) => { kind: string }> = vi.fn(() => ({ kind: "browser" }));
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (...args: unknown[]) => createServerClient(...args),
   createBrowserClient: (...args: unknown[]) => createBrowserClient(...args),
@@ -18,12 +20,12 @@ type CookieAdapter = {
   };
 };
 
-const URL = "https://test-project.supabase.co";
+const PROJECT_URL = "https://test-project.supabase.co";
 const KEY = "sb_publishable_test";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", URL);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", PROJECT_URL);
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", KEY);
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
 });
@@ -44,7 +46,7 @@ describe("createSupabaseServerClient", () => {
     const { client, url, key } = await make();
 
     expect(client).toEqual({ kind: "server" });
-    expect(url).toBe(URL);
+    expect(url).toBe(PROJECT_URL);
     expect(key).toBe(KEY);
   });
 
@@ -81,6 +83,6 @@ describe("createSupabaseBrowserClient", () => {
     const { createSupabaseBrowserClient } = await import("./supabase-browser");
 
     expect(createSupabaseBrowserClient()).toEqual({ kind: "browser" });
-    expect(createBrowserClient).toHaveBeenCalledWith(URL, KEY);
+    expect(createBrowserClient).toHaveBeenCalledWith(PROJECT_URL, KEY);
   });
 });
