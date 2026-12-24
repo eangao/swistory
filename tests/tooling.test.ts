@@ -1,4 +1,6 @@
-import { manifests, readRepoFile } from "./repo-files";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { manifests, readRepoFile, repoRoot, sourceFiles } from "./repo-files";
 
 type Manifest = { name: string; scripts?: Record<string, string> };
 
@@ -66,6 +68,19 @@ describe("the checks are real", () => {
     const ui = JSON.parse(readRepoFile("packages/ui/package.json")) as { exports: Record<string, string> };
     expect(engine.exports["./*"]).toBe("./*/index.ts");
     expect(ui.exports["./read-mode"]).toBe("./read-mode/index.ts");
+  });
+
+  // next/font/google downloads the fonts from Google on every build. That failed twice on the
+  // foundation's own PR, once on the engineer's computer and once in ci. The files are in the repo.
+  it("a build fetches no font: the fonts are files in the repo", () => {
+    expect(sourceFiles().filter((file) => /next\/font\/google/.test(readRepoFile(file)))).toEqual([]);
+    for (const file of ["baloo-2-latin-wght-normal.woff2", "nunito-latin-wght-normal.woff2", "LICENSE-baloo-2.txt", "LICENSE-nunito.txt"]) {
+      expect(existsSync(join(repoRoot, "packages/ui/fonts", file)), file).toBe(true);
+    }
+    const layout = readRepoFile("apps/creator/src/app/layout.tsx");
+    expect(layout).toContain('from "next/font/local"');
+    expect(layout).toContain('variable: "--font-baloo"');
+    expect(layout).toContain('variable: "--font-nunito"');
   });
 
   it("drizzle-kit reads the same env file the app does", () => {

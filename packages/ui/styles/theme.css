@@ -41,7 +41,7 @@
   /* Not in the mock, which shows no error. Picked to pass 4.5:1 on white. */
   --swi-danger: #B3261E;
 
-  /* Type: next/font sets --font-baloo and --font-nunito in each app's layout */
+  /* Type: next/font/local sets --font-baloo and --font-nunito in each app's layout, from ../fonts */
   --swi-font-display: var(--font-baloo), "Baloo 2", system-ui, sans-serif;
   --swi-font-body: var(--font-nunito), "Nunito", system-ui, sans-serif;
 

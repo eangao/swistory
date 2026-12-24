@@ -15,6 +15,7 @@ The look both apps share: the theme tokens, the shadcn `base-nova` components, a
 | `lib/utils.ts` | `cn()` |
 | `lib/gsap.ts` | `gsap` and `shouldSkipAnimations()`; the only file that imports `gsap` |
 | `components.json` | shadcn `base-nova` for this package |
+| `fonts/` | Baloo 2 and Nunito as files, with their licences. Each app's root layout loads them with `next/font/local`, so a build fetches nothing. Never `next/font/google`. |
 
 ## Tokens
 

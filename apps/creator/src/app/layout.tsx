@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { Baloo_2, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import { cn } from "@swistory/ui/lib/utils";
 import "./globals.css";
 
-// The theme reads these two variables (packages/ui/styles/theme.css).
-const baloo = Baloo_2({
-  subsets: ["latin"],
-  weight: ["600", "700"],
+// The theme reads these two variables (packages/ui/styles/theme.css). The files are in the repo
+// (packages/ui/fonts), so a build fetches nothing. Each is one variable file for every weight.
+const baloo = localFont({
+  src: "../../../../packages/ui/fonts/baloo-2-latin-wght-normal.woff2",
+  weight: "400 800",
+  style: "normal",
   variable: "--font-baloo",
   display: "swap",
 });
 
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+const nunito = localFont({
+  src: "../../../../packages/ui/fonts/nunito-latin-wght-normal.woff2",
+  weight: "200 1000",
+  style: "normal",
   variable: "--font-nunito",
   display: "swap",
 });

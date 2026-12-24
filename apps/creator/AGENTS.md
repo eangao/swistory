@@ -10,7 +10,7 @@ After the foundation (roadmap item 1) it has one page, a placeholder in the new 
 
 | File | Owns |
 |---|---|
-| `src/app/layout.tsx` | The root layout: Baloo 2 and Nunito through `next/font/google`, as the `--font-baloo` and `--font-nunito` variables the theme reads |
+| `src/app/layout.tsx` | The root layout: Baloo 2 and Nunito through `next/font/local` from the files in `packages/ui/fonts`, as the `--font-baloo` and `--font-nunito` variables the theme reads |
 | `src/app/page.tsx` | The placeholder page. Item 3 replaces it with the landing page. |
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |
 | `src/trigger/` | The Trigger.dev tasks. `ping.ts` is the only one so far. |
