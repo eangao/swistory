@@ -1,0 +1,159 @@
+/* ============================================================================
+ * swiStory theme tokens: the one place a colour, font, or radius is written.
+ *
+ * Both apps import this file from their globals.css. Components use the Tailwind
+ * utilities the bridge below makes (bg-swi-primary, text-swi-ink, rounded-swi-card,
+ * font-display), never a value. The values are the mock's
+ * (docs/superpowers/specs/2026-12-24-story-book-mock); theme.test.ts holds them
+ * and proves the text pairs reach 4.5:1.
+ *
+ * Light only. No SwiVerse colour ever appears on a swiStory surface.
+ * ========================================================================== */
+:root {
+  /* Surfaces */
+  --swi-ground: #F2F6FC;
+  --swi-surface: #FFFFFF;
+  --swi-surface-soft: #FBFCFE;
+  --swi-track: #E6ECF6;
+  --swi-border: #D6DFEC;
+  --swi-border-strong: #B9C6DA;
+
+  /* Text */
+  --swi-ink: #16233F;
+  --swi-ink-muted: #51607A;
+
+  /* Primary: main buttons, links, selected outlines, the Read mode background */
+  --swi-primary: #1F3B8A;
+  --swi-primary-hover: #2D4FA8;
+  --swi-primary-fg: #FFFFFF;
+
+  /* Accent: selected chips, the lit word, Read to me */
+  --swi-accent: #FFC53D;
+  --swi-accent-border: #E0A100;
+  --swi-accent-tint: #FFF8DF;
+  --swi-accent-soft: #FFF1C9;
+  --swi-accent-ink: #6B4700;
+
+  /* States */
+  --swi-success: #17734A;
+  --swi-success-tint: #E3F4EA;
+  --swi-warning-ink: #8A5A00;
+  /* Not in the mock, which shows no error. Picked to pass 4.5:1 on white. */
+  --swi-danger: #B3261E;
+
+  /* Type: next/font/local sets --font-baloo and --font-nunito in each app's layout, from ../fonts */
+  --swi-font-display: var(--font-baloo), "Baloo 2", system-ui, sans-serif;
+  --swi-font-body: var(--font-nunito), "Nunito", system-ui, sans-serif;
+
+  /* Shape */
+  --swi-radius-card: 20px;
+  --swi-radius-field: 14px;
+  --swi-radius-tile: 12px;
+  --swi-radius-chip: 8px;
+  --swi-radius-pill: 999px;
+  --swi-border-width: 1.5px;
+
+  /* The smallest thing a finger presses: creator screens, then Read mode */
+  --swi-touch: 44px;
+  --swi-touch-read: 72px;
+
+  /* shadcn base-nova reads these roles, so its components need no change. */
+  --background: var(--swi-ground);
+  --foreground: var(--swi-ink);
+  --card: var(--swi-surface);
+  --card-foreground: var(--swi-ink);
+  --popover: var(--swi-surface);
+  --popover-foreground: var(--swi-ink);
+  --primary: var(--swi-primary);
+  --primary-foreground: var(--swi-primary-fg);
+  --primary-hover: var(--swi-primary-hover);
+  --secondary: var(--swi-track);
+  --secondary-foreground: var(--swi-ink);
+  --muted: var(--swi-track);
+  --muted-foreground: var(--swi-ink-muted);
+  --accent: var(--swi-accent);
+  --accent-foreground: var(--swi-ink);
+  --destructive: var(--swi-danger);
+  --border: var(--swi-border);
+  --input: var(--swi-border-strong);
+  --ring: var(--swi-primary);
+  --radius: var(--swi-radius-field);
+}
+
+/* The bridge: every token above becomes a Tailwind utility. */
+@theme inline {
+  /* Tailwind's own palette is switched off: only the colours below exist as utilities. */
+  --color-*: initial;
+
+  --color-swi-ground: var(--swi-ground);
+  --color-swi-surface: var(--swi-surface);
+  --color-swi-surface-soft: var(--swi-surface-soft);
+  --color-swi-track: var(--swi-track);
+  --color-swi-border: var(--swi-border);
+  --color-swi-border-strong: var(--swi-border-strong);
+  --color-swi-ink: var(--swi-ink);
+  --color-swi-ink-muted: var(--swi-ink-muted);
+  --color-swi-primary: var(--swi-primary);
+  --color-swi-primary-hover: var(--swi-primary-hover);
+  --color-swi-primary-fg: var(--swi-primary-fg);
+  --color-swi-accent: var(--swi-accent);
+  --color-swi-accent-border: var(--swi-accent-border);
+  --color-swi-accent-tint: var(--swi-accent-tint);
+  --color-swi-accent-soft: var(--swi-accent-soft);
+  --color-swi-accent-ink: var(--swi-accent-ink);
+  --color-swi-success: var(--swi-success);
+  --color-swi-success-tint: var(--swi-success-tint);
+  --color-swi-warning-ink: var(--swi-warning-ink);
+  --color-swi-danger: var(--swi-danger);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-display: var(--swi-font-display);
+  --font-heading: var(--swi-font-display);
+  --font-sans: var(--swi-font-body);
+
+  --radius-swi-card: var(--swi-radius-card);
+  --radius-swi-field: var(--swi-radius-field);
+  --radius-swi-tile: var(--swi-radius-tile);
+  --radius-swi-chip: var(--swi-radius-chip);
+  --radius-swi-pill: var(--swi-radius-pill);
+  --radius-sm: var(--swi-radius-chip);
+  --radius-md: var(--swi-radius-tile);
+  --radius-lg: var(--swi-radius-field);
+  --radius-xl: var(--swi-radius-card);
+
+  --spacing-swi-touch: var(--swi-touch);
+  --spacing-swi-touch-read: var(--swi-touch-read);
+}
+
+@layer base {
+  * {
+    border-color: var(--swi-border);
+  }
+
+  body {
+    background: var(--swi-ground);
+    color: var(--swi-ink);
+    font-family: var(--swi-font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}

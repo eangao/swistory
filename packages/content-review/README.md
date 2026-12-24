@@ -1,11 +1,5 @@
-# @swistory/content-review — Phase 3 placeholder
+# @swistory/content-review: placeholder
 
-Content approval pipeline for routing stories to `kids.swistory.com`. Reserved for Phase 3.
+Reserved. In the new direction, the review of books for the public library belongs to roadmap item 18 (creators publish free books), and the picture safety check belongs to `packages/story-engine`. Whether either ever needs this package is decided then.
 
-When built, this package will own:
-- Multi-stage review queue (AI rating + human moderation)
-- The `kids_approved` flip on `stories` (Phase 1 always writes `false`)
-- Appeal flow for declined stories
-- Audit log of moderation actions
-
-No code until Phase 3 launch is authorized. The `stories.kids_approved boolean` column lands in the Phase 1 schema so the column exists when this package starts writing — but the package itself does not ship in Phase 1.
+No `package.json`, no code, no exports.

@@ -4,21 +4,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/pipeline.ts",
-    "./generate-story-draft": "./src/generate-story-draft.ts",
-    "./generate-illustrations": "./src/generate-illustrations.ts",
-    "./generate-cover": "./src/generate-cover.ts"
+    ".": "./src/index.ts",
+    "./*": "./*/index.ts"
   },
   "scripts": {
-    "lint": "echo '[story-engine] lint deferred — see DEFERRED.md'",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf .turbo dist *.tsbuildinfo"
+    "clean": "rm -rf .turbo *.tsbuildinfo"
   },
   "dependencies": {
-    "@swistory/shared": "*"
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@swistory/shared": "*",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@swistory/config-typescript": "*",
+    "@types/node": "^24.19.2",
     "typescript": "~6.0.3"
   }
 }

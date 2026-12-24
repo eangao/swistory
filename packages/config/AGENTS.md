@@ -2,28 +2,25 @@
 
 ## Overview
 
-Three tiny workspace packages that hold the shared presets every other workspace extends: TypeScript configs, ESLint flat configs, and a Tailwind token bridge. They are matched by the `packages/config/*` workspace glob and have no build step.
+Two small workspace packages that hold the presets every other workspace uses: the TypeScript configs and the one ESLint config. They are matched by the `packages/config/*` workspace glob and have no build step. Tailwind v4 is configured in CSS (`packages/ui/styles/theme.css`), so there is no Tailwind preset.
 
 ## Key files
 
 | File | Owns |
 |---|---|
-| `typescript/base.json` | Strict baseline: ES2022, `moduleResolution: Bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns` |
-| `typescript/library.json` | Extends base for packages: `noEmit`, declarations and source maps on |
-| `typescript/nextjs.json` | Extends base for the creator app: DOM libs, `jsx: preserve`, the `next` plugin |
-| `eslint/index.js` | Base flat config: `no-explicit-any` error, `consistent-type-imports` with separate type imports, unused vars allowed with `_` prefix, `no-console` warn except `warn` and `error`, prettier last |
-| `eslint/nextjs.js` | Extends base for Next apps |
-| `tailwind/base.ts` | Tailwind config fragment mapping `swi.*` colors, fonts, radii, shadows to `var(--swi-*)` |
+| `typescript/base.json` | The strict baseline: ES2022, `moduleResolution: Bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns` |
+| `typescript/library.json` | Extends base for packages: `noEmit` |
+| `typescript/nextjs.json` | Extends base for the apps: DOM libs, `jsx: preserve`, the `next` plugin |
+| `eslint/index.js` | The flat config for the whole repo: `eslint-config-next` (core web vitals and typescript), following SwiVerse, plus the ignores |
 
 ## Conventions
 
-- Every workspace `tsconfig.json` extends one of these three TypeScript presets; do not redefine compiler options locally beyond `include`, `exclude`, and `jsx`.
-- Prefer `import type` and separate type imports; the ESLint preset enforces it once lint is live.
-- Theme tokens are named here but valued in `apps/creator/app/globals.css`. Add a token in both places.
+- Every workspace `tsconfig.json` extends one of the TypeScript presets and sets only `include`, `exclude`, `jsx`, `lib`, `types`, and `paths`.
+- TypeScript 6 loads no `@types` package unless it is listed, so each workspace lists `types` (`node`, `vitest/globals`, and `@testing-library/jest-dom` where components are tested).
+- The root `eslint.config.mjs` re-exports `eslint/index.js`. Each workspace's `lint` script is `eslint .`, which finds the root file by walking up. There is no Prettier: match the file you are in.
 
 ## Gotchas
 
-- The ESLint presets are scaffolded but not consumed. A `config-protection` hook on the build host blocked creating `eslint.config.*`, so every workspace `lint` script is an echo placeholder. `DEFERRED.md` holds the resolution steps; do not ship Phase 1 without real lint.
-- `eslint/package.json` lists `eslint-config-next` but `nextjs.js` does not yet spread it. Wire it when the block lifts.
-
-_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
+- Do not relax a strict flag or turn a lint rule off to get green; fix the code.
+- `eslint/index.js` gives the Next.js rules an absolute path to `apps/creator`. When `apps/reader` gets its manifest, add it there.
+- The presets are referenced by package name (`@swistory/config-typescript/base.json`), so `npm install` must have run before `tsc` can find them.

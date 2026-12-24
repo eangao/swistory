@@ -18,7 +18,7 @@ Status is one of: To do, Cloud building, Ready for terminal, PR open, Done.
 
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
-| 1 | Foundation | 0 | | Cloud building (started 2026-12-24) |
+| 1 | Foundation | 0 | | PR open (#4, `feat/foundation`) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | To do |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
@@ -155,6 +155,7 @@ The old planning files are not in the repo; they stay on the engineer's computer
 **Owns:** the whole repo.
 **Done when:** a clean `npm install`, then lint, typecheck, test, and build are green in `ci`; the creator app shows a placeholder page in the new look; no old vendor is left in `package.json`.
 **Terminal:** this item's cloud session started on the earlier prompt, so it may have opened its PR already; the terminal session then works on that branch and PR. A clean `npm install` on Windows; `.env.local` filled from the new `.env.example` with the dev Supabase values; `npm run dev` and a look at the placeholder page in the new colours and fonts, desktop and 360 wide; `npm run db:generate` with no database; the Trigger.dev dev worker starts if its account exists (if not, say so in the PR).
+**Design:** `specs/2026-12-24-foundation-design.md`. **Plan:** `plans/2026-12-24-foundation.md`. **Handoff:** `plans/2026-12-24-foundation-handoff.md`.
 
 ## Wave 1: the contract (one item, alone)
 

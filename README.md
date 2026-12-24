@@ -1,60 +1,42 @@
 # swiStory
 
-> AI-powered illustrated story creation SaaS — *"Imagine it. It's real."*
+Story books for children: Bible stories and character-building stories with Christian values.
 
-[app.swistory.com](https://app.swistory.com) — creator tool (Phase 1, in build)
-[swistory.com](https://swistory.com) — reader platform (Phase 2, deferred)
-[kids.swistory.com](https://kids.swistory.com) — kids reader (Phase 3, **quadruple-gated**)
+- **creator.swistory.com** (`apps/creator`): a parent, teacher, or children's ministry leader turns an idea into a story book, and checks every page before a child sees it.
+- **swistory.com** (`apps/reader`, not built yet): a child reads the book, with a grown-up nearby. No account for the child, no ads, no tracking.
 
-swiStory is the first product in the Veloxspire creative-tools **swi** family. Operating brand of **Veloxspire Information Technology Solutions** (sole proprietorship, DTI BN 8163583).
+swiStory is a product of Veloxspire.
 
 ## Status
 
-| Phase | Surface | State |
-|---|---|---|
-| 1 | `apps/creator/` (app.swistory.com) | **Active build** — MVP target 2026-06-30 |
-| 2 | `apps/reader/` (swistory.com) | Deferred (placeholder) |
-| 3 | `apps/kids/` (kids.swistory.com) | **DO NOT BUILD** — quadruple regulatory gate |
-
-See `apps/kids/README.md` for the gating rules.
+Being rebuilt on a new stack. The order of work is in [docs/superpowers/roadmap.md](docs/superpowers/roadmap.md); the direction is in [docs/superpowers/specs/2026-12-24-new-direction-design.md](docs/superpowers/specs/2026-12-24-new-direction-design.md). The foundation (roadmap item 1) is in: the creator app shows a placeholder page.
 
 ## Stack
 
-Next.js 16.2 · TypeScript 6 strict · Tailwind v4 · ShadcnUI · Drizzle ORM · Clerk Core 3 · Supabase Postgres · Cloudflare R2 · Upstash QStash + Redis · PayMongo · Claude Sonnet 4 · Imagen 3 · Claude Vision · React-PDF · Vercel
+Next.js 16 · React 19 · TypeScript 6 strict · Tailwind CSS v4 · shadcn `base-nova` · Supabase Auth and Postgres · Drizzle ORM · Trigger.dev v4 · Cloudflare R2 · Resend · PayMongo · Vitest · ESLint · Turborepo · Vercel
 
 ## Quickstart
 
+Node 24 (`.nvmrc`).
+
 ```bash
-# 1. Install
 npm install
-
-# 2. Copy env template and fill in
-cp .env.example .env.local
-# edit .env.local
-
-# 3. Generate + apply Drizzle migration to Supabase
-npm run db:generate
-npm run db:migrate
-
-# 4. Dev
-npm run dev          # all apps in parallel (creator on :3000)
+npm run dev          # the creator on http://localhost:3000
 ```
 
-## Repo conventions
+No environment values are needed to install, lint, typecheck, test, or build. `.env.example` lists the values the later features read; copy it to `apps/creator/.env.local`.
 
-- Default branch: `dev`
-- Package manager: **npm** (mirrors PlainDoc)
-- Commit author: `Elmar A. Angao <elmarcera@gmail.com>`
-- All external providers behind interfaces in `packages/shared/lib/` — switching a provider must be a config change, not a rewrite.
-- Schema migrations only via `drizzle-kit generate` + `drizzle-kit migrate`. Never hand-edit tables.
-- Theme tokens only via CSS variables in `apps/creator/app/globals.css`. No hex literals elsewhere.
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run db:check
+npm run build
+```
 
-## Brand discipline
+## Working in this repo
 
-- Light theme only. Cream / warm earthy palette. **Never** use SwiVerse colors (dark + purple + pink) on swiStory surfaces.
-- Voice: "create" not "generate", "creator" not "user", "reader" not "viewer", "illustrated story" not "AI art book", "pages" as the unit of pricing.
-- No emojis in product UI. No Taglish — global English only.
-- The "swi" prefix is reserved for the top-level brand. No feature names use it.
+[AGENTS.md](AGENTS.md) holds the rules for people and for AI tools: the layout, the commands, the workflow, and what not to do. The default branch is `dev`; every change arrives as a pull request with `ci` green.
 
 ## License
 

@@ -1,5 +1,16 @@
 {
   "extends": "@swistory/config-typescript/library.json",
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "compilerOptions": {
+    "types": [
+      "node",
+      "vitest/globals"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

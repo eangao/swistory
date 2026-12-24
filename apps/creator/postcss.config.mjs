@@ -1,6 +1,8 @@
-// Tailwind CSS v4 uses the dedicated PostCSS plugin.
-export default {
+// Tailwind CSS v4 runs through its own PostCSS plugin.
+const config = {
   plugins: {
-    '@tailwindcss/postcss': {},
+    "@tailwindcss/postcss": {},
   },
 };
+
+export default config;

@@ -1,0 +1,24 @@
+import { ffmpeg } from "@trigger.dev/build/extensions/core";
+import { defineConfig } from "@trigger.dev/sdk";
+
+export default defineConfig({
+  // From the Trigger.dev dashboard (Project settings). Not a secret. The placeholder stands in
+  // until the engineer creates swiStory's own project; `trigger dev` needs the real one.
+  project: process.env.TRIGGER_PROJECT_REF || "proj_placeholder",
+  dirs: ["./src/trigger"],
+  maxDuration: 3600,
+  build: {
+    // Sets FFMPEG_PATH and FFPROBE_PATH on the worker, for the voice and the story video.
+    extensions: [ffmpeg()],
+  },
+  retries: {
+    enabledInDev: true,
+    default: {
+      maxAttempts: 3,
+      factor: 2,
+      minTimeoutInMs: 1000,
+      maxTimeoutInMs: 10000,
+      randomize: true,
+    },
+  },
+});

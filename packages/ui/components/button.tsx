@@ -1,44 +1,45 @@
-import * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '../lib/cn';
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "../lib/utils";
 
-/**
- * Base button — bound to swi tokens, light theme.
- * Phase 1: minimal variants; richer variants land alongside ShadcnUI install
- * during Phase 1E component buildout.
- */
+// shadcn base-nova's button on @base-ui/react, in the mock's look: a pill, bold, never smaller
+// than a finger (--swi-touch). Selected and focused states use an outline, not colour alone.
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-swi text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-swi-accent focus-visible:ring-offset-2',
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-swi-pill border-(length:--swi-border-width) border-transparent font-bold whitespace-nowrap transition-colors outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        primary:
-          'bg-swi-accent text-swi-accent-fg shadow-swi-card hover:opacity-90',
-        secondary:
-          'border border-swi-border bg-swi-surface text-swi-ink hover:bg-swi-surface-warm',
-        ghost: 'text-swi-ink hover:bg-swi-surface-warm',
-        danger: 'bg-swi-danger text-white hover:opacity-90',
+        default: "bg-swi-primary text-swi-primary-fg hover:bg-swi-primary-hover",
+        outline: "border-swi-primary bg-swi-surface text-swi-primary hover:bg-swi-ground",
+        ghost: "text-swi-primary hover:bg-swi-track",
+        accent: "border-swi-accent-border bg-swi-accent text-swi-ink hover:bg-swi-accent-soft",
       },
       size: {
-        sm: 'h-9 px-3',
-        md: 'h-11 px-5',
-        lg: 'h-12 px-6 text-base',
+        sm: "min-h-swi-touch px-4 text-sm",
+        default: "min-h-swi-touch px-6 text-base",
+        lg: "min-h-13 px-7 text-lg",
       },
     },
     defaultVariants: {
-      variant: 'primary',
-      size: 'md',
+      variant: "default",
+      size: "default",
     },
   },
 );
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  ...props
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
+  );
+}
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
-  ),
-);
-Button.displayName = 'Button';
+export { Button, buttonVariants };
