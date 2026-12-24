@@ -19,7 +19,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
-| 2 | The book contract, the schema, and the sample book | 1 | 1 | Design ready (`specs/2026-12-24-book-contract-design.md`) |
+| 2 | The book contract, the schema, and the sample book | 1 | 1 | Ready for terminal (`plans/2026-12-24-book-contract-handoff.md`) |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
@@ -180,7 +180,7 @@ The one item every parallel item depends on. It fixes the shapes so that several
 **Owns:** `packages/shared/lib/db/`, `packages/story-engine/` (contract, providers, mocks, sample, store), and, because it runs alone, `packages/shared/lib/storage/`, `packages/shared/lib/env/`, and `.env.example` (the design, section 4).
 **Done when:** a test makes the sample book through the mock adapters and reads it back in the book's shape; the migration applies cleanly to an empty database.
 **Terminal:** apply the first migration to the dev database and read the tables back; run the sample book through the mock adapters into the real dev database; make the sample narration in a real voice on the engineer's yes (the cloud stage ships a silent placeholder), open the sample pictures and play the narration, the engineer checking that the timings fit the voice; row level security checked on dev if the item adds policies.
-**Design:** `specs/2026-12-24-book-contract-design.md`.
+**Design:** `specs/2026-12-24-book-contract-design.md`. **Plan:** `plans/2026-12-24-book-contract.md`. **Handoff:** `plans/2026-12-24-book-contract-handoff.md`.
 
 ## Wave 2: five items side by side
 

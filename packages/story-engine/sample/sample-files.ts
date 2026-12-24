@@ -28,10 +28,10 @@ let folder: string | undefined;
  */
 function sampleFolder(): string {
   if (folder) return folder;
-  let from = process.cwd();
+  let from = /* turbopackIgnore: true */ process.cwd();
   for (;;) {
     const candidate = join(/* turbopackIgnore: true */ from, FOLDER);
-    if (existsSync(candidate)) return (folder = candidate);
+    if (existsSync(/* turbopackIgnore: true */ candidate)) return (folder = candidate);
     const up = dirname(from);
     if (up === from) throw new Error(`The sample book's files are not here: no ${FOLDER} above the working folder`);
     from = up;
@@ -45,5 +45,5 @@ export async function readSampleFile(key: string): Promise<StoredFile> {
   const file = NAMED.get(key);
   if (!file) throw new Error(`${key} is not one of the sample book's files`);
   const path = join(/* turbopackIgnore: true */ sampleFolder(), key.slice(SAMPLE_PREFIX.length));
-  return { bytes: new Uint8Array(await readFile(path)), mimeType: file.mimeType };
+  return { bytes: new Uint8Array(await readFile(/* turbopackIgnore: true */ path)), mimeType: file.mimeType };
 }

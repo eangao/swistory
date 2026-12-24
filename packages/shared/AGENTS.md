@@ -10,8 +10,8 @@ Later items add the ledger and payments (item 13) and the rest of sign in (item 
 
 | File | Owns |
 |---|---|
-| `lib/env/schema.ts` | One Zod schema per group of values: client, database, email |
-| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
+| `lib/env/schema.ts` | One Zod schema per group of values: client, database, email, storage, providers |
+| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
 | `lib/env/parse.ts` | `parseEnv`: one error naming every missing or bad variable, never a value |
 | `lib/auth/supabase-server.ts` | `createSupabaseServerClient()` for server components, actions, and route handlers |
 | `lib/auth/supabase-browser.ts` | `createSupabaseBrowserClient()` for client components |
@@ -19,9 +19,14 @@ Later items add the ledger and payments (item 13) and the rest of sign in (item 
 | `lib/email/resend.ts` | The Resend sender; the only file that imports `resend` |
 | `lib/email/index.ts` | `getEmailSender()`: Resend when `RESEND_API_KEY` is set, recording otherwise |
 | `lib/db/index.ts` | `getDb()`: Drizzle over postgres.js, connected on first call |
-| `lib/db/schema/` | The old schema, left in place. Item 2 rewrites it. Do not build on these tables. |
-| `lib/db/migrations/` | drizzle-kit's output. Only the empty journal until item 2. Never hand edit. |
-| `lib/storage/r2.ts` | R2 upload, remove, and presigned PUT. Kept from before; replaced by the first item that stores a file. |
+| `lib/db/values.ts` | Every fixed value (states, kinds, age bands, styles) as Zod enums, used by the tables and the book contract |
+| `lib/db/schema/` | The tables for all of Release 1, one file per subject |
+| `lib/db/prices.ts`, `lib/db/seed-prices.ts` | The price codes, and their placeholder rows (`npm run db:seed`) |
+| `lib/db/testing.ts` | `createTestDb()`: a real Postgres inside a test (PGlite) with the migration applied. Tests only. |
+| `lib/db/migrations/` | drizzle-kit's output. Never hand edit. |
+| `lib/storage/index.ts` | `getFileStore()`: R2 when its four values are set, memory otherwise |
+| `lib/storage/file-store.ts`, `lib/storage/memory.ts` | The `FileStore` interface and the memory store |
+| `lib/storage/r2.ts` | The R2 store; the only file that imports the AWS SDK |
 
 ## Commands
 
@@ -41,7 +46,10 @@ npx vitest run packages/shared        # from the repo root
 ## Gotchas
 
 - Nothing here may read env or connect to anything at import. Tests, lint, and the build run with no values set.
-- Nothing under `lib/db/` can be deleted (the repo's settings deny it). Edit in place.
-- `r2.ts` still reads `process.env` itself; it is the one exception named in `tests/env-access.test.ts`.
+- Nothing under `lib/db/` can be deleted (the repo's settings deny it). Seven old files in `lib/db/schema/` (`users.ts`, `stories.ts`, and so on) hold only a comment for that reason; the engineer may remove them.
+- Every table has row level security on and no policy, so only the server's own connection reads them.
+- Books, pages, characters, and narrations are read and written through `@swistory/story-engine/store`, never with a query of your own: the approval rules live there.
+- `accounts.id` points at Supabase's `auth.users`. A test makes one with `addAuthUser`.
+- The memory file store forgets everything when the process ends.
 - The Supabase clients are for sign in only. Every query goes through Drizzle.
 - In a test, `vi.resetModules()` and a fresh `import()` are needed to read env again, because each reader keeps its first result.

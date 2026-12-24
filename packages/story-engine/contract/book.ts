@@ -28,7 +28,7 @@ export const tapTargetSchema = z.object({
   label: tapLabel,
   /** What it is in the picture. */
   object: filled(MAX_CHARACTERS.tapObject),
-  /** Fractions of the picture, x and y the centre. Null: the whole picture is tappable. */
+  /** Fractions of the picture, x and y the centre, the radius of its width. Null: the whole picture is tappable. */
   spot: z.object({ x: fraction, y: fraction, radius: fraction.positive() }).nullable(),
 });
 export type TapTarget = z.infer<typeof tapTargetSchema>;
