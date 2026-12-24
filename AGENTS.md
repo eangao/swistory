@@ -64,7 +64,7 @@ From `docs/superpowers/roadmap.md`, which is the authority and has the full step
 1. **The cloud session builds it.** It has no keys, no database, and no browser on the real app. It brainstorms, writes the design doc and the plan, builds test first on the mock providers, runs the checks, writes the handoff file (`docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`), and pushes the branch. The cloud session does not open a PR and does not merge.
 2. **The terminal session finishes it.** On the engineer's computer, with `apps/creator/.env.local`, the dev database, and a browser, it brings in `dev`, runs `npm install`, applies any migration to dev on the engineer's yes, runs the checks again, walks the item in a browser at desktop width and at 360 wide, does the item's Terminal list, fixes what it finds, and finalizes the changelog line, the roadmap row, and the context files. Then the terminal session opens the PR into `dev` and watches `ci`. The engineer merges.
 
-The terminal session never spends real money without the engineer's yes in that session. The old planning files stay on the engineer's computer in `docs/archive/`, ignored there; no session adds or pushes them.
+The terminal session never spends real money without the engineer's yes in that session. The old planning files stay on the engineer's computer, in an archive folder under docs that git ignores there. No clone has it, and no session adds or pushes it.
 
 ## Rules for parallel work
 

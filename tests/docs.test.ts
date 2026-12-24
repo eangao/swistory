@@ -70,8 +70,9 @@ describe("the context files", () => {
   // as if a clone had it.
   it("the root file does not send a session to the local archive", () => {
     const root = readRepoFile("AGENTS.md");
-    expect(root).not.toMatch(/\|[^|\n]*docs\/archive/);
-    expect(root).toContain("stay on the engineer's computer in `docs/archive/`");
+    // Not as a path: a clone has no such folder, and the guard above would look for it.
+    expect(root).not.toContain("docs/archive");
+    expect(root).toContain("The old planning files stay on the engineer's computer");
   });
 
   it("the root file gives the two stages of every item", () => {
