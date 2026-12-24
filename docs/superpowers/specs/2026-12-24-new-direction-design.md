@@ -78,7 +78,7 @@ Layout **(my call)**: keep this repo's workspaces. The engineer chose two apps a
 - `packages/story-engine`: the job stages, the provider boundary with its mock adapters, the prompts, the Bible lookup.
 - `packages/ui`: the tokens, the shared components, and Read mode (one component, used by the creator's preview and by swistory.com).
 - `packages/config`: TypeScript, ESLint, and Tailwind presets.
-- `apps/kids`, `packages/ads`, `packages/content-review`, `packages/ui-kids`: stay empty.
+- `packages/ads`, `packages/content-review`: stay empty. `apps/kids` and `packages/ui-kids` were removed with the foundation (the engineer's call, 2026-12-24): there is no separate children's app.
 
 ## 6. Stack
 

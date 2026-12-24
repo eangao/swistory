@@ -43,11 +43,17 @@ describe("old vendors", () => {
 
 describe("placeholder workspaces", () => {
   // Each has a README stating its gate; a manifest would make npm treat it as a workspace.
-  it.each(["apps/reader", "apps/kids", "packages/ads", "packages/content-review", "packages/ui-kids"])(
+  it.each(["apps/reader", "packages/ads", "packages/content-review"])(
     "%s has no manifest",
     (folder) => {
       expect(existsSync(join(repoRoot, folder, "package.json"))).toBe(false);
       expect(existsSync(join(repoRoot, folder, "README.md"))).toBe(true);
     },
   );
+
+  // Removed on the engineer's word (2026-12-24): there is no separate children's app. Children
+  // read on swistory.com (apps/reader) with no account.
+  it.each(["apps/kids", "packages/ui-kids"])("%s is gone", (folder) => {
+    expect(existsSync(join(repoRoot, folder))).toBe(false);
+  });
 });

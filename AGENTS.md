@@ -41,7 +41,7 @@ Where the direction design or the roadmap differ from this file, they win.
 | `packages/ui` | the tokens, the shared components, and later Read mode |
 | `packages/config` | the TypeScript presets and the one ESLint config |
 | `tests` | guards that hold for the whole repo |
-| `apps/kids`, `packages/ads`, `packages/content-review`, `packages/ui-kids` | stay empty; each has a README stating why |
+| `packages/ads`, `packages/content-review` | stay empty; each has a README stating why |
 
 ## Workflow
 
@@ -115,7 +115,7 @@ None of lint, typecheck, test, `db:check`, or build needs an environment value. 
 - **Do not loosen** lint, typecheck, or test settings to get green.
 - **Approval.** A child never sees a page, picture, or video no adult approved. Editing an approved page unapproves it.
 - **Prices.** Every price, pack size, credit cost, and free allowance is a row in the prices table with a placeholder value, never typed in code or copy.
-- **Placeholder workspaces** (`apps/kids`, `apps/reader`, `packages/ads`, `packages/content-review`, `packages/ui-kids`) have no manifest. `apps/reader` gets one in roadmap item 14; the others stay empty.
+- **Placeholder workspaces** (`apps/reader`, `packages/ads`, `packages/content-review`) have no manifest. `apps/reader` gets one in roadmap item 14; the others stay empty. There is no separate children's app: children read on swistory.com (`apps/reader`).
 
 ## Copy
 
