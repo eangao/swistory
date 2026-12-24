@@ -1,0 +1,18 @@
+import { z } from "zod";
+import { translation } from "./values";
+
+/**
+ * What `accounts.settings` holds. Every field has a default, so an empty column reads as a full
+ * set and a new setting needs no migration. Roadmap item 3 owns the Settings screen and may add
+ * fields; the choices for how Jesus is pictured come with item 11 (null means not chosen).
+ */
+export const accountSettingsSchema = z.object({
+  voiceId: z.string().min(1).default("sample"),
+  translation: translation.default("web"),
+  jesusDepiction: z.string().min(1).nullable().default(null),
+  movement: z.boolean().default(true),
+  tapSounds: z.boolean().default(true),
+  autoPageTurn: z.boolean().default(false),
+});
+
+export type AccountSettings = z.infer<typeof accountSettingsSchema>;

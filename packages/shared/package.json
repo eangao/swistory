@@ -10,7 +10,11 @@
     "./email": "./lib/email/index.ts",
     "./db": "./lib/db/index.ts",
     "./db/schema": "./lib/db/schema/index.ts",
-    "./storage/r2": "./lib/storage/r2.ts"
+    "./db/values": "./lib/db/values.ts",
+    "./db/account-settings": "./lib/db/account-settings.ts",
+    "./db/prices": "./lib/db/prices.ts",
+    "./db/testing": "./lib/db/testing.ts",
+    "./storage": "./lib/storage/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -34,6 +38,7 @@
     "react": "^19"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@swistory/config-typescript": "*",
     "@types/node": "^24.19.2",
     "@types/react": "^19.0.0",
