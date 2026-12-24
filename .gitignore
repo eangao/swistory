@@ -51,3 +51,14 @@ test-results/
 
 # Vercel
 .vercel/
+
+# Claude Code: share settings.json and skills, keep everything else local
+/.claude/*
+!/.claude/settings.json
+# Skills are committed as real copies, so cloud sessions load them from the clone
+!/.claude/skills/
+__pycache__/
+
+# superpowers worktrees and brainstorm mockups
+.worktrees/
+.superpowers/
