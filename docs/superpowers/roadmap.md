@@ -15,7 +15,7 @@ Written 2026-12-24. Lines marked **(my call)** were chosen by the agent. The eng
 
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
-| 1 | Foundation | 0 | | To do |
+| 1 | Foundation | 0 | | In review (`feat/foundation`) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | To do |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
@@ -97,6 +97,7 @@ Move the repo onto the stack in section 6 of the direction design. Nothing else 
 
 **Owns:** the whole repo.
 **Done when:** a clean `npm install`, then lint, typecheck, test, and build are green in `ci`; the creator app shows a placeholder page in the new look; no old vendor is left in `package.json`.
+**Design:** `specs/2026-12-24-foundation-design.md`. **Plan:** `plans/2026-12-24-foundation.md`.
 
 ## Wave 1: the contract (one session, alone)
 

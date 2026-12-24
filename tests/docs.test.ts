@@ -1,0 +1,68 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { listFiles, readRepoFile, repoRoot } from "./repo-files";
+
+const contextFiles = listFiles(/(^|\/)AGENTS\.md$/);
+const readmes = listFiles(/(^|\/)README\.md$/);
+
+describe("the context files", () => {
+  it("cover the root and every workspace with code", () => {
+    expect(contextFiles).toEqual([
+      "AGENTS.md",
+      "apps/creator/AGENTS.md",
+      "packages/config/AGENTS.md",
+      "packages/shared/AGENTS.md",
+      "packages/story-engine/AGENTS.md",
+      "packages/ui/AGENTS.md",
+    ]);
+  });
+
+  it("each has a CLAUDE.md beside it that imports it", () => {
+    for (const file of contextFiles) {
+      const claude = file.replace(/AGENTS\.md$/, "CLAUDE.md");
+      expect(readRepoFile(claude), claude).toContain("@AGENTS.md");
+    }
+  });
+
+  // What went with the old direction. A context file that still names one sends a session the
+  // wrong way.
+  it.each([
+    /\bClerk\b/i,
+    /\bUpstash\b/i,
+    /\bQStash\b/i,
+    /\bImagen\b/i,
+    /\bVertex\b/i,
+    /\bRadix\b/i,
+    /Phase 1[A-Z]?\b/,
+    /app\.swistory\.com/,
+    /\bBYOK\b/,
+    /Imagine it/,
+  ])("none describes the old direction: %s", (old) => {
+    expect([...contextFiles, ...readmes].filter((file) => old.test(readRepoFile(file)))).toEqual([]);
+  });
+
+  it("every path a context file names exists", () => {
+    const missing: string[] = [];
+    for (const file of contextFiles) {
+      const folder = file.replace(/AGENTS\.md$/, "");
+      for (const [, path] of readRepoFile(file).matchAll(/`((?:apps|packages|docs|tests|\.github)\/[\w./@-]+)`/g)) {
+        if (path && !existsSync(join(repoRoot, path))) missing.push(`${file}: ${path}`);
+      }
+      for (const [, path] of readRepoFile(file).matchAll(/\]\(((?!https?:)[\w./-]+)\)/g)) {
+        if (path && !existsSync(join(repoRoot, folder, path))) missing.push(`${file}: ${path}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("the root file sends a session to the direction and the roadmap", () => {
+    const root = readRepoFile("AGENTS.md");
+    expect(root).toContain("docs/superpowers/specs/2026-12-24-new-direction-design.md");
+    expect(root).toContain("docs/superpowers/roadmap.md");
+  });
+
+  it("the old deferral list is archived, not at the root", () => {
+    expect(existsSync(join(repoRoot, "DEFERRED.md"))).toBe(false);
+    expect(existsSync(join(repoRoot, "docs/archive/DEFERRED-phase-1.md"))).toBe(true);
+  });
+});

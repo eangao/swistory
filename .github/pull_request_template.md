@@ -1,9 +1,10 @@
 ## Summary
 
-<!-- What changes for the user, in a few lines. -->
+<!-- What changes for the person using swiStory, in a few lines. -->
 
 ## Test plan
 
-<!-- The commands you ran and what you checked in the browser. -->
+<!-- The checks you ran, and what you did and did not see in a browser. -->
 
+- [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` (and `npm run db:check` when the schema changed)
 - [ ] Changelog line added under `[Unreleased]` in `CHANGELOG.md`

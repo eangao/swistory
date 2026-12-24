@@ -1,5 +1,7 @@
-# @swistory/ui-kids — Phase 3 placeholder
+# @swistory/ui-kids: placeholder
 
-UI components for `kids.swistory.com`. Reserved for Phase 3.
+Components for the blocked children's app (`apps/kids`). Nothing lands here until that app's four gates are signed; see `apps/kids/README.md`.
 
-No code, no `package.json`, no exports until the quadruple regulatory gate is signed (see `apps/kids/README.md`). Adding components here ahead of the gate creates a regulatory paper trail before COPPA + RA 10173 + parental-consent + PIA review is complete — explicitly forbidden.
+What a child sees on swistory.com is Read mode, which lives in `packages/ui`.
+
+No `package.json`, no code, no exports.

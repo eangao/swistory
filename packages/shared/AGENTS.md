@@ -2,51 +2,46 @@
 
 ## Overview
 
-The provider boundary for the whole monorepo. Holds the Drizzle schema, the database client, and one interface plus one implementation per external service (auth, storage, queues, payments, AI brain, image, reviewer, TTS). Switching a vendor must be a config change inside this package, never a rewrite in app code.
+What both apps and the worker share that is not about making a book: env values, the Supabase Auth clients, email, the database, and storage. Each outside service sits behind one file here, so changing a vendor is a change inside this package.
 
-## Stack
-
-TypeScript library, `"type": "module"`, source exported directly through `package.json` `exports` (no build). Drizzle ORM 0.45 + `postgres`, `@supabase/supabase-js` (Realtime only), `@anthropic-ai/sdk`, `@google-cloud/aiplatform`, AWS S3 SDK (R2), `@upstash/qstash`, `@upstash/redis`, `@upstash/ratelimit`, Zod 4. Extends `@swistory/config-typescript/library.json`.
+Later items add the ledger and payments (item 13) and the rest of sign in (item 3).
 
 ## Key files
 
 | File | Owns |
 |---|---|
-| `lib/db/index.ts` | The only Postgres entry: Drizzle over `postgres` with `prepare: false` and `casing: 'snake_case'`; `supabaseRealtime()` for Realtime subscriptions only |
-| `lib/db/schema/index.ts` | Barrel that drizzle-kit reads; add every new table file here |
-| `lib/db/schema/*.ts` | `users`, `stories`, `story_pages`, `story_characters`, `api_costs`, `subscriptions`, `usage`; enums `content_rating`, `story_status`, `subscription_tier`, `subscription_status` |
-| `lib/db/migrations/` | drizzle-kit output; never hand edit |
-| `lib/auth/{server,client}.ts` | The only files allowed to import `@clerk/nextjs` (Phase 1F wires them) |
-| `lib/ai/{brain,image,reviewer,tts}/` | `interface.ts` plus one impl each: Claude Sonnet 4, Imagen 3, Claude Vision; TTS is Phase 3 interface only |
-| `lib/storage/r2.ts` | R2 upload, remove, presigned PUT; the only S3 SDK import |
-| `lib/queues/qstash.ts` | `enqueue()` and `verifyQstashSignature()`; the only QStash SDK import |
-| `lib/payments/paymongo.ts` | `PayMongoProvider` and `priceIdForTier()` mapping tiers to `PAYMONGO_PRICE_*` env vars |
-| `lib/cost-tracking/log.ts` | `logCost()` and `totalCostForStory()`; the single source of truth for the $0.80 per story ceiling (DoD #8) |
-| `types/content-rating.ts` | `K`, `T`, `M` ratings and `requiresVisionReview()` (K only, Decision 2026-05-10.04c) |
-| `types/subscription.ts` | `TIER_LIMITS`, overage grace (10%) and price per page |
+| `lib/env/schema.ts` | One Zod schema per group of values: client, database, email |
+| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
+| `lib/env/parse.ts` | `parseEnv`: one error naming every missing or bad variable, never a value |
+| `lib/auth/supabase-server.ts` | `createSupabaseServerClient()` for server components, actions, and route handlers |
+| `lib/auth/supabase-browser.ts` | `createSupabaseBrowserClient()` for client components |
+| `lib/email/sender.ts` | The `EmailSender` interface and the recording sender |
+| `lib/email/resend.ts` | The Resend sender; the only file that imports `resend` |
+| `lib/email/index.ts` | `getEmailSender()`: Resend when `RESEND_API_KEY` is set, recording otherwise |
+| `lib/db/index.ts` | `getDb()`: Drizzle over postgres.js, connected on first call |
+| `lib/db/schema/` | The old schema, left in place. Item 2 rewrites it. Do not build on these tables. |
+| `lib/db/migrations/` | drizzle-kit's output. Empty until item 2. Never hand edit. |
+| `lib/storage/r2.ts` | R2 upload, remove, and presigned PUT. Kept from before; replaced by the first item that stores a file. |
 
 ## Commands
 
 ```bash
 npm run typecheck --workspace @swistory/shared
-npm run db:generate && npm run db:migrate    # from repo root; reads this package's schema barrel
+npx vitest run packages/shared        # from the repo root
 ```
 
 ## Conventions
 
-- One `interface.ts` per provider family; implementations receive their API key through the constructor with the env var as default. Callers inject the implementation, never import the SDK.
-- Add a subpath to `package.json` `exports` whenever you add a module that apps should reach. Nothing is reachable without an export entry.
-- Schema columns are camelCase in TypeScript and snake_case in Postgres through the `casing` option; do not write snake_case keys in Drizzle code.
-- Every Claude, Imagen, and Vision call must `logCost()` so `api_costs` sums match `stories.generation_cost`.
-- `ContentReviewer.reviewImage` is guarded by `requiresVisionReview()`; T and M skip the vision pass in Phase 1.
+- A new subpath is added to `exports` in `package.json`; consumers import `@swistory/shared/<subpath>`, never a file path.
+- A new env value goes in a schema in `lib/env/schema.ts`, a reader in `lib/env/index.ts` if it is a new group, and `.env.example`. A value a feature can run without is optional, and the code says what happens when it is unset.
+- Each `NEXT_PUBLIC_*` value is written out by full name in `clientEnv()`, or Next.js cannot inline it into the browser bundle.
+- Files that must never reach the browser start with `import "server-only"`.
+- A vendor's package is imported in exactly one file, behind an interface the rest of the code depends on.
 
 ## Gotchas
 
-- `story_pages.regeneration_count integer not null default 0` is locked by Decision 2026-05-10.04a. Do not add a `metadata` jsonb column to `story_pages`.
-- Never add `parent_accounts`, `child_profiles`, or `kids_subscriptions` tables. `stories.kids_approved` exists but Phase 1 always writes `false`.
-- `prepare: false` is required because the Supabase pooler runs in transaction mode. Removing it breaks at runtime, not at typecheck.
-- `supabaseRealtime()` must never be used for reads or writes. Drizzle only.
-- BYOK keys in `subscriptions` are stored encrypted with pgcrypto using `BYOK_ENCRYPTION_KEY` and decrypted only at call time. Never log them.
-- `lib/db/index.ts` throws at import when `DATABASE_URL` is missing, so importing it in a test or script needs the env set first.
-
-_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
+- Nothing here may read env or connect to anything at import. Tests, lint, and the build run with no values set.
+- Nothing under `lib/db/` can be deleted (the repo's settings deny it). Edit in place.
+- `r2.ts` still reads `process.env` itself; it is the one exception named in `tests/env-access.test.ts`.
+- The Supabase clients are for sign in only. Every query goes through Drizzle.
+- In a test, `vi.resetModules()` and a fresh `import()` are needed to read env again, because each reader keeps its first result.

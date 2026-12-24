@@ -2,37 +2,54 @@
 
 ## Overview
 
-Light theme component library bound to the swi tokens. Components reference Tailwind utilities (`bg-swi-*`, `text-swi-*`, `rounded-swi`) that resolve to `--swi-*` CSS variables defined in `apps/creator/app/globals.css`. Phase 1B ships a skeleton (Button, RatingBadge, `cn`); the full set lands in Phases 1G to 1I as feature pages need it. The brand conventions are spelled out in `README.md` alongside this file.
-
-## Stack
-
-React 19 (peer), TypeScript, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`. Exported as source through `package.json` `exports`. Extends `@swistory/config-typescript/library.json` with `jsx: preserve` and DOM libs.
+The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistory.com.
 
 ## Key files
 
 | File | Owns |
 |---|---|
-| `lib/cn.ts` | `cn()` class composer (clsx + tailwind-merge) |
-| `components/button.tsx` | `Button` with `cva` variants `primary`, `secondary`, `ghost`, `danger` and sizes `sm`, `md`, `lg` |
-| `components/rating-badge.tsx` | `RatingBadge` for `K`, `T`, `M` using `bg-swi-rating-*` |
-| `README.md` | Brand conventions for this package (no hex, no SwiVerse colors, server renderable by default, composition over configuration) |
+| `styles/theme.css` | Every `--swi-*` token, the shadcn role variables mapped onto them, and the `@theme` bridge that turns them into Tailwind utilities. The only file where a colour is written. |
+| `styles/theme.test.ts` | Holds each token to the mock's value and proves the text pairs reach 4.5:1 |
+| `styles/read-theme.ts` | `readTokens()` and `contrast()`, for tests |
+| `components/button.tsx` | `Button` and `buttonVariants`: `default`, `outline`, `ghost`, `accent`; sizes `sm`, `default`, `lg` |
+| `lib/utils.ts` | `cn()` |
+| `lib/gsap.ts` | `gsap` and `shouldSkipAnimations()`; the only file that imports `gsap` |
+| `components.json` | shadcn `base-nova` for this package |
+
+## Tokens
+
+| Utility | For |
+|---|---|
+| `bg-swi-ground`, `bg-swi-surface`, `bg-swi-surface-soft`, `bg-swi-track` | page, cards and inputs, quiet panels, tracks and dividers |
+| `border-swi-border`, `border-swi-border-strong` | cards and chips; unselected choices |
+| `text-swi-ink`, `text-swi-ink-muted` | text; secondary text |
+| `bg-swi-primary`, `hover:bg-swi-primary-hover`, `text-swi-primary-fg` | main buttons, links, selected outlines |
+| `bg-swi-accent`, `border-swi-accent-border`, `bg-swi-accent-tint`, `bg-swi-accent-soft`, `text-swi-accent-ink` | selected chips, the lit word, the story plan box |
+| `text-swi-success` on `bg-swi-success-tint`, `text-swi-warning-ink`, `text-swi-danger` | Approved and Ready; To check; errors |
+| `rounded-swi-card` (20px), `-field` (14px), `-tile` (12px), `-chip` (8px), `-pill` | shape |
+| `min-h-swi-touch` (44px), `min-h-swi-touch-read` (72px) | the smallest control: creator screens; Read mode |
+| `border-(length:--swi-border-width)` | the mock's 1.5px line |
+| `font-display`, `font-sans` | Baloo 2 for headings; Nunito for body |
 
 ## Commands
 
 ```bash
 npm run typecheck --workspace @swistory/ui
+npx vitest run packages/ui            # from the repo root
 ```
 
 ## Conventions
 
-- Add an `exports` entry in `package.json` for every new component; consumers import `@swistory/ui/<name>`.
-- Variants go through `cva`; merge the caller's `className` last with `cn()`.
-- Components are server components by default. Add `"use client"` only when the component needs state or events.
-- Follow the vocabulary rule in visible text ("Kids", "Teen", "Mature", "creator"); no emojis.
+- Add a shadcn component in the `base-nova` style to `components/`, then restyle it with the token utilities. A cloud session cannot reach the shadcn registry: copy the component from SwiVerse's `src/components/ui/`, change `@/lib/utils` to `../lib/utils`, and replace its colours and radii with `swi` utilities.
+- Consumers import `@swistory/ui/components/<name>`, `@swistory/ui/lib/<name>`, `@swistory/ui/styles/theme.css`. Inside this package import by relative path.
+- Components are server components unless they need state, effects, or GSAP.
+- Every component has a test beside it, starting with `/** @vitest-environment jsdom */`.
+- Text on a background must reach 4.5:1. A new pairing is added to `styles/theme.test.ts` first.
+- A selected state shows with an outline or a fill, never with colour alone.
 
 ## Gotchas
 
-- This package has no Tailwind config and no CSS of its own. Utilities only work because the consuming app's `globals.css` declares the `@theme` bridge. A new app must copy that bridge before using these components.
-- `packages/config/tailwind/base.ts` mirrors the same token names for any Tailwind v3 style config consumer; keep the two lists in sync when adding a token.
-
-_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
+- Changing a token's value fails `styles/theme.test.ts` on purpose. The look is the engineer's; change the test only with his word.
+- Tailwind scans this package because the app's `globals.css` has an `@source` line for it. A new app needs the same line.
+- GSAP is for Read mode only. Ask `shouldSkipAnimations()` before every animation; it is true for reduced motion and on the server.
+- The theme is light only. The Read mode background is `--swi-primary`, set where Read mode is built, not a second theme.
