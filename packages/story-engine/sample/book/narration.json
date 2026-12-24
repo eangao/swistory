@@ -1,0 +1,122 @@
+{
+  "page-1": {
+    "durationMs": 7000,
+    "words": [
+      { "text": "Jesus", "startMs": 300, "endMs": 700 },
+      { "text": "told", "startMs": 700, "endMs": 1100 },
+      { "text": "this", "startMs": 1100, "endMs": 1500 },
+      { "text": "story.", "startMs": 1500, "endMs": 1900 },
+      { "text": "A", "startMs": 1900, "endMs": 2300 },
+      { "text": "shepherd", "startMs": 2300, "endMs": 2700 },
+      { "text": "had", "startMs": 2700, "endMs": 3100 },
+      { "text": "one", "startMs": 3100, "endMs": 3500 },
+      { "text": "hundred", "startMs": 3500, "endMs": 3900 },
+      { "text": "sheep,", "startMs": 3900, "endMs": 4300 },
+      { "text": "and", "startMs": 4300, "endMs": 4700 },
+      { "text": "he", "startMs": 4700, "endMs": 5100 },
+      { "text": "cared", "startMs": 5100, "endMs": 5500 },
+      { "text": "for", "startMs": 5500, "endMs": 5900 },
+      { "text": "every", "startMs": 5900, "endMs": 6300 },
+      { "text": "one.", "startMs": 6300, "endMs": 6700 }
+    ]
+  },
+  "page-2": {
+    "durationMs": 5400,
+    "words": [
+      { "text": "One", "startMs": 300, "endMs": 700 },
+      { "text": "day,", "startMs": 700, "endMs": 1100 },
+      { "text": "one", "startMs": 1100, "endMs": 1500 },
+      { "text": "little", "startMs": 1500, "endMs": 1900 },
+      { "text": "sheep", "startMs": 1900, "endMs": 2300 },
+      { "text": "was", "startMs": 2300, "endMs": 2700 },
+      { "text": "lost.", "startMs": 2700, "endMs": 3100 },
+      { "text": "Now", "startMs": 3100, "endMs": 3500 },
+      { "text": "there", "startMs": 3500, "endMs": 3900 },
+      { "text": "were", "startMs": 3900, "endMs": 4300 },
+      { "text": "only", "startMs": 4300, "endMs": 4700 },
+      { "text": "ninety-nine.", "startMs": 4700, "endMs": 5100 }
+    ]
+  },
+  "page-3": {
+    "durationMs": 6200,
+    "words": [
+      { "text": "The", "startMs": 300, "endMs": 700 },
+      { "text": "shepherd", "startMs": 700, "endMs": 1100 },
+      { "text": "left", "startMs": 1100, "endMs": 1500 },
+      { "text": "the", "startMs": 1500, "endMs": 1900 },
+      { "text": "ninety-nine", "startMs": 1900, "endMs": 2300 },
+      { "text": "and", "startMs": 2300, "endMs": 2700 },
+      { "text": "went", "startMs": 2700, "endMs": 3100 },
+      { "text": "to", "startMs": 3100, "endMs": 3500 },
+      { "text": "look", "startMs": 3500, "endMs": 3900 },
+      { "text": "for", "startMs": 3900, "endMs": 4300 },
+      { "text": "the", "startMs": 4300, "endMs": 4700 },
+      { "text": "one", "startMs": 4700, "endMs": 5100 },
+      { "text": "lost", "startMs": 5100, "endMs": 5500 },
+      { "text": "sheep.", "startMs": 5500, "endMs": 5900 }
+    ]
+  },
+  "page-4": {
+    "durationMs": 5400,
+    "words": [
+      { "text": "He", "startMs": 300, "endMs": 700 },
+      { "text": "looked", "startMs": 700, "endMs": 1100 },
+      { "text": "and", "startMs": 1100, "endMs": 1500 },
+      { "text": "looked", "startMs": 1500, "endMs": 1900 },
+      { "text": "until", "startMs": 1900, "endMs": 2300 },
+      { "text": "he", "startMs": 2300, "endMs": 2700 },
+      { "text": "found", "startMs": 2700, "endMs": 3100 },
+      { "text": "it.", "startMs": 3100, "endMs": 3500 },
+      { "text": "How", "startMs": 3500, "endMs": 3900 },
+      { "text": "happy", "startMs": 3900, "endMs": 4300 },
+      { "text": "he", "startMs": 4300, "endMs": 4700 },
+      { "text": "was!", "startMs": 4700, "endMs": 5100 }
+    ]
+  },
+  "page-5": {
+    "durationMs": 6200,
+    "words": [
+      { "text": "He", "startMs": 300, "endMs": 700 },
+      { "text": "lifted", "startMs": 700, "endMs": 1100 },
+      { "text": "the", "startMs": 1100, "endMs": 1500 },
+      { "text": "sheep", "startMs": 1500, "endMs": 1900 },
+      { "text": "onto", "startMs": 1900, "endMs": 2300 },
+      { "text": "his", "startMs": 2300, "endMs": 2700 },
+      { "text": "shoulders", "startMs": 2700, "endMs": 3100 },
+      { "text": "and", "startMs": 3100, "endMs": 3500 },
+      { "text": "carried", "startMs": 3500, "endMs": 3900 },
+      { "text": "it", "startMs": 3900, "endMs": 4300 },
+      { "text": "all", "startMs": 4300, "endMs": 4700 },
+      { "text": "the", "startMs": 4700, "endMs": 5100 },
+      { "text": "way", "startMs": 5100, "endMs": 5500 },
+      { "text": "home.", "startMs": 5500, "endMs": 5900 }
+    ]
+  },
+  "page-6": {
+    "durationMs": 9400,
+    "words": [
+      { "text": "“Be", "startMs": 300, "endMs": 700 },
+      { "text": "happy", "startMs": 700, "endMs": 1100 },
+      { "text": "with", "startMs": 1100, "endMs": 1500 },
+      { "text": "me!”", "startMs": 1500, "endMs": 1900 },
+      { "text": "he", "startMs": 1900, "endMs": 2300 },
+      { "text": "told", "startMs": 2300, "endMs": 2700 },
+      { "text": "his", "startMs": 2700, "endMs": 3100 },
+      { "text": "friends.", "startMs": 3100, "endMs": 3500 },
+      { "text": "“I", "startMs": 3500, "endMs": 3900 },
+      { "text": "found", "startMs": 3900, "endMs": 4300 },
+      { "text": "my", "startMs": 4300, "endMs": 4700 },
+      { "text": "sheep!”", "startMs": 4700, "endMs": 5100 },
+      { "text": "Heaven", "startMs": 5100, "endMs": 5500 },
+      { "text": "is", "startMs": 5500, "endMs": 5900 },
+      { "text": "happy", "startMs": 5900, "endMs": 6300 },
+      { "text": "when", "startMs": 6300, "endMs": 6700 },
+      { "text": "one", "startMs": 6700, "endMs": 7100 },
+      { "text": "person", "startMs": 7100, "endMs": 7500 },
+      { "text": "comes", "startMs": 7500, "endMs": 7900 },
+      { "text": "back", "startMs": 7900, "endMs": 8300 },
+      { "text": "to", "startMs": 8300, "endMs": 8700 },
+      { "text": "God.", "startMs": 8700, "endMs": 9100 }
+    ]
+  }
+}
