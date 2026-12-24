@@ -62,9 +62,24 @@ describe("the context files", () => {
     expect(root).toContain("docs/superpowers/roadmap.md");
   });
 
-  it("the old deferral list is archived, not at the root", () => {
+  it("the old deferral list is gone from the root", () => {
     expect(existsSync(join(repoRoot, "DEFERRED.md"))).toBe(false);
-    expect(existsSync(join(repoRoot, "docs/archive/DEFERRED-phase-1.md"))).toBe(true);
+  });
+
+  // The archive stays on the engineer's computer (the roadmap, stage 2), so no file may point at it
+  // as if a clone had it.
+  it("the root file does not send a session to the local archive", () => {
+    const root = readRepoFile("AGENTS.md");
+    expect(root).not.toMatch(/\|[^|\n]*docs\/archive/);
+    expect(root).toContain("stay on the engineer's computer in `docs/archive/`");
+  });
+
+  it("the root file gives the two stages of every item", () => {
+    const root = readRepoFile("AGENTS.md");
+    expect(root).toContain("## The two stages of every item");
+    expect(root).toMatch(/cloud session[^.]*does not open a PR/);
+    expect(root).toMatch(/terminal session[^.]*opens the PR/);
+    expect(root).not.toContain("pushes its branch and opens the PR");
   });
 
   it("says which root files an item that adds a workspace may change", () => {

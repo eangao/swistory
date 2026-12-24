@@ -12,7 +12,6 @@ This is the product repo (`eangao/swistory`, default branch `dev`). It is public
 | The build order, what each item owns, the rules for parallel sessions | `docs/superpowers/roadmap.md` |
 | The look and the 19 screens | `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`; `UI-SPEC.md` says what each screen does) |
 | What the foundation set up, and why | `docs/superpowers/specs/2026-12-24-foundation-design.md` |
-| Documents from before 2026-12-24 | `docs/archive/` (history only) |
 
 Where the direction design or the roadmap differ from this file, they win.
 
@@ -51,26 +50,35 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 - Build approach: Tracer Bullet, each feature is built end to end through every layer.
 - Flow: `brainstorming`, then a design doc in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, then `writing-plans` to `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`, then build test first (`test-driven-development`) on a feature branch or worktree, then `requesting-code-review`, `verification-before-completion`, and `finishing-a-development-branch`.
 - Git: branch from `dev` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`). Agents may commit and push feature branches and open PRs into `dev`. The engineer decides every merge: never push to `dev` or `main`, force push, or merge a PR. A plain `git push` while on `dev` counts as pushing to `dev`.
-- Finishing a branch: show the superpowers option menu and wait for the engineer's pick. A cloud session started from the roadmap's prompt pushes its branch and opens the PR, as that prompt says.
+- Finishing a branch: show the superpowers option menu and wait for the engineer's pick. A session started from one of the roadmap's two prompts ends as its stage says, below.
 - Always commit as `Elmar A. Angao <elmarcera@gmail.com>`. A fresh clone needs it set: `git config user.name` and `git config user.email`.
 - Commit scope names the topic, for example `feat(read-mode): ...`.
 - Every PR has `ci` green and adds its line under `[Unreleased]` in `CHANGELOG.md`, in plain words.
 - Worktrees go in `.worktrees/` (gitignored); a new one needs `apps/creator/.env.local` copied in and `npm install`.
 - This repo is public: keep secrets, prices, and internal business notes out of commits and PRs.
 
-## Rules for parallel cloud sessions
+## The two stages of every item
 
-From `docs/superpowers/roadmap.md`, which is the authority. Every session follows them.
+From `docs/superpowers/roadmap.md`, which is the authority and has the full steps and the prompt that starts each stage.
+
+1. **The cloud session builds it.** It has no keys, no database, and no browser on the real app. It brainstorms, writes the design doc and the plan, builds test first on the mock providers, runs the checks, writes the handoff file (`docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`), and pushes the branch. The cloud session does not open a PR and does not merge.
+2. **The terminal session finishes it.** On the engineer's computer, with `apps/creator/.env.local`, the dev database, and a browser, it brings in `dev`, runs `npm install`, applies any migration to dev on the engineer's yes, runs the checks again, walks the item in a browser at desktop width and at 360 wide, does the item's Terminal list, fixes what it finds, and finalizes the changelog line, the roadmap row, and the context files. Then the terminal session opens the PR into `dev` and watches `ci`. The engineer merges.
+
+The terminal session never spends real money without the engineer's yes in that session. The old planning files stay on the engineer's computer in `docs/archive/`, ignored there; no session adds or pushes them.
+
+## Rules for parallel work
+
+From the roadmap. Both stages follow them.
 
 1. **One item, one session, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. The session never pushes to `dev` or `main` and never merges.
-2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and say so in the PR. Do not make the change.
-3. **Mock providers only.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book.
-4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time. The engineer applies migrations.
+2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
+3. **Mock providers in the cloud.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book. Real providers run only in a terminal session, on the engineer's yes.
+4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR. Migrations reach dev and prod only on the engineer's yes.
 5. **Shared files take one small change each.** `CHANGELOG.md` gets one line. The roadmap gets a change only to the item's own row and section. This file and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `dev`, run `npm install` again and commit the result.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so.
-7. **Bring in `dev` before asking for review** (`git fetch`, `git merge origin/dev`), then run the checks again.
+7. **Bring in `dev` before the PR** (`git fetch`, `git merge origin/dev`), then run the checks again.
 8. **Checks before the PR:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed. The PR says what was run and what was not seen.
-9. **No more than three items open at once.**
+9. **No more than three items open at once.** Cloud stages can run side by side; terminal stages run one at a time.
 
 ## Commands
 
