@@ -2,9 +2,15 @@ import { createHash } from "node:crypto";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
+// An address that lost its scheme, or is written inside another one, still carries its signature.
+const SIGNED = /https?%3A%2F%2F|x-amz-|[?&](?:signature|sig|token|key|api_?key|access_?token|policy)=/i;
+
 /** Text with every address taken out. Postgres also refuses a null character, so that goes too. */
 export const withoutAddresses = (text: string) =>
-  text.replace(/\bhttps?:\/\/\S+|\bdata:[\w.+-]+\/[\w.+-]+\S*/gi, "[address]").replaceAll("\u0000", "");
+  text
+    .replace(/\bhttps?:\/\/\S+|\bdata:[\w.+-]+\/[\w.+-]+\S*/gi, "[address]")
+    .replace(/\S+/g, (word) => (SIGNED.test(word) ? "[address]" : word))
+    .replaceAll("\u0000", "");
 
 /** What may be kept in a `provider_calls` row: no file bytes, no `url`, no address inside a text. */
 export function forTheRecord(value: unknown): unknown {

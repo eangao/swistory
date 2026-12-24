@@ -17,24 +17,28 @@ import { findWholeBook, toBook, toCover } from "./rows";
 // An id often comes from an address. One that is not an id names no book; Postgres would throw.
 const isId = (id: string) => z.uuid().safeParse(id).success;
 
-/** The whole book, or null. With an `ownerId`, only that owner's. */
-export async function getBook(db: Db, bookId: string, { ownerId }: { ownerId?: string } = {}): Promise<Book | null> {
-  if (!isId(bookId)) return null;
+/** The whole book, or null. With an `ownerId`, only that owner's; one that is undefined owns nothing. */
+export async function getBook(db: Db, bookId: string, owner?: { ownerId: string | undefined }): Promise<Book | null> {
+  if (!isId(bookId) || (owner && !owner.ownerId)) return null;
   const row = await findWholeBook(
     db,
-    and(eq(books.id, bookId), ownerId === undefined ? undefined : eq(books.ownerId, ownerId)),
+    and(eq(books.id, bookId), owner?.ownerId ? eq(books.ownerId, owner.ownerId) : undefined),
   );
   return row ? bookSchema.parse(toBook(row)) : null;
 }
 
 /**
  * The book as a child may see it, or null if any part is not approved. The only read of a whole
- * book the reader app uses. It says nothing about who may see it: the caller checks that.
+ * book the reader app uses. The characters come without their reference pictures: those are for
+ * drawing, and no adult approves one. It says nothing about who may see it: the caller checks that.
  */
 export async function getApprovedBook(db: Db, bookId: string): Promise<ApprovedBook | null> {
   if (!isId(bookId)) return null;
   const row = await findWholeBook(db, and(eq(books.id, bookId), eq(books.state, "approved")));
-  return row ? (approvedBook.safeParse(toBook(row)).data ?? null) : null;
+  if (!row) return null;
+  const book = toBook(row);
+  const characters = book.characters.map((each) => ({ ...each, reference: null, referenceState: "waiting" as const }));
+  return approvedBook.safeParse({ ...book, characters }).data ?? null;
 }
 
 /** What a shelf shows of a book. */

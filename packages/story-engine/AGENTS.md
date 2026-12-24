@@ -28,10 +28,12 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 ## Conventions
 
 - The contract is fixed. An item that needs it changed stops and says so.
-- A screen takes a `BookView`: `toBookView(book, urlFor)` for a real book, `withSampleFiles` for the sample. It never sees a file key.
+- A screen takes a `BookView`: `toBookView(book, urlFor)` for a real book, `withSampleFiles` for the sample. It never builds an address from a file key.
 - A child is shown only a book from `getApprovedBook` or `listApprovedBooks`.
 - `PROVIDER_<CAPABILITY>=<provider>:<model>` picks an adapter. Unset means the mock: sample files, no spend. A bad value is an error, never a quiet mock.
 - A new adapter is its own file plus one line in the `PROVIDERS` table of `providers/build-adapter.ts`. Only that file imports its vendor's package.
+- An approval takes what the adult was shown: `approvePage(db, page.id, page)`, `approveCover(db, book.id, book)`, `approveAll(db, book.id, book)`. Pass what the screen had, never a fresh read, or the check means nothing. A `changed` error means show it again.
+- A transaction that locks more than one row takes the account, then the book, then the job. Any other order can deadlock with a delete.
 - Every provider call goes through `recordedCall`, which writes its `provider_calls` row and its cost.
 - What a provider makes has a short-lived address. Read it with `readMadeFile`, put the bytes in the file store under `bookFileKey(...)`, and save the FileRef.
 - A store write that replaces a file returns the files no longer used; the caller removes them after the write.

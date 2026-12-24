@@ -1,5 +1,5 @@
 import type { Db } from "@swistory/shared/db";
-import { jobs, providerCalls } from "@swistory/shared/db/schema";
+import { accounts, books, jobs, providerCalls } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import type { Capability, MethodInput, MethodName, MethodOutput } from "../contract";
 import type { Adapter, AdapterMethod, CallContext, CallResult } from "./adapter";
@@ -31,6 +31,13 @@ export async function recordedCall<C extends Capability, M extends MethodName<C>
   { adapter, method, input, context = {}, estimateUsd = 0, accountId, jobId, stageId, bookId }: RecordedCall<C, M>,
 ): Promise<CallResult<MethodOutput<C, M>>> {
   const callId = await db.transaction(async (tx) => {
+    // Always the account, then the book, then the job: the order a delete takes them in. Any other
+    // order and the two wait for each other, and Postgres stops one of them.
+    if (accountId) await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("key share");
+    if (bookId) {
+      const [book] = await tx.select({ id: books.id }).from(books).where(eq(books.id, bookId)).for("key share");
+      if (!book) throw new ProviderError("job_ended", "The book is gone");
+    }
     if (jobId) {
       // Locked, so a cancel that lands now waits for the row and the next call sees it.
       const [job] = await tx.select({ state: jobs.state }).from(jobs).where(eq(jobs.id, jobId)).for("update");

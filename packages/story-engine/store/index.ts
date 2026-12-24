@@ -2,7 +2,15 @@
 // database first: the app passes getDb(), a test its own. No function checks who is asking, except
 // getBook with an ownerId: an app reads the book as its owner before it changes it.
 export { ensureAccount } from "./accounts";
-export { approveAll, approveCover, approvePage, setBookState } from "./approval";
+export {
+  approveAll,
+  approveCover,
+  approvePage,
+  setBookState,
+  type SeenBook,
+  type SeenCover,
+  type SeenPage,
+} from "./approval";
 export { BookStoreError, type BookStoreErrorCode } from "./errors";
 export { bookFileKey } from "./files";
 export { getApprovedBook, getBook, listApprovedBooks, listBooks, type BookSummary } from "./read";

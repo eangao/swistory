@@ -90,7 +90,10 @@ export const newNarrationSchema = narrationSchema.omit({ stale: true }).extend({
 /** A narration with `text`, the words the voice read. If the page has changed since, it is stale at once. */
 export type NewNarration = z.infer<typeof newNarrationSchema>;
 
-/** Adds or replaces the narration of one page in one voice. */
+/**
+ * Adds or replaces the narration of one page in one voice. One made from old words never replaces
+ * a fresh one: it comes back as the file no longer used.
+ */
 export async function saveNarration(db: Db, pageId: string, narration: NewNarration): Promise<FileRef[]> {
   const { text, audio, voiceId, durationMs, words } = newNarrationSchema.parse(narration);
   const values = {
@@ -102,11 +105,13 @@ export async function saveNarration(db: Db, pageId: string, narration: NewNarrat
     words,
     textHash: hashWords(text),
   };
-  return changePage(db, pageId, { reopens: false }, async (tx) => {
+  return changePage(db, pageId, { reopens: false }, async (tx, page) => {
     const [old] = await tx
       .select()
       .from(narrations)
       .where(and(eq(narrations.pageId, pageId), eq(narrations.voiceId, voiceId)));
+    const wanted = hashWords(page.text);
+    if (old?.textHash === wanted && values.textHash !== wanted) return leftOver(audio, audioOf(old));
     await tx
       .insert(narrations)
       .values({ pageId, voiceId, ...values })

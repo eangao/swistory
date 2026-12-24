@@ -4,7 +4,7 @@
  * - `provider_error`: a bad request or a bad setting.
  * - `provider_timeout`: it did not answer in time.
  * - `invalid_output`: the answer did not parse.
- * - `job_ended`: the job is no longer running, so no call may open on it.
+ * - `job_ended`: the job is no longer running or its book is gone, so no call may open on it.
  */
 export type ProviderErrorCode =
   | "provider_unavailable"

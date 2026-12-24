@@ -108,6 +108,30 @@ describe("recordedCall", () => {
     expect(row!.errorMessage).toBe("It would not draw [address] for us");
   });
 
+  it.each([
+    "bucket.example/books/a.png?X-Amz-Date=1&X-Amz-Signature=SECRET",
+    "https%3A%2F%2Ffiles.example%2Fa.png%3Fsignature%3DSECRET",
+    "/files/a.png?token=SECRET",
+    "files.example/a.png?Expires=1&Signature=SECRET",
+  ])("a signed address is taken out of an error however it is written: %s", async (address) => {
+    const adapter = paid(async () => {
+      throw new ProviderError("provider_error", `Could not read (${address}) today`);
+    });
+    await expect(recordedCall(test.db, { adapter, method: "pagePicture", input: input("1") })).rejects.toThrow();
+    const message = (await rows())[0]!.errorMessage;
+    expect(message).toMatch(/^Could not read .*\[address\].* today$/);
+    expect(message).not.toContain("SECRET");
+  });
+
+  it("a book that is gone ends the job's calls", async () => {
+    const adapter = resolveProvider("screen", {});
+    const gone = "00000000-0000-4000-8000-000000000000";
+    await expect(
+      recordedCall(test.db, { adapter, method: "check", input: { text: "sheep" }, bookId: gone }),
+    ).rejects.toMatchObject({ code: "job_ended" });
+    expect(await rows()).toEqual([]);
+  });
+
   it("anything else thrown counts as an outage", async () => {
     const adapter = paid(async () => {
       throw new TypeError("fetch failed");

@@ -1,7 +1,7 @@
 import type { Db } from "@swistory/shared/db";
 import { books, characters, narrations, pages } from "@swistory/shared/db/schema";
 import { asc, type SQL } from "drizzle-orm";
-import type { Book, Character, Cover, FileRef, Narration, Page } from "../contract";
+import type { Book, Character, Cover, FileRef, Narration, Page, TapTarget } from "../contract";
 import { readFile } from "./files";
 import { hashWords } from "./hash";
 
@@ -63,8 +63,11 @@ const toNarration = (row: NarrationRow, wordsNow: string): Narration => ({
   stale: row.textHash !== wordsNow,
 });
 
+export function toTapTarget({ tapLabel: label, tapObject: object, tapX: x, tapY: y, tapRadius: radius }: PageRow): TapTarget {
+  return { label, object, spot: x === null || y === null || radius === null ? null : { x, y, radius } };
+}
+
 function toPage(row: PageRow & { narrations: NarrationRow[] }): Page {
-  const { tapX: x, tapY: y, tapRadius: radius } = row;
   const wordsNow = hashWords(row.text);
   return {
     id: row.id,
@@ -73,11 +76,7 @@ function toPage(row: PageRow & { narrations: NarrationRow[] }): Page {
     illustrationPrompt: row.illustrationPrompt,
     picture: readFile(row, "picture"),
     pictureState: row.pictureState,
-    tapTarget: {
-      label: row.tapLabel,
-      object: row.tapObject,
-      spot: x === null || y === null || radius === null ? null : { x, y, radius },
-    },
+    tapTarget: toTapTarget(row),
     approved: row.approvedAt !== null,
     narrations: row.narrations.map((narration) => toNarration(narration, wordsNow)),
   };

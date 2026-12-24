@@ -2,7 +2,7 @@ import { accounts, characters, jobs, narrations, pages } from "@swistory/shared/
 import { addAuthUser, createTestDb, type TestDb } from "@swistory/shared/db/testing";
 import { createMemoryStore } from "@swistory/shared/storage";
 import { eq } from "drizzle-orm";
-import type { Book, BookChoices, FileRef } from "../contract";
+import { toBookView, type Book, type BookChoices, type FileRef } from "../contract";
 import { resolveProvider } from "../providers";
 import { honestyDraft, sampleDraft } from "../sample/book";
 import {
@@ -93,9 +93,9 @@ async function inReview(): Promise<Book> {
 }
 
 async function approved(): Promise<Book> {
-  const { id } = await inReview();
-  await approveAll(test.db, id);
-  return read(id);
+  const book = await inReview();
+  await approveAll(test.db, book.id, book);
+  return read(book.id);
 }
 
 describe("ensureAccount", () => {
@@ -192,6 +192,8 @@ describe("saveStory", () => {
   });
 });
 
+const emptyCover = { art: null, titled: null, titlePosition: "top", showReference: false } as const;
+
 const narration = (text: string, over: { voiceId?: string; audio?: FileRef } = {}) => ({
   voiceId: "sample",
   audio: sound("voice"),
@@ -212,6 +214,21 @@ describe("reading", () => {
     expect(await getApprovedBook(test.db, "not-an-id")).toBeNull();
   });
 
+  it("an owner nobody knows owns nothing", async () => {
+    const book = await written();
+    const session: { id?: string } = {};
+    expect(await getBook(test.db, book.id, { ownerId: session.id })).toBeNull();
+  });
+
+  it("an approved book does not carry the characters' reference pictures, which nobody approves", async () => {
+    const book = await approved();
+    await setCharacterReference(test.db, book.characters[0]!.id, picture("unseen"));
+    const shown = (await getApprovedBook(test.db, book.id))!;
+    expect(shown.characters.map((each) => each.name)).toEqual(book.characters.map((each) => each.name));
+    expect(shown.characters.map((each) => each.reference)).toEqual([null, null]);
+    expect((await read(book.id)).characters[0]!.reference).toEqual(picture("unseen"));
+  });
+
   // One statement sees one moment, so a job writing at the same time cannot give half a book.
   it("a whole book is one statement", async () => {
     const book = await written();
@@ -224,8 +241,8 @@ describe("reading", () => {
   it("My books has every book of the owner, the last changed first, with how far each is", async () => {
     const first = await inReview();
     const second = await createBook(test.db, owner, choices);
-    await approvePage(test.db, first.pages[0]!.id);
-    await approvePage(test.db, first.pages[1]!.id);
+    await approvePage(test.db, first.pages[0]!.id, first.pages[0]!);
+    await approvePage(test.db, first.pages[1]!.id, first.pages[1]!);
 
     const list = await listBooks(test.db, owner);
     expect(list.map((book) => book.id)).toEqual([first.id, second.id]);
@@ -251,17 +268,17 @@ describe("reading", () => {
 describe("approval", () => {
   it("refuses a part whose picture is not ready", async () => {
     const book = await written();
-    await expect(approvePage(test.db, book.pages[0]!.id)).rejects.toMatchObject({ code: "not_ready" });
-    await expect(approveCover(test.db, book.id)).rejects.toMatchObject({ code: "not_ready" });
+    await expect(approvePage(test.db, book.pages[0]!.id, book.pages[0]!)).rejects.toMatchObject({ code: "not_ready" });
+    await expect(approveCover(test.db, book.id, book)).rejects.toMatchObject({ code: "not_ready" });
     expect((await read(book.id)).pages[0]!.approved).toBe(false);
   });
 
   it("the last approval makes the book approved, and not before", async () => {
     const book = await inReview();
-    for (const page of book.pages) await approvePage(test.db, page.id);
+    for (const page of book.pages) await approvePage(test.db, page.id, page);
     expect(await read(book.id)).toMatchObject({ state: "in_review" });
     expect(await getApprovedBook(test.db, book.id)).toBeNull();
-    await approveCover(test.db, book.id);
+    await approveCover(test.db, book.id, book);
     expect(await read(book.id)).toMatchObject({ state: "approved" });
     expect((await getApprovedBook(test.db, book.id))!.id).toBe(book.id);
   });
@@ -269,32 +286,78 @@ describe("approval", () => {
   it("a page can be approved while the rest is still being made, and the book stays making", async () => {
     const book = await written();
     await setPagePicture(test.db, book.pages[0]!.id, picture("one"));
-    await approvePage(test.db, book.pages[0]!.id);
+    await approvePage(test.db, book.pages[0]!.id, (await read(book.id)).pages[0]!);
     expect(await read(book.id)).toMatchObject({ state: "making" });
   });
 
   it("approveAll approves everything, or nothing when one picture is not ready", async () => {
     const book = await inReview();
     await setPictureState(test.db, book.pages[5]!.id, "failed");
-    await expect(approveAll(test.db, book.id)).rejects.toMatchObject({ code: "not_ready" });
+    await expect(approveAll(test.db, book.id, await read(book.id))).rejects.toMatchObject({ code: "not_ready" });
     const after = await read(book.id);
     expect(after.pages.some((page) => page.approved)).toBe(false);
     expect(after.cover.approved).toBe(false);
 
     await setPagePicture(test.db, book.pages[5]!.id, picture("six"));
-    await approveAll(test.db, book.id);
+    await approveAll(test.db, book.id, await read(book.id));
     expect(await getApprovedBook(test.db, book.id)).not.toBeNull();
   });
 
   it("approveAll waits until the job is done", async () => {
-    const { id } = await written();
-    await expect(approveAll(test.db, id)).rejects.toMatchObject({ code: "not_allowed" });
+    const book = await written();
+    await expect(approveAll(test.db, book.id, book)).rejects.toMatchObject({ code: "not_allowed" });
   });
 
   it("approving an approved book again changes nothing", async () => {
     const book = await approved();
-    await approveAll(test.db, book.id);
-    await approvePage(test.db, book.pages[0]!.id);
+    await approveAll(test.db, book.id, await read(book.id));
+    await approvePage(test.db, book.pages[0]!.id, book.pages[0]!);
+    expect(await read(book.id)).toMatchObject({ state: "approved" });
+  });
+});
+
+// The adult looks at one picture, a job saves another, and then they press Approve.
+describe("approving what has changed since it was seen", () => {
+  type Change = [string, (book: Book) => Promise<unknown>];
+
+  const pageChanges: Change[] = [
+    ["picture", (book) => setPagePicture(test.db, book.pages[0]!.id, picture("unseen"))],
+    ["words", (book) => setPageWords(test.db, book.pages[0]!.id, "Unseen words.")],
+    [
+      "tap target",
+      (book) => setTapTarget(test.db, book.pages[0]!.id, { label: "the hill", object: "a hill", spot: null }),
+    ],
+  ];
+  it.each(pageChanges)("a page's %s: refused, and nothing is approved", async (_name, change) => {
+    const seen = await inReview();
+    await change(seen);
+    const page = seen.pages[0]!;
+    await expect(approvePage(test.db, page.id, page)).rejects.toMatchObject({ code: "changed" });
+    await expect(approveAll(test.db, seen.id, seen)).rejects.toMatchObject({ code: "changed" });
+    const after = await read(seen.id);
+    expect([after.cover, ...after.pages].some((part) => part.approved)).toBe(false);
+  });
+
+  const coverChanges: Change[] = [
+    ["art", (book) => setCoverArt(test.db, book.id, picture("unseen"))],
+    ["title", (book) => setTitle(test.db, book.id, "Unseen")],
+    [
+      "drawn title",
+      (book) => setCoverTitle(test.db, book.id, { ...emptyCover, titled: picture("unseen") }),
+    ],
+  ];
+  it.each(coverChanges)("the cover's %s: refused, and nothing is approved", async (_name, change) => {
+    const seen = await inReview();
+    await change(seen);
+    await expect(approveCover(test.db, seen.id, seen)).rejects.toMatchObject({ code: "changed" });
+    await expect(approveAll(test.db, seen.id, seen)).rejects.toMatchObject({ code: "changed" });
+    const after = await read(seen.id);
+    expect([after.cover, ...after.pages].some((part) => part.approved)).toBe(false);
+  });
+
+  it("a book as a screen has it can be handed back", async () => {
+    const book = await inReview();
+    await approveAll(test.db, book.id, await toBookView(book, (key) => `/files/${key}`));
     expect(await read(book.id)).toMatchObject({ state: "approved" });
   });
 });
@@ -364,7 +427,7 @@ describe("a change to an approved book", () => {
   it("is approved again once that part is", async () => {
     const book = await approved();
     await setPageWords(test.db, book.pages[2]!.id, "New words.");
-    await approvePage(test.db, book.pages[2]!.id);
+    await approvePage(test.db, book.pages[2]!.id, (await read(book.id)).pages[2]!);
     expect((await getApprovedBook(test.db, book.id))!.pages[2]!.text).toBe("New words.");
   });
 });
@@ -462,7 +525,7 @@ describe("the single changes", () => {
       () => setPageWords(test.db, none, "Words."),
       () => setTitle(test.db, none, "Title"),
       () => setCharacter(test.db, none, { name: "Sam", description: "Tall." }),
-      () => approveAll(test.db, none),
+      () => approveAll(test.db, none, { title: "Title", cover: emptyCover, pages: [] }),
       () => saveNarration(test.db, none, narration("One")),
       () => deleteBook(test.db, createMemoryStore(), none),
     ]) {
@@ -524,6 +587,17 @@ describe("narration", () => {
     expect(await stale()).toEqual([true]);
     await setPageWords(test.db, page.id, page.text);
     expect(await stale()).toEqual([false]);
+  });
+
+  it("of old words that arrives late does not replace the fresh one", async () => {
+    const book = await written();
+    const page = book.pages[0]!;
+    await setPageWords(test.db, page.id, "New words.");
+    await saveNarration(test.db, page.id, narration("New words.", { audio: sound("fresh") }));
+    expect(await saveNarration(test.db, page.id, narration(page.text, { audio: sound("late") }))).toEqual([
+      sound("late"),
+    ]);
+    expect((await read(book.id)).pages[0]!.narrations).toMatchObject([{ audio: sound("fresh"), stale: false }]);
   });
 
   it("made from words that changed meanwhile is stale from the start", async () => {

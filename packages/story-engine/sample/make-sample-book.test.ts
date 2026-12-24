@@ -81,7 +81,7 @@ describe("the round trip", () => {
   it("waits for a grown-up: no adult has approved it", async () => {
     expect(made.state).toBe("in_review");
     expect(await getApprovedBook(test.db, made.id)).toBeNull();
-    await approveAll(test.db, made.id);
+    await approveAll(test.db, made.id, made);
     expect(await getApprovedBook(test.db, made.id)).toMatchObject({ id: made.id, state: "approved" });
   });
 });
