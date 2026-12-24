@@ -1,6 +1,6 @@
 # Book Contract Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Fix the shapes every later item builds against: the book, the Release 1 tables, the provider boundary with its mocks, the file and book stores, and one sample book.
 
@@ -57,6 +57,12 @@ Each is **(my call)** and goes in the handoff file.
 20. The price seed runs as `npm run db:seed`.
 21. `drizzle-orm` becomes a dependency of story-engine: the store writes queries.
 
+Added after the final review:
+
+22. `approvePage`, `approveCover`, and `approveAll` take what the adult saw and refuse with `changed` when it differs.
+23. `getApprovedBook` gives the characters without their reference pictures, which no adult approves.
+24. A narration of old words that arrives late does not replace a fresh one.
+
 ---
 
 ### Task 1: Values, tables, the migration, and the test database
@@ -72,11 +78,11 @@ Each is **(my call)** and goes in the handoff file.
 - Produces from `@swistory/shared/db/testing`: `createTestDb(): Promise<{ db: Db; client: PGlite; close(): Promise<void> }>`, `addAuthUser(client, id?): Promise<string>`.
 - Produces `accountSettingsSchema`, `AccountSettings`: `voiceId` "sample", `translation` "web", `jesusDepiction` null, `movement` true, `tapSounds` true, `autoPageTurn` false.
 
-- [ ] **Step 1: Failing tests.** `values`: the ids and order of every list equal section 5's. `schema`, on the test database: (a) `public` holds exactly the fourteen tables of section 7; (b) every table exported from the index has `getTableConfig(t).enableRLS` true, and `pg_class.relrowsecurity` true with no row in `pg_policies`; (c) for each fixed-value column, the quoted values in its check's `pg_get_constraintdef` equal the enum's options; (d) refusals: a Bible book with a value, a file key with no type, a ready picture with no file, a spot half set, credits below 0, a debit with a positive delta, a second debit for a job, a second purchase for an order; (e) deleting the auth row removes the account, consent, books, pages, narrations, jobs, stages, and links and leaves `ledger_entries`, `orders`, and `provider_calls` with `account_id` null; (f) no column of any table is named for a child, a birthday, or an age other than `age_band`.
-- [ ] **Step 2:** `npx vitest run packages/shared/lib/db` fails: the modules do not exist.
-- [ ] **Step 3: Implement**, then `npm run db:generate -- --name book_contract`. The foreign key to `auth.users` uses `authUsers` from `drizzle-orm/supabase`, never exported from our index, so no `create table` is written for it.
-- [ ] **Step 4:** the tests pass; `npm run db:check` is fine; a second `db:generate` says there is nothing to do.
-- [ ] **Step 5: Commit** `feat(book-contract): the tables for Release 1 and the test database`.
+- [x] **Step 1: Failing tests.** `values`: the ids and order of every list equal section 5's. `schema`, on the test database: (a) `public` holds exactly the fourteen tables of section 7; (b) every table exported from the index has `getTableConfig(t).enableRLS` true, and `pg_class.relrowsecurity` true with no row in `pg_policies`; (c) for each fixed-value column, the quoted values in its check's `pg_get_constraintdef` equal the enum's options; (d) refusals: a Bible book with a value, a file key with no type, a ready picture with no file, a spot half set, credits below 0, a debit with a positive delta, a second debit for a job, a second purchase for an order; (e) deleting the auth row removes the account, consent, books, pages, narrations, jobs, stages, and links and leaves `ledger_entries`, `orders`, and `provider_calls` with `account_id` null; (f) no column of any table is named for a child, a birthday, or an age other than `age_band`.
+- [x] **Step 2:** `npx vitest run packages/shared/lib/db` fails: the modules do not exist.
+- [x] **Step 3: Implement**, then `npm run db:generate -- --name book_contract`. The foreign key to `auth.users` uses `authUsers` from `drizzle-orm/supabase`, never exported from our index, so no `create table` is written for it.
+- [x] **Step 4:** the tests pass; `npm run db:check` is fine; a second `db:generate` says there is nothing to do.
+- [x] **Step 5: Commit** `feat(book-contract): the tables for Release 1 and the test database`.
 
 ### Task 2: The price codes and the seed
 
@@ -84,8 +90,8 @@ Each is **(my call)** and goes in the handoff file.
 
 **Interfaces:** Produces from `@swistory/shared/db/prices`: `PRICE_CODES` (the twelve codes of section 7), `PriceCode`, `seedPlaceholderPrices(db: Db): Promise<void>`.
 
-- [ ] **Step 1: Failing tests:** the seed writes one row per code with the kinds and credit kinds of section 7's table; `credits` is 1 on every row but the cap, `amount_centavos` is 1 on packs and the cap and null elsewhere; a row changed to 25 credits keeps 25 after a second seed.
-- [ ] **Step 2:** fails. **Step 3:** implement with `onConflictDoNothing` on `code`. **Step 4:** passes. **Step 5: Commit.**
+- [x] **Step 1: Failing tests:** the seed writes one row per code with the kinds and credit kinds of section 7's table; `credits` is 1 on every row but the cap, `amount_centavos` is 1 on packs and the cap and null elsewhere; a row changed to 25 credits keeps 25 after a second seed.
+- [x] **Step 2:** fails. **Step 3:** implement with `onConflictDoNothing` on `code`. **Step 4:** passes. **Step 5: Commit.**
 
 ### Task 3: Env values and the file store
 
@@ -95,8 +101,8 @@ Each is **(my call)** and goes in the handoff file.
 - `storageEnv(): { R2_ACCOUNT_ID; R2_ACCESS_KEY_ID; R2_SECRET_ACCESS_KEY; R2_BUCKET_NAME } | null`: null when none is set, an error naming what is missing when some are. `providerEnv(): ProviderEnv`, the eight optional values.
 - From `@swistory/shared/storage`: `interface FileStore { put(key, bytes: Uint8Array, mimeType): Promise<void>; get(key): Promise<StoredFile | null>; remove(key): Promise<void>; urlFor(key, { expiresInSeconds }): Promise<string> }`, `StoredFile = { bytes: Uint8Array; mimeType: string }`, `createMemoryStore()`, `getFileStore()`.
 
-- [ ] **Step 1: Failing tests:** both env readers as above; memory put, get, remove, missing is null, and a later change to the caller's bytes does not change the stored ones; the R2 store over a stand-in request handler round-trips bytes, answers null on a 404, throws on a 500, and signs an address for the asked number of seconds; `getFileStore` picks by env.
-- [ ] **Steps 2 to 5:** fail, implement, pass, commit.
+- [x] **Step 1: Failing tests:** both env readers as above; memory put, get, remove, missing is null, and a later change to the caller's bytes does not change the stored ones; the R2 store over a stand-in request handler round-trips bytes, answers null on a 404, throws on a 500, and signs an address for the asked number of seconds; `getFileStore` picks by env.
+- [x] **Steps 2 to 5:** fail, implement, pass, commit.
 
 ### Task 4: The contract
 
@@ -108,8 +114,8 @@ Each is **(my call)** and goes in the handoff file.
 - `bookChoicesSchema`/`BookChoices` (what `createBook` takes); `storyDraftSchema`/`StoryDraft`; `storyDraftSchemaFor({ kind, ageBand, pageCount })`.
 - `CAPABILITY_METHODS[capability][method] = { input, output }`, covering section 8's adapter table; types `MethodName<C>`, `MethodInput<C, M>`, `MethodOutput<C, M>`; `madeFileSchema`, `inputFileSchema`, `storyPlanResultSchema` (discriminated on `outcome`).
 
-- [ ] **Step 1: Failing tests:** for each guarantee in section 6, one book that parses and one refused: Bible with a value, Bible with no reference, character with a reference, written character story with no closing verse, a draft character book with none (accepted), 26 words at `3-5`, 25 words accepted, `in_review` with no title / five characters / five pages, pages out of order, approved with one unapproved page, approved page with a `making` picture, approved cover with no art, faithfulness on a character story; a five word label; a spot at 1.2; a FileRef whose key is an address; `toBookView` puts an address on every file and adds nothing else. Draft: wrong page count, wrong kind, over the band's words. Capabilities: every capability has the methods of section 8; the three plan outcomes parse, a 59 word plan is refused.
-- [ ] **Steps 2 to 5:** fail, implement, pass, commit.
+- [x] **Step 1: Failing tests:** for each guarantee in section 6, one book that parses and one refused: Bible with a value, Bible with no reference, character with a reference, written character story with no closing verse, a draft character book with none (accepted), 26 words at `3-5`, 25 words accepted, `in_review` with no title / five characters / five pages, pages out of order, approved with one unapproved page, approved page with a `making` picture, approved cover with no art, faithfulness on a character story; a five word label; a spot at 1.2; a FileRef whose key is an address; `toBookView` puts an address on every file and adds nothing else. Draft: wrong page count, wrong kind, over the band's words. Capabilities: every capability has the methods of section 8; the three plan outcomes parse, a 59 word plan is refused.
+- [x] **Steps 2 to 5:** fail, implement, pass, commit.
 
 ### Task 5: The sample book's data, the provider boundary, and the mocks
 
@@ -123,8 +129,8 @@ Each is **(my call)** and goes in the handoff file.
 - `readMadeFile(file, { signal? }): Promise<Uint8Array>`.
 - `recordedCall(db, { adapter, method, input, context?, estimateUsd?, accountId?, jobId?, stageId?, bookId? }): Promise<CallResult<...>>`.
 
-- [ ] **Step 1: Failing tests** for section 12's sample, registry, mocks, and recorded call lines, and Review Focus 3 and 4. For the sample: both drafts fit every band at six pages; every narration's words equal its page's words, in order and inside the length; every key in `sampleBook` reads, and each picture's own width and height match its FileRef; the PNGs are 4 by 3 and under 60 KB; `longestPage` has 90 words; a `sample/` key cannot be written or removed; `sample/../` is refused.
-- [ ] **Step 2:** fail. **Step 3:** draw the pictures and make the silence with throwaway scripts outside the repo, then implement. **Step 4:** pass, and look at each picture. **Step 5: Commit** (sample data and the boundary as two commits).
+- [x] **Step 1: Failing tests** for section 12's sample, registry, mocks, and recorded call lines, and Review Focus 3 and 4. For the sample: both drafts fit every band at six pages; every narration's words equal its page's words, in order and inside the length; every key in `sampleBook` reads, and each picture's own width and height match its FileRef; the PNGs are 4 by 3 and under 60 KB; `longestPage` has 90 words; a `sample/` key cannot be written or removed; `sample/../` is refused.
+- [x] **Step 2:** fail. **Step 3:** draw the pictures and make the silence with throwaway scripts outside the repo, then implement. **Step 4:** pass, and look at each picture. **Step 5: Commit** (sample data and the boundary as two commits).
 
 ### Task 6: The book store and the round trip
 
@@ -132,13 +138,13 @@ Each is **(my call)** and goes in the handoff file.
 
 **Interfaces:** every function of section 9's table with the signatures there, plus calls 6 to 9; `BookStoreError` with `code`: `not_found`, `not_ready`, `not_allowed`; `bookFileKey(bookId, name, mimeType)` gives `books/<bookId>/<name>-<random>.<ext>`; `makeSampleBook(db, files, ownerId): Promise<Book>`.
 
-- [ ] **Step 1: Failing tests:** the round trip as section 12 words it, for both stories and for 10 pages; the state rules of section 9, one test per rule; each write unapproves what the table says and nothing else; another owner's book is null; stale narration, including Review Focus 1; Review Focus 2 and 5; `approveAll` changes nothing when one picture is not ready; `deleteBook` removes the rows and every file and touches no other book's.
-- [ ] **Steps 2 to 5:** fail, implement, pass, commit.
+- [x] **Step 1: Failing tests:** the round trip as section 12 words it, for both stories and for 10 pages; the state rules of section 9, one test per rule; each write unapproves what the table says and nothing else; another owner's book is null; stale narration, including Review Focus 1; Review Focus 2 and 5; `approveAll` changes nothing when one picture is not ready; `deleteBook` removes the rows and every file and touches no other book's.
+- [x] **Steps 2 to 5:** fail, implement, pass, commit.
 
 ### Task 7: The context files, the handoff, and the checks
 
-- [ ] Update `packages/story-engine/AGENTS.md`, `packages/shared/AGENTS.md`, the root `AGENTS.md` lines that say "empty until item 2", `CHANGELOG.md` (one line), and item 2's row and section in the roadmap.
-- [ ] Prove a Next.js build can import `contract`, `sample/book`, `sample`, and `store` with a throwaway route, then remove it.
-- [ ] Run `npm run lint`, `typecheck`, `test`, `db:check`, `build` from a clean `npm ci`.
-- [ ] A fresh reviewer reads the whole branch; fix what matters, test first.
-- [ ] Write `docs/superpowers/plans/2026-12-24-book-contract-handoff.md`, run the checks again, push `feat/book-contract`, and stop.
+- [x] Update `packages/story-engine/AGENTS.md`, `packages/shared/AGENTS.md`, the root `AGENTS.md` lines that say "empty until item 2", `CHANGELOG.md` (one line), and item 2's row and section in the roadmap.
+- [x] Prove a Next.js build can import `contract`, `sample/book`, `sample`, and `store` with a throwaway route, then remove it.
+- [x] Run `npm run lint`, `typecheck`, `test`, `db:check`, `build` from a clean `npm ci`.
+- [x] A fresh reviewer reads the whole branch; fix what matters, test first.
+- [x] Write `docs/superpowers/plans/2026-12-24-book-contract-handoff.md`, run the checks again, push `feat/book-contract`, and stop.
