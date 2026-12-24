@@ -1,38 +1,34 @@
 // @ts-check
-import tseslint from '@typescript-eslint/eslint-plugin';
-import tsParser from '@typescript-eslint/parser';
-import prettier from 'eslint-config-prettier';
+import { fileURLToPath } from "node:url";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
-/** Base ESLint flat config used by every workspace. */
-export default [
+// Absolute, so the rule finds the app whichever workspace `eslint .` runs in.
+const creatorApp = fileURLToPath(new URL("../../../apps/creator/", import.meta.url));
+
+/**
+ * The one ESLint flat config for the whole repo, following SwiVerse: eslint-config-next
+ * (core web vitals and typescript). The root eslint.config.mjs re-exports it, and each
+ * workspace's `eslint .` finds that file by walking up.
+ */
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
   {
-    ignores: ['**/.next/**', '**/dist/**', '**/node_modules/**', '**/.turbo/**'],
+    // The Next.js rules that look for pages need to know where the app is.
+    settings: { next: { rootDir: creatorApp } },
   },
-  {
-    files: ['**/*.ts', '**/*.tsx'],
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module',
-        ecmaFeatures: { jsx: true },
-      },
-    },
-    plugins: {
-      '@typescript-eslint': tseslint,
-    },
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-      ],
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
-      ],
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
-    },
-  },
-  prettier,
-];
+  globalIgnores([
+    "**/.next/**",
+    "**/.turbo/**",
+    "**/.trigger/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/next-env.d.ts",
+    ".claude/**",
+    ".superpowers/**",
+    ".worktrees/**",
+    "docs/**",
+  ]),
+]);

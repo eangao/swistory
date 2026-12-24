@@ -23,7 +23,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Lint and test are still placeholders in most workspaces (DEFERRED.md); typecheck is the real gate.
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test
+      # Needs no database secret: it only checks the migration files against each other.
+      - run: npm run db:check
+      # Needs no env values: nothing is read until first use (packages/shared/lib/env).
+      - run: npm run build
