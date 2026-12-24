@@ -13,6 +13,9 @@ build/
 # Turborepo
 .turbo/
 
+# Trigger.dev local build output
+.trigger/
+
 # Environment
 .env
 .env.local
@@ -34,20 +37,11 @@ Thumbs.db
 
 # Testing
 coverage/
-playwright-report/
-test-results/
-.lighthouseci/
 
 # Secrets / credentials
 **/credentials*
 *.pem
 *-keyfile.json
-
-# Cowork stub (kept for parent-folder context only — not part of swistory product)
-.cowork-stub-README.md
-
-# Sentry config
-.sentryclirc
 
 # Vercel
 .vercel/

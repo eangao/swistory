@@ -4,47 +4,39 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./env": "./lib/env/index.ts",
+    "./auth/supabase-server": "./lib/auth/supabase-server.ts",
+    "./auth/supabase-browser": "./lib/auth/supabase-browser.ts",
+    "./email": "./lib/email/index.ts",
     "./db": "./lib/db/index.ts",
     "./db/schema": "./lib/db/schema/index.ts",
-    "./auth/client": "./lib/auth/client.ts",
-    "./auth/server": "./lib/auth/server.ts",
-    "./storage/r2": "./lib/storage/r2.ts",
-    "./queues/qstash": "./lib/queues/qstash.ts",
-    "./ai/brain": "./lib/ai/brain/interface.ts",
-    "./ai/brain/claude-sonnet-4": "./lib/ai/brain/claude-sonnet-4.ts",
-    "./ai/image": "./lib/ai/image/interface.ts",
-    "./ai/image/imagen-3": "./lib/ai/image/imagen-3.ts",
-    "./ai/reviewer": "./lib/ai/reviewer/interface.ts",
-    "./ai/reviewer/claude-vision": "./lib/ai/reviewer/claude-vision.ts",
-    "./ai/tts": "./lib/ai/tts/interface.ts",
-    "./payments": "./lib/payments/interface.ts",
-    "./payments/paymongo": "./lib/payments/paymongo.ts",
-    "./cost-tracking": "./lib/cost-tracking/log.ts",
-    "./types/story": "./types/story.ts",
-    "./types/content-rating": "./types/content-rating.ts",
-    "./types/subscription": "./types/subscription.ts"
+    "./storage/r2": "./lib/storage/r2.ts"
   },
   "scripts": {
-    "lint": "echo '[shared] lint deferred — see DEFERRED.md'",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf .turbo dist *.tsbuildinfo"
+    "clean": "rm -rf .turbo *.tsbuildinfo"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.78.0",
     "@aws-sdk/client-s3": "^3.700.0",
     "@aws-sdk/s3-request-presigner": "^3.700.0",
-    "@clerk/nextjs": "~7.3.3",
-    "@google-cloud/aiplatform": "^4.2.0",
-    "@supabase/supabase-js": "^2.46.0",
-    "@upstash/qstash": "^2.7.20",
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.37.0",
-    "drizzle-orm": "~0.45.2",
-    "postgres": "^3.4.5",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.102.1",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^3.4.9",
+    "react-email": "^6.11.4",
+    "resend": "^6.35.0",
+    "server-only": "^0.0.1",
     "zod": "^4.3.6"
+  },
+  "peerDependencies": {
+    "next": "^16",
+    "react": "^19"
   },
   "devDependencies": {
     "@swistory/config-typescript": "*",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.0.0",
     "typescript": "~6.0.3"
   }
 }
