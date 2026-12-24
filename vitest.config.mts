@@ -9,8 +9,9 @@ const serverOnly = { "server-only": at("./tests/server-only-stub.ts") };
 function project(name: string, folder: string, alias: Record<string, string> = {}) {
   return {
     resolve: { alias: { ...serverOnly, ...alias } },
-    // The automatic JSX runtime, so a .tsx file needs no React import under test (as in Next).
-    esbuild: { jsx: "automatic" as const },
+    // The app's tsconfig keeps JSX for Next to compile ("preserve"); under test it is compiled
+    // here, with the automatic runtime, so a .tsx file needs no React import.
+    oxc: { jsx: { runtime: "automatic" as const } },
     test: {
       name,
       include: [`${folder}/**/*.test.ts`, `${folder}/**/*.test.tsx`],
