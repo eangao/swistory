@@ -139,7 +139,7 @@ Changes from looking at the mock:
 ## 8. Rules both apps keep
 
 - **Approval.** swistory.com shows a book only when every page and the cover are approved, and a video only when the adult approved it.
-- **One account, two sign in pages (my call).** Both apps use the same Supabase Auth project, so a parent's books follow them. Each address keeps its own session: signing in on swistory.com does not sign the device in to the creator. That is what lets a parent leave a child's tablet signed in.
+- **One account, two sign in pages (the engineer's yes, 2026-12-24).** Both apps use the same Supabase Auth project, so a parent's books follow them. Each address keeps its own session: signing in on swistory.com does not sign the device in to the creator. That is what lets a parent leave a child's tablet signed in.
 - **Only grown-ups sign in.** The free shelf needs no sign in.
 - **A grown-up gate on swistory.com** stands in front of sign in, membership, payment, and the link to the creator.
 - **Who can see a book:** only me, anyone with the private link, or the public library (Free or Members). The private link can be switched off. A book enters the public library only after swiStory reviews it.
@@ -150,6 +150,8 @@ Changes from looking at the mock:
 ## 9. The projects, in order
 
 Each gets its own brainstorm, design, and plan. Release 1 is projects 1 to 10 **(my call)**: a parent makes a book and their child reads it on swistory.com.
+
+The build order, the split into items that cloud sessions can build side by side, and the status of each now live in `docs/superpowers/roadmap.md` (the engineer's request, 2026-12-24). The roadmap's item numbers differ from the project numbers below, because it splits some projects so they can run in parallel. The list below stays as the plain reading of what is built.
 
 1. **Foundation.** Move the repo to the stack in section 6: remove Clerk, Upstash, and Vertex; add Supabase Auth, Trigger.dev, the provider registry with mocks, shadcn, the mock's tokens, Vitest, ESLint, and CI. Rewrite `AGENTS.md` and the nested context files. Move the old `docs/scope/` and `docs/specs/` to `docs/archive/`. The old Phase 1 code (the routes, the pipeline stubs, the Clerk, QStash, and Imagen files, bring your own keys) is deleted, not ported **(my call)**: it is stubs that throw, tied to what is dropped. Project 1 ends with an empty shell that builds, lints, and tests green. The old schema files under `packages/shared/lib/db/` are left in place and rewritten by project 3, because the repo's settings stop an agent from deleting them; no migration was ever made from them. The hook that once blocked `eslint.config.*` is gone from this machine (noted 2026-10-22 in the old scope), so real lint is not blocked; if it is back, stop and tell the engineer. `apps/reader` stays without a manifest until project 10.
 2. **Sign in and the creator shell.** Sign in, consent, terms and privacy, the header, My books, Settings.
