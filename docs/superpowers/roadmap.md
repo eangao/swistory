@@ -20,7 +20,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | Design ready (`specs/2026-12-24-book-contract-design.md`) |
-| 3 | Sign in and the creator shell | 2 | 2 | To do |
+| 3 | Sign in and the creator shell | 2 | 2 | Design ready (`specs/2026-12-24-creator-shell-design.md`) |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
 | 6 | The making job | 2 | 2 | To do |
@@ -190,9 +190,11 @@ All five need only item 2. Up to three open at a time.
 
 Sign in by email code or Google, consent to terms and privacy, the header with the four steps and both balances, My books (empty and filled), Settings, the landing page. Phone and desktop.
 
-**Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings), `packages/shared/lib/auth/`.
+**Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings, the sample and the creator's Read page, and a placeholder page each for Create and a book), `packages/shared/lib/auth/`, `packages/shared/lib/legal/`, and its own lines in the env module, `.env.example`, and `packages/ui/components/` (the design, section 4).
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
-**Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; every shell page at desktop and 360 wide.
+**Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; an account deleted and its rows and files seen gone; every shell page at desktop and 360 wide; the stand-in on the reading pages swapped for Read mode if item 4 is merged.
+**Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStory and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
+**Design:** `specs/2026-12-24-creator-shell-design.md`.
 
 ### 4. Read mode
 
