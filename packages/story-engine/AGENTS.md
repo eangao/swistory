@@ -8,7 +8,7 @@ After the foundation (roadmap item 1) it is an empty package: a manifest and `sr
 
 ## Who owns what
 
-From `docs/superpowers/roadmap.md`. Folders are created by the item that owns them.
+From `docs/superpowers/roadmap.md`. Folders are created by the item that owns them, beside `src/`. The tsconfig already typechecks every folder, and `@swistory/story-engine/<folder>` already resolves to `<folder>/index.ts`, so an item needs no change to the manifest.
 
 | Folder | Item |
 |---|---|

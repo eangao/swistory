@@ -23,6 +23,7 @@
     "clean": "turbo run clean"
   },
   "devDependencies": {
+    "@next/env": "~16.2.6",
     "@swistory/config-eslint": "*",
     "@swistory/config-typescript": "*",
     "@testing-library/jest-dom": "^6.9.1",

@@ -50,4 +50,27 @@ describe("the checks are real", () => {
     expect(config).toContain('out: "./packages/shared/lib/db/migrations"');
     expect(config).toContain('casing: "snake_case"');
   });
+
+  // The roadmap puts later items' code in folders beside src/ (bible/, stages/, read-mode/).
+  // Those items do not own the tsconfig, so it must already cover them.
+  it.each(["packages/story-engine/tsconfig.json", "packages/ui/tsconfig.json"])(
+    "%s typechecks every folder of its package",
+    (file) => {
+      const { include } = JSON.parse(readRepoFile(file)) as { include: string[] };
+      expect(include).toEqual(["**/*.ts", "**/*.tsx"]);
+    },
+  );
+
+  it("later items' folders can be imported without a manifest change", () => {
+    const engine = JSON.parse(readRepoFile("packages/story-engine/package.json")) as { exports: Record<string, string> };
+    const ui = JSON.parse(readRepoFile("packages/ui/package.json")) as { exports: Record<string, string> };
+    expect(engine.exports["./*"]).toBe("./*/index.ts");
+    expect(ui.exports["./read-mode"]).toBe("./read-mode/index.ts");
+  });
+
+  it("drizzle-kit reads the same env file the app does", () => {
+    const config = readRepoFile("drizzle.config.ts");
+    expect(config).toContain('loadEnvConfig("./apps/creator")');
+    expect(readRepoFile(".env.example")).toContain("apps/creator/.env.local");
+  });
 });

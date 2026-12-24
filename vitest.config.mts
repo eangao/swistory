@@ -37,7 +37,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/lib/**/*.ts", "packages/*/components/**/*.tsx"],
+      include: ["apps/*/src/**/*.{ts,tsx}", "packages/{shared,ui,story-engine}/**/*.{ts,tsx}"],
       exclude: ["**/*.test.{ts,tsx}", "packages/shared/lib/db/**"],
     },
   },

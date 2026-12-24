@@ -55,7 +55,7 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 - Always commit as `Elmar A. Angao <elmarcera@gmail.com>`. A fresh clone needs it set: `git config user.name` and `git config user.email`.
 - Commit scope names the topic, for example `feat(read-mode): ...`.
 - Every PR has `ci` green and adds its line under `[Unreleased]` in `CHANGELOG.md`, in plain words.
-- Worktrees go in `.worktrees/` (gitignored); a new one needs `.env.local` copied in and `npm install`.
+- Worktrees go in `.worktrees/` (gitignored); a new one needs `apps/creator/.env.local` copied in and `npm install`.
 - This repo is public: keep secrets, prices, and internal business notes out of commits and PRs.
 
 ## Rules for parallel cloud sessions
@@ -89,7 +89,7 @@ npm run trigger:dev        # the engineer's: needs a Trigger.dev login and TRIGG
 npx vitest run <path>      # one file or folder
 ```
 
-None of lint, typecheck, test, `db:check`, or build needs an environment value. Keep it so: `ci` and cloud sessions have none.
+None of lint, typecheck, test, `db:check`, or build needs an environment value. Keep it so: `ci` and cloud sessions have none. To run the app against real services, copy `.env.example` to `apps/creator/.env.local`: Next.js reads env files from the app's folder, and `drizzle.config.ts` loads the same file.
 
 ## Rules
 
@@ -102,6 +102,7 @@ None of lint, typecheck, test, `db:check`, or build needs an environment value. 
 - **GSAP** is for Read mode only, imported only through `@swistory/ui/lib/gsap`, and every animation asks `shouldSkipAnimations()` first.
 - **Imports.** Workspace packages export TypeScript source through `package.json` `exports` (no build step); the app lists them in `transpilePackages`. Import across workspaces by package name, never by a relative path. Inside the creator app use the `@/` alias (`apps/creator/src`).
 - **Tests** sit next to their source as `*.test.ts(x)`. Vitest globals are on. The default environment is `node`; a component or hook test starts with `/** @vitest-environment jsdom */`. Build test first. Repo-wide rules are held by the guards in `tests/`; when a guard fails, fix the code, not the guard.
+- **Adding a workspace** (roadmap item 14 gives `apps/reader` its manifest) is the one time an item changes root files it does not own, each by the line the new workspace needs: a project in `vitest.config.mts`, the app's folder in `packages/config/eslint/index.js`, its name out of the placeholder list in `tests/vendors.test.ts`, and its context file into the list in `tests/docs.test.ts`.
 - **Validate** every input at the boundary with Zod.
 - **Do not loosen** lint, typecheck, or test settings to get green.
 - **Approval.** A child never sees a page, picture, or video no adult approved. Editing an approved page unapproves it.

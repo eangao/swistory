@@ -6,7 +6,8 @@
   "exports": {
     "./components/*": "./components/*.tsx",
     "./lib/*": "./lib/*.ts",
-    "./styles/*": "./styles/*"
+    "./styles/*": "./styles/*",
+    "./read-mode": "./read-mode/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

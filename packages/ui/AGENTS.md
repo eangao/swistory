@@ -2,7 +2,7 @@
 
 ## Overview
 
-The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistory.com.
+The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistory.com; `@swistory/ui/read-mode` already resolves to `read-mode/index.ts`.
 
 ## Key files
 

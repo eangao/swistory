@@ -24,7 +24,7 @@ npm install
 npm run dev          # the creator on http://localhost:3000
 ```
 
-No environment values are needed to install, lint, typecheck, test, or build. `.env.example` lists the values the later features read.
+No environment values are needed to install, lint, typecheck, test, or build. `.env.example` lists the values the later features read; copy it to `apps/creator/.env.local`.
 
 ```bash
 npm run lint

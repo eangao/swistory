@@ -20,7 +20,7 @@ Later items add the ledger and payments (item 13) and the rest of sign in (item 
 | `lib/email/index.ts` | `getEmailSender()`: Resend when `RESEND_API_KEY` is set, recording otherwise |
 | `lib/db/index.ts` | `getDb()`: Drizzle over postgres.js, connected on first call |
 | `lib/db/schema/` | The old schema, left in place. Item 2 rewrites it. Do not build on these tables. |
-| `lib/db/migrations/` | drizzle-kit's output. Empty until item 2. Never hand edit. |
+| `lib/db/migrations/` | drizzle-kit's output. Only the empty journal until item 2. Never hand edit. |
 | `lib/storage/r2.ts` | R2 upload, remove, and presigned PUT. Kept from before; replaced by the first item that stores a file. |
 
 ## Commands

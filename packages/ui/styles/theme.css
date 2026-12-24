@@ -82,6 +82,9 @@
 
 /* The bridge: every token above becomes a Tailwind utility. */
 @theme inline {
+  /* Tailwind's own palette is switched off: only the colours below exist as utilities. */
+  --color-*: initial;
+
   --color-swi-ground: var(--swi-ground);
   --color-swi-surface: var(--swi-surface);
   --color-swi-surface-soft: var(--swi-surface-soft);

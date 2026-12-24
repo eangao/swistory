@@ -1,4 +1,8 @@
+import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
+
+// The same file the app reads: apps/creator/.env.local. With no file, nothing is loaded.
+loadEnvConfig("./apps/creator");
 
 // DATABASE_MIGRATE_URL is read directly and may be empty, so `drizzle-kit generate` and
 // `drizzle-kit check` run with no database (ci has no database secret). `drizzle-kit migrate`

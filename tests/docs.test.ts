@@ -46,7 +46,8 @@ describe("the context files", () => {
     for (const file of contextFiles) {
       const folder = file.replace(/AGENTS\.md$/, "");
       for (const [, path] of readRepoFile(file).matchAll(/`((?:apps|packages|docs|tests|\.github)\/[\w./@-]+)`/g)) {
-        if (path && !existsSync(join(repoRoot, path))) missing.push(`${file}: ${path}`);
+        // An env file is named so a person can create it; it is never committed.
+        if (path && !path.endsWith(".env.local") && !existsSync(join(repoRoot, path))) missing.push(`${file}: ${path}`);
       }
       for (const [, path] of readRepoFile(file).matchAll(/\]\(((?!https?:)[\w./-]+)\)/g)) {
         if (path && !existsSync(join(repoRoot, folder, path))) missing.push(`${file}: ${path}`);
@@ -64,5 +65,13 @@ describe("the context files", () => {
   it("the old deferral list is archived, not at the root", () => {
     expect(existsSync(join(repoRoot, "DEFERRED.md"))).toBe(false);
     expect(existsSync(join(repoRoot, "docs/archive/DEFERRED-phase-1.md"))).toBe(true);
+  });
+
+  it("says which root files an item that adds a workspace may change", () => {
+    const root = readRepoFile("AGENTS.md");
+    for (const file of ["vitest.config.mts", "packages/config/eslint/index.js", "tests/vendors.test.ts", "tests/docs.test.ts"]) {
+      expect(root, file).toContain(`\`${file}\``);
+    }
+    expect(root).toContain("apps/creator/.env.local");
   });
 });

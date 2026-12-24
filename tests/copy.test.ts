@@ -4,35 +4,62 @@ import { listFiles, readRepoFile } from "./repo-files";
 // read: JSX text and string literals of the app pages and the shared components.
 const BANNED = [/\busers?\b/i, /\bgenerat(e|es|ed|ing|ion)\b/i, /\bviewers?\b/i, /\bAI art book\b/i, /\bTaglish\b/i];
 
-// Emoji and pictographs. Product UI has none.
-const EMOJI = /\p{Extended_Pictographic}/u;
+// Emoji. Product UI has none. Marks such as the copyright sign are not emoji.
+const EMOJI = /\p{Emoji_Presentation}/u;
 
+/** What a person could read in a source file: sentences and labels in strings, and JSX text. */
 function readableText(source: string): string[] {
   const code = source
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "")
     // Import paths are strings too, but nobody reads them.
     .replace(/^import .*$/gm, "");
-  const strings = [...code.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)].map(
-    (match) => match[1] ?? match[2] ?? match[3] ?? "",
-  );
-  const jsxText = [...code.matchAll(/>([^<>{}]+)</g)].map((match) => match[1] ?? "");
-  return [...strings, ...jsxText].map((text) => text.trim()).filter(Boolean);
+  const strings = [...code.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)]
+    .map((match) => (match[1] ?? match[2] ?? match[3] ?? "").trim())
+    // A sentence, or a one word label. Not a key, a header name, or a class.
+    .filter((text) => /\s/.test(text) || /^[A-Z][a-z]+$/.test(text));
+  const jsxText = [...code.matchAll(/>([^<>{}]+)</g)]
+    .map((match) => (match[1] ?? "").trim())
+    // Code between an arrow and the next tag looks like JSX text to the pattern; text has no = or ;.
+    .filter((text) => text && !/[=;]/.test(text));
+  return [...strings, ...jsxText];
 }
 
 describe("product copy", () => {
-  const pages = listFiles(/^(apps\/[^/]+\/src\/app|packages\/ui\/components)\/.+\.tsx$/).filter(
+  // Everything the apps and the shared components ship, wherever an item puts it.
+  const pages = listFiles(/^(apps\/[^/]+\/src|packages\/ui|packages\/shared\/lib\/email)\/.+\.tsx$/).filter(
     (file) => !file.endsWith(".test.tsx"),
   );
 
   it("finds the pages and components", () => {
-    expect(pages).toEqual(expect.arrayContaining(["apps/creator/src/app/page.tsx", "apps/creator/src/app/layout.tsx"]));
+    expect(pages).toEqual(
+      expect.arrayContaining([
+        "apps/creator/src/app/page.tsx",
+        "apps/creator/src/app/layout.tsx",
+        "packages/ui/components/button.tsx",
+      ]),
+    );
   });
 
-  it("the check sees JSX text and sentences in strings", () => {
-    const seen = readableText(`const a = "Welcome back, user"; export const P = () => <p>Generate a story</p>;`);
+  it("the check sees JSX text, sentences, and labels", () => {
+    const seen = readableText(
+      `const a = "Welcome back, user"; const b = 'Viewer'; export const P = () => <p>Generate a story</p>;`,
+    );
 
-    expect(seen).toEqual(expect.arrayContaining(["Welcome back, user", "Generate a story"]));
+    expect(seen).toEqual(expect.arrayContaining(["Welcome back, user", "Viewer", "Generate a story"]));
+  });
+
+  it("the check leaves code alone", () => {
+    const seen = readableText(
+      `const mine = list.filter((b) => b.owner === user.id); const h = "user-agent"; return <main className="x">Hi</main>;`,
+    );
+
+    expect(seen).toEqual(["Hi"]);
+  });
+
+  it("a copyright sign is not an emoji", () => {
+    expect(EMOJI.test("© swiStory ™")).toBe(false);
+    expect(EMOJI.test("Well done \u{1F389}")).toBe(true);
   });
 
   it("never says a banned word", () => {
