@@ -25,6 +25,29 @@ export const emailEnvSchema = z.object({
   EMAIL_FROM: optional,
 });
 
+// Cloudflare R2. Optional as a group: with none set, files go to the memory store (lib/storage).
+export const storageEnvSchema = z.object({
+  R2_ACCOUNT_ID: required,
+  R2_ACCESS_KEY_ID: required,
+  R2_SECRET_ACCESS_KEY: required,
+  R2_BUCKET_NAME: required,
+});
+
+// PROVIDER_<CAPABILITY>=<provider>:<model>. Unset means the mock adapter. The registry in
+// @swistory/story-engine/providers reads the values; here they are only passed on.
+export const providerEnvSchema = z.object({
+  PROVIDER_STORY_PLAN: optional,
+  PROVIDER_STORY: optional,
+  PROVIDER_REWRITE: optional,
+  PROVIDER_FAITHFULNESS: optional,
+  PROVIDER_PICTURE: optional,
+  PROVIDER_PICTURE_CHECK: optional,
+  PROVIDER_VOICE: optional,
+  PROVIDER_SCREEN: optional,
+});
+
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type DbEnv = z.infer<typeof dbEnvSchema>;
 export type EmailEnv = z.infer<typeof emailEnvSchema>;
+export type StorageEnv = z.infer<typeof storageEnvSchema>;
+export type ProviderEnv = z.infer<typeof providerEnvSchema>;
