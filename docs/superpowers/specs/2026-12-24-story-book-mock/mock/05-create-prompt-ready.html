@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create a story · Little Lamp Stories (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Nunito,system-ui,sans-serif;color:#16233F;background:#F2F6FC}
+a{color:#1F3B8A}a:hover{color:#16233F}
+button,textarea{font:inherit;color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div style="min-height: 1440px; box-sizing: border-box; background: #F2F6FC">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 32px; background: #fff; border-bottom: 1.5px solid #D6DFEC">
+<a href="03-my-books.html" style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 24px; color: #1F3B8A; text-decoration: none">Little Lamp Stories</a>
+<nav aria-label="Steps" style="display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; font-weight: 700; font-size: 15px">
+<span style="padding: 8px 14px; border-radius: 999px; background: #1F3B8A; color: #fff">1 Idea</span>
+<span style="padding: 8px 14px; border-radius: 999px; background: #E6ECF6; color: #51607A">2 Review</span>
+<span style="padding: 8px 14px; border-radius: 999px; background: #E6ECF6; color: #51607A">3 Read</span>
+<span style="padding: 8px 14px; border-radius: 999px; background: #E6ECF6; color: #51607A">4 Share</span>
+</nav>
+<a href="03-my-books.html" style="font-weight: 700; padding: 10px 4px">My books</a>
+</header>
+<main style="max-width: 1216px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<section style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 44px; line-height: 1.1">What story shall we make?</h1>
+<p style="margin: 8px 0 0; font-size: 18px; color: #51607A">Choose the kind of story, then tell us your idea.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button aria-pressed="true" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 2.5px solid #1F3B8A; background: #fff; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px">Bible story</span><span style="font-size: 15px; color: #51607A">A story from the Bible, retold for children.</span></button>
+<button aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1.5px solid #D6DFEC; background: #fff; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px">Character-building story</span><span style="font-size: 15px; color: #51607A">A new story that teaches a good value.</span></button>
+</div>
+<div style="background: #fff; border: 1.5px solid #D6DFEC; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<label for="idea" style="font-weight: 700; font-size: 16px">Your idea, in your own words</label>
+<textarea id="idea" rows="2" style="width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1.5px solid #B9C6DA; border-radius: 14px; font-size: 18px; line-height: 1.5; resize: vertical; cursor: text; background: #FBFCFE">the lost sheep story, make it gentle and happy</textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button style="min-height: 46px; padding: 10px 20px; border-radius: 999px; border: none; background: #1F3B8A; color: #fff; font-weight: 700">Generate story prompt</button>
+<span style="font-size: 15px; color: #51607A">A short idea is enough. We turn it into a full story prompt.</span>
+</div>
+</div>
+<div style="background: #FFF8DF; border: 1.5px solid #E0A100; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<label for="prompt" style="font-weight: 700; font-size: 16px; flex: 1 1 220px">Story prompt, made from your idea</label>
+<span style="padding: 6px 12px; border-radius: 999px; background: #fff; font-weight: 700; font-size: 14px">Bible story · Luke 15:3-7</span>
+</div>
+<textarea id="prompt" rows="6" style="width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1.5px solid #B9C6DA; border-radius: 14px; font-size: 17px; line-height: 1.5; resize: vertical; cursor: text; background: #fff">Retell the parable of the lost sheep (Luke 15:3-7) for children aged 6 to 8, in 6 pages. A kind shepherd counts his hundred sheep and finds that one is missing. He leaves the ninety-nine, searches the hills, finds the little sheep and carries it home on his shoulders. End with joy as his friends celebrate with him. Gentle tone, short sentences, stay true to the passage.</textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button style="min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid #1F3B8A; background: #fff; color: #1F3B8A; font-weight: 700">Try another version</button>
+<span style="font-size: 15px; color: #51607A">You can edit this. The book is created from this prompt.</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700">Child's age</div>
+<div style="display: flex; gap: 8px">
+<button aria-pressed="false" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700">3 to 5</button>
+<button aria-pressed="true" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #E0A100; background: #FFC53D; font-weight: 700">6 to 8</button>
+<button aria-pressed="false" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700">9 to 12</button>
+</div>
+</div>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700">Length</div>
+<div style="display: flex; gap: 8px">
+<button aria-pressed="true" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #E0A100; background: #FFC53D; font-weight: 700">6 pages</button>
+<button aria-pressed="false" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700">10 pages</button>
+<button aria-pressed="false" style="flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700">14 pages</button>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px"><span style="font-weight: 700">Picture style</span><span style="font-size: 15px; color: #51607A">We suggest two for this story. Pick any you like.</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<button aria-pressed="true" style="position: relative; padding: 10px; border-radius: 14px; border: 2.5px solid #1F3B8A; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #BFE3F7"></span><span style="position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: #16233F; color: #fff; font-size: 12px">Suggested</span>Soft watercolor</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #E8C98F"></span><span style="position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: #16233F; color: #fff; font-size: 12px">Suggested</span>Classic storybook</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #FFC53D"></span>Bright cartoon</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #8CCB7A"></span>Paper cut-out</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #E9A58F"></span>Crayon drawing</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #C7B6E6"></span>Clay 3D</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #F6C6D4"></span>Flat pastel</button>
+<button aria-pressed="false" style="position: relative; padding: 10px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 700; display: flex; flex-direction: column; gap: 8px"><span style="height: 56px; border-radius: 8px; background: #D5DAE2"></span>Pencil sketch</button>
+</div>
+<div style="font-size: 14px; color: #51607A">Pictures are made with Nano Banana.</div>
+</div>
+<a href="07-generating.html" style="align-self: flex-start; min-height: 56px; box-sizing: border-box; padding: 14px 32px; border-radius: 999px; background: #1F3B8A; color: #fff; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; text-decoration: none">Create my story book</a>
+</section>
+<aside style="flex: 1 1 400px; min-width: 0; background: #fff; border: 1.5px solid #D6DFEC; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 26px">Help me write an idea</h2>
+<p style="margin: 4px 0 0; color: #51607A">Pick a few and we will write the idea for you.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 700; font-size: 15px">Teach a value</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button aria-pressed="true" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #E0A100; background: #FFC53D; font-weight: 700">Kindness</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Honesty</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Forgiveness</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Courage</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 700; font-size: 15px">Or a Bible character</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">David</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Esther</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Daniel</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">Ruth</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 700; font-size: 15px">Main character and place</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button aria-pressed="true" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #E0A100; background: #FFC53D; font-weight: 700">An animal</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">A child</button>
+<button aria-pressed="true" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #E0A100; background: #FFC53D; font-weight: 700">A farm</button>
+<button aria-pressed="false" style="min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #D6DFEC; background: #fff; font-weight: 600">A village</button>
+</div>
+</div>
+<button style="min-height: 48px; border-radius: 999px; border: none; background: #1F3B8A; color: #fff; font-weight: 700; font-size: 17px">Write the idea for me</button>
+<div style="border-top: 1.5px solid #D6DFEC; padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div style="font-weight: 700">Inspire me</div>
+<button style="min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #1F3B8A; background: #fff; color: #1F3B8A; font-weight: 700">Three new ideas</button>
+</div>
+<button style="text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #FBFCFE; line-height: 1.4">A little donkey on a farm shares his hay with a new, shy goat.</button>
+<button style="text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #FBFCFE; line-height: 1.4">Young David looks after his father's sheep and keeps them safe.</button>
+<button style="text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #D6DFEC; background: #FBFCFE; line-height: 1.4">A girl breaks her grandmother's jar and learns to tell the truth.</button>
+</div>
+</aside>
+</main>
+</div>
+</body>
+</html>
