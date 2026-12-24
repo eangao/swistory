@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The design for the book contract, the tables, the provider boundary, and the sample book (roadmap item 2). Every item's design is now written in a terminal session with the engineer before a cloud session builds it.
 - The foundation for the new direction: the repo now runs on Supabase Auth, Trigger.dev, shadcn, Resend, Vitest, and real ESLint, with the old vendors and stubs removed, the mock's colours and fonts as the theme, and a placeholder page on the creator app.
 - The roadmap now builds every item in two stages: a cloud session builds it, then a terminal session finishes it and opens the pull request.
 - The new direction for swiStory (story books for children, in a creator app and a reading site), the source mock, and the roadmap that cloud sessions build from.
