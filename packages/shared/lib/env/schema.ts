@@ -1,0 +1,30 @@
+import { z } from "zod";
+
+// Empty strings from .env files count as unset, so optional values stay optional.
+const emptyAsUndefined = (value: unknown) => (value === "" ? undefined : value);
+
+const required = z.preprocess(emptyAsUndefined, z.string().min(1));
+const requiredUrl = z.preprocess(emptyAsUndefined, z.url());
+const optional = z.preprocess(emptyAsUndefined, z.string().min(1).optional());
+
+// What the browser may see. Both apps use the same Supabase Auth project.
+export const clientEnvSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: requiredUrl,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: required,
+  NEXT_PUBLIC_SITE_URL: requiredUrl,
+});
+
+// The Supabase pooler in transaction mode (port 6543): the app and the Trigger.dev tasks.
+export const dbEnvSchema = z.object({
+  DATABASE_URL: requiredUrl,
+});
+
+// Both optional: with no key, email is recorded and not sent (lib/email).
+export const emailEnvSchema = z.object({
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: optional,
+});
+
+export type ClientEnv = z.infer<typeof clientEnvSchema>;
+export type DbEnv = z.infer<typeof dbEnvSchema>;
+export type EmailEnv = z.infer<typeof emailEnvSchema>;

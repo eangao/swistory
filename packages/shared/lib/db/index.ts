@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { dbEnv } from '../env';
 import * as schema from './schema';
 
 /**
@@ -22,11 +23,7 @@ let dbSingleton: Db | undefined;
 
 export function getDb(): Db {
   if (!dbSingleton) {
-    const url = process.env.DATABASE_URL;
-    if (!url) {
-      throw new Error('DATABASE_URL is not set');
-    }
-    dbSingleton = connect(url);
+    dbSingleton = connect(dbEnv().DATABASE_URL);
   }
   return dbSingleton;
 }
