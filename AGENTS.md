@@ -1,6 +1,6 @@
 # swiStory — Repo-level Pointer
 
-> **The direction changed on 2026-12-24.** swiStory is now story books for children (Bible stories and character-building stories) in two apps, on SwiVerse's stack. Read `docs/superpowers/specs/2026-12-24-new-direction-design.md` and `docs/superpowers/roadmap.md` first. Where they differ from this file (the stack, the locked decisions, the theme, the scope), they win. Roadmap item 1 rewrites this file.
+> **The direction changed on 2026-12-24.** swiStory is now story books for children (Bible stories and character-building stories) in two apps, on SwiVerse's stack. Read `docs/superpowers/specs/2026-12-24-new-direction-design.md` and `docs/superpowers/roadmap.md` first. Where they differ from this file (the stack, the locked decisions, the theme, the scope), they win. Roadmap item 1 rewrites this file. Every roadmap item is built in two stages: a cloud session builds it and pushes the branch without opening a PR, then a terminal session finishes it and opens the PR (see the roadmap).
 
 This is the swiStory product repo (`eangao/swistory`, default branch `dev`). It is mounted inside the Veloxspire Cowork project at `01-product-engine/cpo/vp-product-swistory/_codebase/swistory/` but is its own independent git repository.
 

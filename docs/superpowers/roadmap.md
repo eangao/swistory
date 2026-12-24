@@ -6,16 +6,19 @@ Written 2026-12-24. Lines marked **(my call)** were chosen by the agent. The eng
 
 ## How to read it
 
-- **A wave** is a set of items that can be built at the same time, each in its own cloud session, branch, and PR. A wave opens when the items it needs are merged into `dev`.
-- **An item** is one cloud session's work: one branch, one PR into `dev`.
+- **A wave** is a set of items that can be built at the same time, each on its own branch. A wave opens when the items it needs are merged into `dev`.
+- **An item** is one branch and one PR into `dev`, built in two stages: a cloud session builds it, then a terminal session on the engineer's computer finishes it and opens the PR (the engineer's call, 2026-12-24).
 - **Needs** names the items that must be merged first.
 - **Owns** names the folders the item may change. Two items in one wave never own the same folder. That is what makes them safe to run side by side.
+- **Terminal** names what the terminal session does for that item, on top of the steps every item shares.
 
 ## Status
 
+Status is one of: To do, Cloud building, Ready for terminal, PR open, Done.
+
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
-| 1 | Foundation | 0 | | To do |
+| 1 | Foundation | 0 | | Cloud building (started 2026-12-24) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | To do |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
@@ -37,26 +40,58 @@ Written 2026-12-24. Lines marked **(my call)** were chosen by the agent. The eng
 
 Release 1 is items 1 to 15: a parent makes a book on creator.swistory.com and their child reads it on swistory.com.
 
-## Rules for parallel cloud sessions
+## The two stages of every item
 
-These keep sessions from breaking each other. Every session follows them.
+### Stage 1, the cloud session: build it
 
-1. **One item, one session, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. The session never pushes to `dev` or `main` and never merges; the engineer merges.
-2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and say so in the PR. Do not make the change.
-3. **Mock providers only.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book. Real runs are the engineer's, in item 15.
-4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and its migration is made again on top of `dev` right before its merge. The engineer applies migrations to the dev database, and to prod before the merge.
+The cloud session has no keys, no database, no browser on the real app, and no ears or eyes for pictures and sound. It does everything that needs none of those.
+
+1. Brainstorm, write the design doc, write the plan.
+2. Build test first, on the mock providers and the sample book.
+3. Run the checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed.
+4. Write the handoff file, `docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`:
+   - what was built, and what was left out;
+   - every call it made by itself ("my call");
+   - the checks it ran, with their results;
+   - what it could not see or do, as a list the terminal session works through;
+   - any migration it added, by file name;
+   - any new environment value, by name only.
+5. Push the branch. **It does not open a PR** and does not merge.
+6. Say in its last message that the item is ready for the terminal.
+
+### Stage 2, the terminal session: finish it and open the PR
+
+The terminal session runs on the engineer's computer, with `.env.local`, the dev database, a browser, and the engineer beside it.
+
+1. Pick up the work: resume the cloud session in the terminal, or check out its branch and read the handoff file. Bring in `dev` (`git fetch`, `git merge origin/dev`), then `npm install`.
+2. Apply any migration to the dev database, on the engineer's yes. Never to prod: prod gets it before the merge, on the engineer's yes.
+3. Run the checks again on this computer.
+4. Walk the item in a browser on the mock providers, at desktop width and at 360 wide, and do the item's own **Terminal** list below.
+5. Fix what the walk finds, test first. Anything too big to fix here goes in the PR as left open.
+6. Finalize: the `CHANGELOG.md` line, the item's row and section in this file, and the context files for what the item added.
+7. Open the PR into `dev`. Its body says what was built, what was walked and seen, what was not seen, and the calls made without the engineer. Watch `ci` go green.
+8. Stop. The engineer merges.
+
+The terminal session never spends real money without the engineer's yes in that session, and never pushes the local archive (`docs/archive/`).
+
+## Rules for parallel work
+
+These keep sessions from breaking each other. Both stages follow them.
+
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. No session pushes to `dev` or `main`, and no session merges.
+2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
+3. **Mock providers in the cloud.** Real providers run only in a terminal session, on the engineer's yes, and for the full run in item 15.
+4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR.
 5. **Shared files take one small change each.** `CHANGELOG.md` gets one line under `[Unreleased]`. This file gets a change only to the item's own row and its own section. `AGENTS.md` and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `dev`, run `npm install` again and commit the result.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so; the change is its own small PR, merged before the item goes on.
-7. **Bring in `dev` before asking for review** (`git fetch`, `git merge origin/dev`), then run the checks again.
-8. **Checks before the PR:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed. The PR says what was run and what was not seen (a cloud session cannot walk the app in a browser against the real database; the engineer does the browser walk).
-9. **No more than three items open at once (my call).** The engineer reads and merges every PR, so he is the limit, not the sessions.
+7. **No more than three items open at once (my call).** The engineer sits with every terminal stage and merges every PR, so he is the limit, not the sessions. Cloud stages can run side by side; terminal stages run one at a time.
 
 ## What only the engineer does
 
 - Creates the accounts: Supabase (dev and prod), Trigger.dev, Cloudflare R2, fal, Resend, PayMongo, Vercel. Sets the environment values.
-- Applies migrations to dev and prod.
-- Walks each merged item in a browser on the mock providers, desktop and phone width.
-- Runs anything that spends real money.
+- Says yes to each migration on dev, and on prod before a merge.
+- Says yes to anything that spends real money.
+- Listens and looks where a person must: the read-aloud voice, the pictures, a printed page.
 - Confirms in writing, before item 14 starts, that swistory.com ships on the terms in section 10 of the direction design.
 - Sets every price and number (kept out of this public repo). Prices are brainstormed after everything is built (the engineer's call, 2026-12-24). Until then every price, pack size, credit cost, and free allowance is a row in a prices table with a placeholder value, never typed in code or copy, so setting the real numbers later needs no code change. Nothing is sold for real money before that brainstorm.
 - Merges every PR.
@@ -66,10 +101,11 @@ These keep sessions from breaking each other. Every session follows them.
 Paste this, with the item's number and name filled in:
 
 ```
-Build roadmap item <N>, "<name>", from docs/superpowers/roadmap.md.
+Build roadmap item <N>, "<name>", from docs/superpowers/roadmap.md. You are
+stage 1, the cloud session.
 
-Read first: AGENTS.md, docs/superpowers/roadmap.md (the rules for parallel
-cloud sessions and item <N>), and
+Read first: AGENTS.md, docs/superpowers/roadmap.md (the two stages, the
+rules for parallel work, and item <N>), and
 docs/superpowers/specs/2026-12-24-new-direction-design.md. Where the
 direction design or the roadmap differ from AGENTS.md, they win.
 
@@ -77,13 +113,32 @@ Follow the superpowers flow: brainstorm, write the design doc, write the
 plan, build test first, review, verify. I am not at the keyboard for
 questions: where the direction design and the roadmap do not answer
 something, make the call, mark it "(my call)" in the design doc, and list
-those calls in the PR.
+those calls in the handoff file.
 
 Stay inside what item <N> owns. Use mock providers only. Branch from dev as
-feat/<topic>, push the branch, and open a PR into dev. Do not merge.
+feat/<topic>. When the checks are green, write the handoff file, push the
+branch, and stop. Do not open a PR and do not merge: a terminal session
+finishes the item.
 ```
 
-## Wave 0: the foundation (one session, alone)
+## Starting the terminal session
+
+In the terminal on the engineer's computer, resume the cloud session or start a new one, and paste:
+
+```
+Finish roadmap item <N>, "<name>", from docs/superpowers/roadmap.md. You are
+stage 2, the terminal session. The cloud session's branch is feat/<topic>.
+
+Read docs/superpowers/roadmap.md (stage 2 and item <N>'s Terminal list) and
+the handoff file in docs/superpowers/plans/. Then do stage 2 in order: bring
+in dev, npm install, the migration on dev if there is one (ask me first),
+the checks, the browser walk on mock providers at desktop and 360 wide, the
+item's Terminal list, the fixes, the changelog line and the roadmap row,
+and open the PR into dev. Ask me before anything that spends real money.
+Do not merge.
+```
+
+## Wave 0: the foundation (one item, alone)
 
 ### 1. Foundation
 
@@ -93,29 +148,33 @@ Move the repo onto the stack in section 6 of the direction design. Nothing else 
 - Add Supabase Auth helpers, the Trigger.dev config, shadcn `base-nova`, GSAP, Resend, Vitest, real ESLint, and the `ci` workflow, following SwiVerse.
 - Put the mock's colours, fonts, and radii into the `--swi-*` tokens.
 - `npm run db:generate` and `npm run db:check` run with no database.
-- Rewrite `AGENTS.md` and the nested context files for the new direction, with the rules above. Move the old `docs/scope/` and `docs/specs/` to `docs/archive/`.
+- Rewrite `AGENTS.md` and the nested context files for the new direction, with the two stages and the rules above.
+
+The old planning files are not in the repo; they stay on the engineer's computer (`docs/archive/`, ignored there). There is nothing to move.
 
 **Owns:** the whole repo.
 **Done when:** a clean `npm install`, then lint, typecheck, test, and build are green in `ci`; the creator app shows a placeholder page in the new look; no old vendor is left in `package.json`.
+**Terminal:** this item's cloud session started on the earlier prompt, so it may have opened its PR already; the terminal session then works on that branch and PR. A clean `npm install` on Windows; `.env.local` filled from the new `.env.example` with the dev Supabase values; `npm run dev` and a look at the placeholder page in the new colours and fonts, desktop and 360 wide; `npm run db:generate` with no database; the Trigger.dev dev worker starts if its account exists (if not, say so in the PR).
 
-## Wave 1: the contract (one session, alone)
+## Wave 1: the contract (one item, alone)
 
 ### 2. The book contract, the schema, and the sample book
 
-The one item every parallel item depends on. It fixes the shapes so that five sessions can build against them without talking to each other.
+The one item every parallel item depends on. It fixes the shapes so that several sessions can build against them without talking to each other.
 
 - The book's shape as Zod schemas and types: book, page, character, cover, narration with word timings, tap target, who can see it, the states (draft, making, failed, in review, approved).
-- The tables for all of Release 1 in one migration: accounts, consent, books, pages, characters, narration, jobs and their stages, provider calls with cost, the ledger with both kinds of credits, orders, device links, private links.
+- The tables for all of Release 1 in one migration: accounts, consent, books, pages, characters, narration, jobs and their stages, provider calls with cost, the ledger with both kinds of credits, prices, orders, device links, private links.
 - One interface per capability (story plan, story, rewrite, faithfulness check, picture, picture safety check, voice, screen), the registry (`PROVIDER_<CAPABILITY>`), and a mock adapter for each.
 - The sample book: its story, placeholder pictures, and a recorded narration with word timings, as files in the repo.
 - A fake database for tests, as SwiVerse has.
 
 **Owns:** `packages/shared/lib/db/`, `packages/story-engine/` (contract, providers, mocks, sample).
 **Done when:** a test makes the sample book through the mock adapters and reads it back in the book's shape; the migration applies cleanly to an empty database.
+**Terminal:** apply the first migration to the dev database and read the tables back; run the sample book through the mock adapters into the real dev database; open the sample pictures and play the sample narration, the engineer checking that the timings fit the voice; row level security checked on dev if the item adds policies.
 
 ## Wave 2: five items side by side
 
-All five need only item 2. Run up to three at a time.
+All five need only item 2. Up to three open at a time.
 
 ### 3. Sign in and the creator shell
 
@@ -123,6 +182,7 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 
 **Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings), `packages/shared/lib/auth/`.
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
+**Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; every shell page at desktop and 360 wide.
 
 ### 4. Read mode
 
@@ -130,6 +190,7 @@ The reading screen as one shared component, fed by the book's shape: cover, page
 
 **Owns:** `packages/ui/read-mode/`.
 **Done when:** the sample book reads from cover to end on a phone and a tablet width, with the voice and the lit word in step.
+**Terminal:** read the sample book from cover to end at 1024 by 768 and at 360 wide; the engineer listens with Read to me and checks the lit word against the voice; the page turn, the movement, and the tap by touch on a real Android phone; the same with the device's reduce motion setting on.
 
 ### 5. The Bible lookup
 
@@ -137,6 +198,7 @@ Pure code, no provider: the bundled public-domain Bibles (World English Bible, K
 
 **Owns:** `packages/story-engine/bible/`.
 **Done when:** every reference in the source documents' test table resolves to its text, and a made-up reference is refused.
+**Terminal:** a short stage, no browser walk. The engineer reads five passages from the lookup against a printed Bible; the licence texts of the bundled Bibles are in the repo; the size the bundle adds to the build is noted; the engineer answers the Catholic books question, and the answer goes in the PR.
 
 ### 6. The making job
 
@@ -144,6 +206,7 @@ The background job that makes a book, on mock stages: the orchestrator, one stag
 
 **Owns:** `apps/creator/src/trigger/`, `packages/story-engine/stages/`.
 **Done when:** starting the job on mocks fills the sample book page by page with live progress, and a stage made to fail ends in the failed state.
+**Terminal:** run the Trigger.dev dev worker on this computer; start a job on mocks against the dev database and watch the progress move; cancel one; make one stage fail and see the failed state and the rows; restart the worker in the middle of a job and see it carry on.
 
 ### 7. Downloads
 
@@ -151,6 +214,7 @@ From an approved book: the print-ready PDF, the cover with the title drawn by th
 
 **Owns:** `packages/story-engine/export/`.
 **Done when:** the sample book's PDF opens with every page and embedded fonts, and the ZIP holds one picture per page.
+**Terminal:** open the PDF in a viewer and print one page at real size, the engineer judging it; the cover with the title at the top and at the bottom; unzip the pictures; put a file in the dev R2 bucket and read it back with the real keys; the engineer settles the print size.
 
 ## Wave 3: five items side by side
 
@@ -159,68 +223,85 @@ From an approved book: the print-ready PDF, the cover with the title drawn by th
 The Create screen from the mock: the kind of story, the idea box, "Write my story plan", the editable plan card, no matching passage, declined, the helpers (chips, Inspire me), age, length, picture style with Suggested, and "Create my story book" with its cost on the button. On mock providers.
 
 **Owns:** `apps/creator/` (create). **Needs:** 3.
+**Terminal:** walk every state at desktop and 360 wide: empty, plan ready, no matching passage, declined, and a plan out of date after age or length changes; the chips and Inspire me fill the idea box; the cost and the kind of credit show on the button; signed in on the dev project.
 
 ### 9. Review, Cover, and Characters
 
 The making screen, the review screen with approve per page, new picture, rewrite words, the faithfulness list, the cover screen, the character screen, and Approve all. Editing an approved page unapproves it. On mock providers.
 
 **Owns:** `apps/creator/` (books: making, review, cover, characters). **Needs:** 3, 6.
+**Terminal:** with the dev worker running, walk from "Create my story book" through the making screen to an approved book; approve, new picture, and rewrite words on one page; edit an approved page and see it need checking again; the title at the top and the bottom of the cover; the character screen's warning and its cost; desktop and 360 wide.
 
 ### 10. Real words
 
-The Anthropic adapters for the story plan, the story, rewrite, and the faithfulness check, with the prompts, Zod parsing with one repair round, declines, and the lookup from item 5 feeding the passage text. Tested on recorded answers; the real run is item 15.
+The Anthropic adapters for the story plan, the story, rewrite, and the faithfulness check, with the prompts, Zod parsing with one repair round, declines, and the lookup from item 5 feeding the passage text. Tested on recorded answers; the full real run is item 15.
 
 **Owns:** `packages/story-engine/providers/anthropic*`, `packages/story-engine/prompts/`. **Needs:** 5, 6.
+**Terminal:** on the engineer's yes and under a small spending limit, run the sample script once on the real model for each row of the test table in the source documents; the engineer reads a Bible story and a character-building story for faithfulness and for the age band; the cost of each call is in the log. With no yes, say so in the PR and leave it to item 15.
 
 ### 11. Real pictures
 
-The fal adapter for character references, page pictures, and the cover, the picture safety check, cost logging, and the eight styles. The session checks fal's model page for the model and its inputs before writing a call. Tested on recorded answers.
+The fal adapter for character references, page pictures, and the cover, the picture safety check, cost logging, and the eight styles. The cloud session checks fal's model page for the model and its inputs before writing a call. Tested on recorded answers.
 
 **Owns:** `packages/story-engine/providers/fal-image*`, `packages/story-engine/styles/`. **Needs:** 6.
+**Terminal:** check the model name and its inputs against fal's page again; on the engineer's yes and under a small limit, make one character reference and three pages in two styles; the engineer looks for the same character on every page and for a clean cover with room for the title; the eight style thumbnails made once and looked at. With no yes, leave it to item 15.
 
 ### 12. The read-aloud voice
 
 The voice adapter with word timings, narration stored per voice, made again when a page's words change, and the three voices in Settings. Tested on recorded answers.
 
 **Owns:** `packages/story-engine/providers/fal-voice*`. **Needs:** 6.
+**Terminal:** on the engineer's yes and under a small limit, make one page in each of the three voices; the engineer listens and picks; play it in Read mode and check the lit word against the voice; change a page's words and see only that page made again. With no yes, leave it to item 15.
 
 ## Wave 4: two items side by side
 
 ### 13. Picture credits and payment
 
-The ledger in use (debit at the start of a job, refund on failure), the free first book under a monthly cap, PayMongo checkout and its webhook in test mode, the Credits page, and the cost on every paid button. Video credits exist in the ledger and are sold from item 16.
+The ledger in use (debit at the start of a job, refund on failure), the free first book under a monthly cap, PayMongo checkout and its webhook in test mode, the Credits page, and the cost on every paid button. Video credits exist in the ledger and are sold from item 16. Every number comes from the prices table.
 
 **Owns:** `packages/shared/lib/ledger/`, `packages/shared/lib/payments/`, `apps/creator/` (credits, checkout, webhook). **Needs:** 3, 8, 9.
+**Terminal:** the migration on dev if there is one; with the PayMongo test keys, pay for a pack from start to finish and see the webhook arrive (through a preview address or a tunnel) and the credits land once; press pay twice and see one grant; make a book and see the debit, then fail a job and see the refund; the free first book, then a second one refused; the ledger rows add up to the balance shown.
 
 ### 14. swistory.com, first version
 
 The reader app: the Our books shelf, linking a child's device with a code from the creator, the private link and its off switch, the grown-up gate, its own sign in page, and Read. No ads, no tracking, no payment yet.
 
 **Owns:** `apps/reader/`. **Needs:** 3, 4, and the engineer's written confirmation.
+**Terminal:** the engineer's written confirmation is in the repo before any other step; link a second browser with a code from the creator and see Our books; open a private link signed out, switch it off, and see it closed; the grown-up gate in front of sign in and the creator link; the browser's network panel shows no tracker and no outside font or script on a reading page; read a book on a real Android phone.
 
-## Wave 5: Release 1 (the engineer, with a session beside him)
+## Wave 5: Release 1 (a terminal session, with the engineer)
 
 ### 15. The real round and Release 1
 
-Run every real provider once, in the engineer's hands and under a spending limit: a real story plan and story, real pictures in three styles on a ten page book, a real voice, a PDF printed, a PayMongo test payment. Fix what the round finds. Then the two Vercel deployments, the two addresses, PayMongo live, and the release checks.
+There is no cloud stage. Run every real provider once, in the engineer's hands and under a spending limit: a real story plan and story, real pictures in three styles on a ten page book, a real voice, a PDF printed, a PayMongo test payment. Fix what the round finds. Then the two Vercel deployments, the two addresses, and the release checks. Real payments stay off until the prices are set.
 
 ## After Release 1
+
+Each item below has the same two stages.
 
 ### 16. Story video and Watch (wave 6)
 
 The first version joins the book's own pictures with slow movement and the read-aloud voice, with the words on screen as a switch. Video credits go on sale. Watch appears beside Read on swistory.com. Generated video comes after, as a dearer choice.
 
+**Terminal:** render the sample book's video with ffmpeg on this computer and on the dev worker; the engineer watches it wide, tall, and square, with the words on and off, and listens for the voice in step; the thumbnail; Watch on a real phone.
+
 ### 17. swiStory's own library (wave 6)
 
 The public shelves on swistory.com, a free shelf that needs no sign in, and the tools for the engineer to put swiStory's own books there. Runs beside item 16: it owns `apps/reader/`, item 16 owns the video stages and the creator's share screens.
+
+**Terminal:** put two books on the free shelf with the engineer's tools; open the shelves signed out, on a phone; a book taken off a shelf is gone at once.
 
 ### 18. Creators publish free books (wave 7)
 
 Publish from the creator, the review queue, reports, takedown, a page per creator, and swiStory picks.
 
+**Terminal:** with two accounts on dev, publish a book from one, review and approve it as swiStory, see it on swistory.com signed out; refuse one with a reason; report a book and take it down; edit a published book and see it leave the shelf until reviewed again.
+
 ### 19. Membership and creator earnings (wave 8)
 
 The family membership on swistory.com, Free or Members on a book, the free sample of a Members book, and what creators earn.
+
+**Terminal:** with the PayMongo test keys, buy a membership behind the grown-up gate and see Members books open; let it end and see them lock on the shelf, never inside a story; the free sample of a Members book; a creator's earnings figure against the reads in the dev database.
 
 ## Later
 
