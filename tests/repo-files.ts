@@ -44,8 +44,9 @@ export function listFiles(pattern: RegExp): string[] {
   return allFiles().filter((file) => pattern.test(file));
 }
 
+/** A file's text with LF line ends, so a Windows checkout (CRLF) reads the same as ci. */
 export function readRepoFile(path: string): string {
-  return readFileSync(join(repoRoot, path), "utf8");
+  return readFileSync(join(repoRoot, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** Every package.json of the root and the workspaces. */
