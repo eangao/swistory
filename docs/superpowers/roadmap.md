@@ -1,25 +1,25 @@
 # Roadmap
 
-The start to finish roadmap for the new direction, in build order. The direction itself is in `specs/2026-12-24-new-direction-design.md`; read it first. Each item below gets its own brainstorm, design doc in `docs/superpowers/specs/`, and plan in `docs/superpowers/plans/`. Mark an item done when its PR merges, with the date, the PR number, the design doc, and the plan.
+The start to finish roadmap for the new direction, in build order. The direction itself is in `specs/2026-12-24-new-direction-design.md`; read it first. Each item below gets its own brainstorm and design doc in `docs/superpowers/specs/`, written in a terminal session with the engineer, and its own plan in `docs/superpowers/plans/`. Mark an item done when its PR merges, with the date, the PR number, the design doc, and the plan.
 
 Written 2026-12-24. Lines marked **(my call)** were chosen by the agent. The engineer can change any of them.
 
 ## How to read it
 
 - **A wave** is a set of items that can be built at the same time, each on its own branch. A wave opens when the items it needs are merged into `dev`.
-- **An item** is one branch and one PR into `dev`, built in two stages: a cloud session builds it, then a terminal session on the engineer's computer finishes it and opens the PR (the engineer's call, 2026-12-24).
+- **An item** is one branch and one PR into `dev`. Its design is written first, in a terminal session with the engineer. Then it is built in two stages: a cloud session builds it from that design, then a terminal session on the engineer's computer finishes it and opens the PR (the engineer's calls, 2026-12-24).
 - **Needs** names the items that must be merged first.
 - **Owns** names the folders the item may change. Two items in one wave never own the same folder. That is what makes them safe to run side by side.
 - **Terminal** names what the terminal session does for that item, on top of the steps every item shares.
 
 ## Status
 
-Status is one of: To do, Cloud building, Ready for terminal, PR open, Done.
+Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR open, Done.
 
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
-| 2 | The book contract, the schema, and the sample book | 1 | 1 | To do |
+| 2 | The book contract, the schema, and the sample book | 1 | 1 | Design ready (`specs/2026-12-24-book-contract-design.md`) |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
@@ -42,11 +42,17 @@ Release 1 is items 1 to 15: a parent makes a book on creator.swistory.com and th
 
 ## The two stages of every item
 
+### Before the stages: the design, in the terminal
+
+The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design and merges that branch into `dev`. The item's row then reads Design ready and names the design doc.
+
+No cloud session starts on an item whose design is not in `dev`. Designs for several items can be written ahead, one at a time.
+
 ### Stage 1, the cloud session: build it
 
 The cloud session has no keys, no database, no browser on the real app, and no ears or eyes for pictures and sound. It does everything that needs none of those.
 
-1. Brainstorm, write the design doc, write the plan.
+1. Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
 2. Build test first, on the mock providers and the sample book.
 3. Run the checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed.
 4. Write the handoff file, `docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`:
@@ -105,15 +111,17 @@ Build roadmap item <N>, "<name>", from docs/superpowers/roadmap.md. You are
 stage 1, the cloud session.
 
 Read first: AGENTS.md, docs/superpowers/roadmap.md (the two stages, the
-rules for parallel work, and item <N>), and
-docs/superpowers/specs/2026-12-24-new-direction-design.md. Where the
-direction design or the roadmap differ from AGENTS.md, they win.
+rules for parallel work, and item <N>),
+docs/superpowers/specs/2026-12-24-new-direction-design.md, and the item's
+design doc, docs/superpowers/specs/<design file>. Where the direction
+design or the roadmap differ from AGENTS.md, they win.
 
-Follow the superpowers flow: brainstorm, write the design doc, write the
-plan, build test first, review, verify. I am not at the keyboard for
-questions: where the direction design and the roadmap do not answer
-something, make the call, mark it "(my call)" in the design doc, and list
-those calls in the handoff file.
+The design is done: do not brainstorm it again. Follow the superpowers
+flow from there: write the plan, build test first, review, verify. I am
+not at the keyboard for questions: where the design leaves something to
+the builder, make the call, mark it "(my call)" in the plan, and list
+those calls in the handoff file. If the design cannot be built as written,
+stop and say so in the handoff file.
 
 Stay inside what item <N> owns. Use mock providers only. Branch from dev as
 feat/<topic>. When the checks are green, write the handoff file, push the
@@ -169,9 +177,10 @@ The one item every parallel item depends on. It fixes the shapes so that several
 - The sample book: its story, placeholder pictures, and a recorded narration with word timings, as files in the repo.
 - A fake database for tests, as SwiVerse has.
 
-**Owns:** `packages/shared/lib/db/`, `packages/story-engine/` (contract, providers, mocks, sample).
+**Owns:** `packages/shared/lib/db/`, `packages/story-engine/` (contract, providers, mocks, sample, store), and, because it runs alone, `packages/shared/lib/storage/`, `packages/shared/lib/env/`, and `.env.example` (the design, section 4).
 **Done when:** a test makes the sample book through the mock adapters and reads it back in the book's shape; the migration applies cleanly to an empty database.
-**Terminal:** apply the first migration to the dev database and read the tables back; run the sample book through the mock adapters into the real dev database; open the sample pictures and play the sample narration, the engineer checking that the timings fit the voice; row level security checked on dev if the item adds policies.
+**Terminal:** apply the first migration to the dev database and read the tables back; run the sample book through the mock adapters into the real dev database; make the sample narration in a real voice on the engineer's yes (the cloud stage ships a silent placeholder), open the sample pictures and play the narration, the engineer checking that the timings fit the voice; row level security checked on dev if the item adds policies.
+**Design:** `specs/2026-12-24-book-contract-design.md`.
 
 ## Wave 2: five items side by side
 
@@ -187,7 +196,7 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 
 ### 4. Read mode
 
-The reading screen as one shared component, fed by the book's shape: cover, pages, the end with Talk about it, page turn, gentle movement, the tap, Read to me with each word lit, reduced motion, tablet and phone. Built and tested against the sample book. Decides how the tap target works (direction design, section 7).
+The reading screen as one shared component, fed by the book's shape: cover, pages, the end with Talk about it, page turn, gentle movement, the tap, Read to me with each word lit, reduced motion, tablet and phone. Built and tested against the sample book. The tap works as item 2's design fixed it (the engineer's call, 2026-12-24): a label always and a spot optional, the whole picture tappable when there is no spot.
 
 **Owns:** `packages/ui/read-mode/`.
 **Done when:** the sample book reads from cover to end on a phone and a tablet width, with the voice and the lit word in step.
