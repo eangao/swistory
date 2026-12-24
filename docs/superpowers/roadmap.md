@@ -18,7 +18,7 @@ Status is one of: To do, Cloud building, Ready for terminal, PR open, Done.
 
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
-| 1 | Foundation | 0 | | PR open (#4, `feat/foundation`) |
+| 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | To do |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
