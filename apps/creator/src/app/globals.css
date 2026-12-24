@@ -1,1 +1,8 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Every colour, font, and radius: the --swi-* tokens and their Tailwind utilities. */
+@import "@swistory/ui/styles/theme.css";
+
+/* The shared components live outside this app, so Tailwind is told to scan them. */
+@source "../../../../packages/ui";
