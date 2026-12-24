@@ -189,7 +189,7 @@ Kept as they are: branch from `dev`, the engineer decides every merge, `CHANGELO
 - The default for pictures of Jesus (project 6).
 - Age bands (3 to 5, 6 to 8, 9 to 12) and lengths (6, 10, 14 pages) are first guesses (project 3).
 - Print size and picture resolution for the PDF (project 8).
-- All prices, pack sizes, the free allowance, the membership price, and the creator share (projects 9 and 14; kept out of this repo).
+- All prices, pack sizes, the free allowance, the membership price, and the creator share. The engineer brainstorms them after everything is built (his call, 2026-12-24); until then they are placeholder rows in a prices table, and they stay out of this repo.
 - How a creator is paid: credits first, cash later is the working idea (project 14).
 - Whether the tagline "Imagine it. It's real." and the old footer disclaimer stay (project 2).
 

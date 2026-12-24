@@ -58,7 +58,7 @@ These keep sessions from breaking each other. Every session follows them.
 - Walks each merged item in a browser on the mock providers, desktop and phone width.
 - Runs anything that spends real money.
 - Confirms in writing, before item 14 starts, that swistory.com ships on the terms in section 10 of the direction design.
-- Sets every price and number (kept out of this public repo).
+- Sets every price and number (kept out of this public repo). Prices are brainstormed after everything is built (the engineer's call, 2026-12-24). Until then every price, pack size, credit cost, and free allowance is a row in a prices table with a placeholder value, never typed in code or copy, so setting the real numbers later needs no code change. Nothing is sold for real money before that brainstorm.
 - Merges every PR.
 
 ## Starting a cloud session
