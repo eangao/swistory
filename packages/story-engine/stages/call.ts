@@ -35,7 +35,7 @@ type JobCapability = keyof typeof MINUTES;
 /** What is waited before the second and the third try. */
 const WAITS_MS = [2000, 8000];
 
-function stopIfAborted(signal: AbortSignal | undefined) {
+export function stopIfAborted(signal: AbortSignal | undefined) {
   if (signal?.aborted) throw new JobEnded("The run was told to stop");
 }
 

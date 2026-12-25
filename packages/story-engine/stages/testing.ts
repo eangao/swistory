@@ -1,9 +1,10 @@
 import { accountSettingsSchema } from "@swistory/shared/db/account-settings";
 import type { Db } from "@swistory/shared/db";
-import { jobs } from "@swistory/shared/db/schema";
+import { jobs, jobStages, providerCalls } from "@swistory/shared/db/schema";
 import { addAuthUser, createTestDb, type TestDb } from "@swistory/shared/db/testing";
 import type { JobKind, JobState } from "@swistory/shared/db/values";
 import { createMemoryStore, type FileStore } from "@swistory/shared/storage";
+import { asc, eq } from "drizzle-orm";
 import type { Book, BookChoices, FileRef, StoryDraft } from "../contract";
 import { honestyDraft, sampleBook, sampleDraft } from "../sample/book";
 import {
@@ -25,6 +26,8 @@ import type { RunDeps, StartDeps } from "./deps";
 import { claimJob, openStage, readJob, type JobRow } from "./job";
 import { phaseOf } from "./parts";
 import type { Progress } from "./progress";
+import { runJob, type RunResult } from "./run";
+import type { Started } from "./start";
 import { fakeCredits, fakeRunDeps, fakeRuns, type FakeCredits, type FakeRuns, type Overrides } from "./testing-fakes";
 
 // For tests only: a world with a database, an account, and fakes that write down what they were asked.
@@ -33,6 +36,8 @@ export type World = {
   test: TestDb;
   db: Db;
   files: FileStore;
+  /** The keys of every file in the store, sorted. */
+  stored(): string[];
   accountId: string;
   credits: FakeCredits;
   runs: FakeRuns;
@@ -65,16 +70,35 @@ export function openWorld(): World {
     const clock = { now: new Date() };
     const log: StartDeps["log"] = (event, fields) => logs.push({ event, ...fields });
     const deps: StartDeps = { db, credits, runs, log, now: () => clock.now };
-    const files = createMemoryStore();
+    const { files, stored } = countedStore();
     const waits: number[] = [];
     const runDeps = (overrides?: Overrides) => fakeRunDeps(deps, files, waits, overrides);
-    Object.assign(world, { accountId, files, credits, runs, logs, clock, waits, deps, runDeps } satisfies Partial<World>);
+    const fresh = { accountId, files, stored, credits, runs, logs, clock, waits, deps, runDeps };
+    Object.assign(world, fresh satisfies Partial<World>);
   });
   afterAll(async () => {
     await world.test.close();
   });
 
   return world;
+}
+
+/** The memory store cannot say what is in it. */
+function countedStore(): Pick<World, "files" | "stored"> {
+  const store = createMemoryStore();
+  const keys = new Set<string>();
+  const files: FileStore = {
+    ...store,
+    put: async (key, bytes, mimeType) => {
+      await store.put(key, bytes, mimeType);
+      keys.add(key);
+    },
+    remove: async (key) => {
+      await store.remove(key);
+      keys.delete(key);
+    },
+  };
+  return { files, stored: () => [...keys].sort() };
 }
 
 /** The voice a new account has. */
@@ -188,4 +212,38 @@ export async function startedRun(world: World, book: Book, job: NewJob, runId = 
   const claimed = (await claimJob(deps, run))!;
   const [first] = progress.parts;
   return { deps, run, job: claimed, stageId: await openStage(world.db, run, first ? phaseOf(first) : "story") };
+}
+
+/** The id of a job that a test expects to start. */
+export async function jobIdOf(started: Promise<Started>): Promise<string> {
+  const answer = await started;
+  if (!answer.ok) throw new Error(`The job did not start: ${answer.reason}`);
+  return answer.jobId;
+}
+
+/** Runs a job as the background task does. */
+export const runIt = (
+  world: World,
+  jobId: string,
+  { runId = "run-1", resumes = 0, signal, ...overrides }: Overrides & { runId?: string; resumes?: number; signal?: AbortSignal } = {},
+): Promise<RunResult> => runJob(world.runDeps(overrides), { jobId, runId, resumes }, signal);
+
+/** A job with its stages and its provider calls, in the order they were opened. */
+export async function rowsOf({ db }: World, jobId: string) {
+  return {
+    job: (await readJob(db, jobId))!,
+    stages: await db.select().from(jobStages).where(eq(jobStages.jobId, jobId)).orderBy(asc(jobStages.startedAt)),
+    calls: await db.select().from(providerCalls).where(eq(providerCalls.jobId, jobId)).orderBy(asc(providerCalls.startedAt)),
+  };
+}
+
+/** The keys of every file the book names, sorted. */
+export function filesOf({ characters, cover, pages }: Book): string[] {
+  const files = [
+    ...characters.map((character) => character.reference),
+    cover.art,
+    cover.titled,
+    ...pages.flatMap((page) => [page.picture, ...page.narrations.map((narration) => narration.audio)]),
+  ];
+  return files.flatMap((file) => (file ? [file.key] : [])).sort();
 }
