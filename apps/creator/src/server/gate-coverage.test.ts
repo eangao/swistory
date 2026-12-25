@@ -12,10 +12,16 @@ const NO_GATE: string[] = [
   "app/page.tsx",
   // Ends a session whose account is gone, which the gate itself sends here.
   "app/auth/ended/route.ts",
+  "app/privacy/page.tsx",
+  "app/terms/page.tsx",
 ];
 
 /** May call getAccount in place of requireAccount: only the consent page, its action, and signing out. */
-const NO_CONSENT_NEEDED: string[] = [];
+const NO_CONSENT_NEEDED: string[] = [
+  "app/consent/page.tsx",
+  "server/consent-actions.ts#acceptConsent",
+  "server/session-actions.ts#signOut",
+];
 
 const src = fileURLToPath(new URL("..", import.meta.url));
 

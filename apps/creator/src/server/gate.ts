@@ -20,7 +20,7 @@ export type Account = typeof accounts.$inferSelect;
 const NO_SIGN_IN_RECORD = "23503";
 
 /** The codes on an error and on every error under it: Drizzle wraps the driver's. */
-function errorCodes(error: unknown): string[] {
+export function errorCodes(error: unknown): string[] {
   const codes: string[] = [];
   const seen = new Set<unknown>();
   let current = error;

@@ -28,6 +28,8 @@ export const metadata: Metadata = {
   },
   description:
     "Bible stories and character-building stories with pictures, read-along narration and video. You check every page before your child sees it.",
+  // Only the landing page is for search engines, and it says so itself.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
