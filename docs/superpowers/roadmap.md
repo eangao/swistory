@@ -21,8 +21,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
 | 3 | Sign in and the creator shell | 2 | 2 | Done (2026-12-25, #9) |
-| 4 | Read mode | 2 | 2 | PR open |
-| 5 | The Bible lookup | 2 | 2 | To do |
+| 4 | Read mode | 2 | 2 | Done (2026-12-25, #10) |
+| 5 | The Bible lookup | 2 | 2 | PR open |
 | 6 | The making job | 2 | 2 | To do |
 | 7 | Downloads | 2 | 2 | To do |
 | 8 | Create and the story plan | 3 | 3 | To do |
@@ -213,11 +213,16 @@ The reading screen as one shared component, fed by the book's shape: cover, page
 
 ### 5. The Bible lookup
 
-Pure code, no provider: the bundled public-domain Bibles (World English Bible, King James Version), a parser for references ("Luke 15:3-7"), a check that a reference exists, the text of a passage, and a verse for a closing verse. Leaves the Catholic books as a question for the engineer, with the lookup built so they can be added.
+Pure code, no provider: the bundled public-domain Bibles (World English Bible, King James Version), a parser for references ("Luke 15:3-7"), a check that a reference exists, the text of a passage, and a verse for a closing verse. The 66 books only: the extra books in Catholic Bibles are not included, and the lookup says so when asked for one (the engineer's call, 2026-12-25).
 
-**Owns:** `packages/story-engine/bible/`.
+Creators are told that verses come only from these two Bibles, and that a passage pasted from another version is used as an idea and never shown as the verse (the engineer's call, 2026-12-25). The design's section 9 has the words. The lines in Settings and the terms came with item 3; item 8 adds the ones on Create, item 9 the one on Review.
+
+**Owns:** `packages/story-engine/bible/`, and its own lines in `packages/story-engine/AGENTS.md`.
 **Done when:** every reference in the source documents' test table resolves to its text, and a made-up reference is refused.
-**Terminal:** a short stage, no browser walk. The engineer reads five passages from the lookup against a printed Bible; the licence texts of the bundled Bibles are in the repo; the size the bundle adds to the build is noted; the engineer answers the Catholic books question, and the answer goes in the PR.
+**Terminal:** a short stage, no browser walk. The engineer reads five passages from the lookup against a printed Bible; the licence texts of the bundled Bibles are in the repo; a verse loads in a real build of the creator app and on the Trigger.dev dev worker, and the size it adds is noted; the PR says the Catholic books question is answered.
+**Before Release 1 (item 15):** the engineer settles whether King James Version verses may be sold in the United Kingdom in a book or a PDF.
+**Seen in the terminal stage (2026-12-25):** a verse loads in a real build of the creator app and on the Trigger.dev dev worker. It adds about 8 MB to the server's files, one small file per Bible book, and no Bible text to what a browser downloads. The engineer read five passages against a printed Bible, three from the World English Bible and two from the King James Version, and they match.
+**Design:** `specs/2026-12-25-bible-lookup-design.md`. **Plan:** `plans/2026-12-25-bible-lookup.md`. **Handoff:** `plans/2026-12-25-bible-lookup-handoff.md`.
 
 ### 6. The making job
 
