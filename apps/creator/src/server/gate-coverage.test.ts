@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { entryPoints, type EntryPoint } from "@/testing/entry-points";
+import { entryPoints, strayServerDirectives, type EntryPoint } from "@/testing/entry-points";
 
 // Every page, route handler, and server action calls the gate itself, so a forgotten one fails
 // here. Named by file from src/, and `file#function` for one action. A name that no longer
@@ -19,10 +19,12 @@ const NO_CONSENT_NEEDED: string[] = [];
 
 const src = fileURLToPath(new URL("..", import.meta.url));
 
-const found = readdirSync(src, { recursive: true, encoding: "utf8" })
+const sources = readdirSync(src, { recursive: true, encoding: "utf8" })
   .map((file) => file.split(sep).join("/"))
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-  .flatMap((file) => entryPoints(file, readFileSync(join(src, file), "utf8")));
+  .map((file) => ({ file, text: readFileSync(join(src, file), "utf8") }));
+
+const found = sources.flatMap(({ file, text }) => entryPoints(file, text));
 
 const nameOf = ({ file, name, kind }: EntryPoint) => (kind === "action" ? `${file}#${name}` : file);
 
@@ -39,6 +41,10 @@ describe("gate coverage", () => {
   it("every page, route handler, and action calls the gate", () => {
     expect(found.map(nameOf)).toContain("app/page.tsx");
     expect(ungated(found, NO_GATE, NO_CONSENT_NEEDED)).toEqual([]);
+  });
+
+  it("no action is written inline, where the check cannot see it", () => {
+    expect(sources.flatMap(({ file, text }) => strayServerDirectives(file, text))).toEqual([]);
   });
 
   it("the lists name only what exists", () => {
@@ -117,6 +123,22 @@ async function helper() {}`;
 
     expect(ungated(points)).toEqual(["server/a-actions.ts#leave"]);
     expect(ungated(points, [], ["server/a-actions.ts#leave"])).toEqual([]);
+  });
+
+  it.each([
+    ["a function", 'export default function A() {\n  async function save() {\n    "use server";\n  }\n}', 3],
+    ["an arrow", "export default function A() {\n  return <form action={async () => { 'use server'; }} />;\n}", 2],
+    ["a method", 'const a = {\n  async save() {\n    "use server";\n  },\n};', 3],
+    ["a file, after an import", 'import { a } from "a";\n"use server";', 2],
+    ["a file, after another directive", '"use strict";\n"use server";', 2],
+  ])("fails a server directive inside %s", (_, source, line) => {
+    expect(strayServerDirectives("app/a/page.tsx", source)).toEqual([`app/a/page.tsx:${line}`]);
+  });
+
+  it("passes the directive that opens a file, and the words anywhere else", () => {
+    const source = '// A note.\n"use server";\nconst a = "use server"; // "use server";\nsave("use server");';
+
+    expect(strayServerDirectives("server/a-actions.ts", source)).toEqual([]);
   });
 
   it("leaves other files alone", () => {

@@ -13,11 +13,13 @@ export type EntryPoint = {
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
+function isServerDirective(node: ts.Node | undefined): boolean {
+  if (!node || !ts.isExpressionStatement(node)) return false;
+  return ts.isStringLiteral(node.expression) && node.expression.text === "use server";
+}
+
 function kindOf(file: string, source: ts.SourceFile): EntryPoint["kind"] | null {
-  const [first] = source.statements;
-  if (first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression)) {
-    if (first.expression.text === "use server") return "action";
-  }
+  if (isServerDirective(source.statements[0])) return "action";
   if (/^app\/(.+\/)?page\.tsx?$/.test(file)) return "page";
   if (/^app\/(.+\/)?route\.tsx?$/.test(file)) return "route";
   return null;
@@ -91,4 +93,21 @@ export function entryPoints(file: string, text: string): EntryPoint[] {
   return [...exported]
     .filter(([name]) => kind === "action" || METHODS.includes(name) || !/^\w+$/.test(name))
     .map(([name, node]) => ({ file, name, kind, calls: awaitedCalls(node) }));
+}
+
+/**
+ * Where a "use server" directive stands anywhere but first in its file, as `file:line`. Such an
+ * action is one `entryPoints` does not see, so actions live in *-actions.ts files only.
+ */
+export function strayServerDirectives(file: string, text: string): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (node !== source.statements[0] && isServerDirective(node)) {
+      found.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
 }
