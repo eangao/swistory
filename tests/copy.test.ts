@@ -58,7 +58,7 @@ describe("product copy", () => {
   });
 
   it("a copyright sign is not an emoji", () => {
-    expect(EMOJI.test("© swiStory ™")).toBe(false);
+    expect(EMOJI.test("© swiStories ™")).toBe(false);
     expect(EMOJI.test("Well done \u{1F389}")).toBe(true);
   });
 

@@ -14,6 +14,22 @@ export const clientEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: requiredUrl,
 });
 
+// Optional, server only. Unset, deleting an account is switched off (lib/auth/admin).
+export const authAdminEnvSchema = z.object({
+  SUPABASE_SECRET_KEY: optional,
+});
+
+// Optional: unset, sign in has no captcha.
+export const captchaEnvSchema = z.object({
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional,
+});
+
+// Set by Vercel itself, so not listed in .env.example.
+export const vercelEnvSchema = z.object({
+  VERCEL_ENV: optional,
+  VERCEL_BRANCH_URL: optional,
+});
+
 // The Supabase pooler in transaction mode (port 6543): the app and the Trigger.dev tasks.
 export const dbEnvSchema = z.object({
   DATABASE_URL: requiredUrl,
@@ -47,6 +63,7 @@ export const providerEnvSchema = z.object({
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
+export type VercelEnv = z.infer<typeof vercelEnvSchema>;
 export type DbEnv = z.infer<typeof dbEnvSchema>;
 export type EmailEnv = z.infer<typeof emailEnvSchema>;
 export type StorageEnv = z.infer<typeof storageEnvSchema>;

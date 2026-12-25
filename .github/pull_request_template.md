@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changes for the person using swiStory, in a few lines. -->
+<!-- What changes for the person using swiStories, in a few lines. -->
 
 ## Test plan
 

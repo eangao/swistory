@@ -1,4 +1,4 @@
-# swiStory, the new direction: story books for children, in two apps
+# swiStories, the new direction: story books for children, in two apps
 
 Written 2026-12-24. This is the umbrella design. It sets the direction, what stays, what goes, and the order of the projects. Each project in section 9 gets its own design and plan before it is built.
 
@@ -6,15 +6,15 @@ Lines marked **(my call)** were chosen by the agent and not discussed with the e
 
 ## 1. Why
 
-The engineer changed what swiStory is. It was a general tool that turns a prompt into an illustrated story. It becomes a product for children's story books of two kinds only: Bible stories and character-building stories with Christian values. He wrote the new product as eight documents and a mock of 19 screens, now in `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`). Those documents are source material. Where this design differs from them, this design wins (section 7 lists the differences).
+The engineer changed what swiStories is. It was a general tool that turns a prompt into an illustrated story. It becomes a product for children's story books of two kinds only: Bible stories and character-building stories with Christian values. He wrote the new product as eight documents and a mock of 19 screens, now in `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`). Those documents are source material. Where this design differs from them, this design wins (section 7 lists the differences).
 
-He also wants swiStory built on the same tech stack as SwiVerse (`D:\Project\swiverse`), which already solved sign in, background jobs, credits, payments, storage, voices, and video joining.
+He also wants swiStories built on the same tech stack as SwiVerse (`D:\Project\swiverse`), which already solved sign in, background jobs, credits, payments, storage, voices, and video joining.
 
 ## 2. What it is
 
 Two apps on two addresses, one product.
 
-| | creator.swistory.com | swistory.com |
+| | creator.swistories.com | swistories.com |
 |---|---|---|
 | For | Parents, teachers, children's ministry leaders | Children, with a grown-up nearby |
 | Does | Turn an idea into a checked story book, and a story video | Read a story or watch its video |
@@ -23,18 +23,18 @@ Two apps on two addresses, one product.
 
 How a book is made (creator): the adult picks Bible story or character-building story and types a short idea. The app writes a story plan the adult can edit. From the plan it writes the pages, draws the characters once, then draws each page with the same characters. The adult checks and approves every page and the cover. Only then can a child read it.
 
-Where a child reads and watches (swistory.com): each story has two buttons, Read and Watch. Read is the animated Read mode with a read-aloud voice that lights up each word. Watch plays the story video.
+Where a child reads and watches (swistories.com): each story has two buttons, Read and Watch. Read is the animated Read mode with a read-aloud voice that lights up each word. Watch plays the story video.
 
 ## 3. Decided by the engineer
 
-- **Stay in this repo.** Rebuild swiStory here on SwiVerse's stack and copy the proven parts across. Not a fork of SwiVerse, and not a feature inside SwiVerse.
-- **Two apps.** The creator at creator.swistory.com (not `app.swistory.com`), the children's site on the main domain. The children's site links to the creator so parents can make their own.
-- **The name stays swiStory. The look is the mock's:** its deep blue and yellow, its rounded fonts (Baloo 2 for headings, Nunito for body), its radii. They become the values of the `--swi-*` tokens.
+- **Stay in this repo.** Rebuild swiStories here on SwiVerse's stack and copy the proven parts across. Not a fork of SwiVerse, and not a feature inside SwiVerse.
+- **Two apps.** The creator at creator.swistories.com (not `app.swistories.com`), the children's site on the main domain. The children's site links to the creator so parents can make their own.
+- **The name stays swiStories. The look is the mock's:** its deep blue and yellow, its rounded fonts (Baloo 2 for headings, Nunito for body), its radii. They become the values of the `--swi-*` tokens.
 - **Each app has its own sign in and its own payment, and each has a free part.**
-- **A parent's own books are read on swistory.com**, on an "Our books" shelf, free.
-- **Creators can publish books and videos to the public library on swistory.com.** The creator marks a book Free or Members.
+- **A parent's own books are read on swistories.com**, on an "Our books" shelf, free.
+- **Creators can publish books and videos to the public library on swistories.com.** The creator marks a book Free or Members.
 - **One family membership** opens every Members book. Creators earn a share by how much their books are read. A Members book shows its cover and first pages as a free sample. There is no price per book.
-- **Build order:** the creator with the Our books shelf and the private link, then swiStory's own library with a free shelf, then creators publishing free books with review, then membership and creator earnings.
+- **Build order:** the creator with the Our books shelf and the private link, then swiStories' own library with a free shelf, then creators publishing free books with review, then membership and creator earnings.
 
 ## 4. Goals, non-goals, anti-goals
 
@@ -42,7 +42,7 @@ Where a child reads and watches (swistory.com): each story has two buttons, Read
 
 - An adult goes from a one-line idea to an approved book without touching a setting they do not understand.
 - Bible stories stay true to the passage and always carry their reference. A character-building story is never shown as a Bible story.
-- A child reads and watches on swistory.com with no account and gives no data.
+- A child reads and watches on swistories.com with no account and gives no data.
 - With no provider keys, the whole flow runs on a built-in sample book.
 
 **Non-goals**
@@ -58,7 +58,7 @@ Where a child reads and watches (swistory.com): each story has two buttons, Read
 - A child sees a page, picture, or video no adult approved.
 - A child reaches a checkout, a Buy button, or the creator.
 - A paywall in the middle of a story. A lock shows on the shelf, before the story starts.
-- Ads, tracking, or endless autoplay on swistory.com.
+- Ads, tracking, or endless autoplay on swistories.com.
 - A Bible verse shown with wrong words.
 - A button that spends credits without saying how many and which kind.
 
@@ -72,11 +72,11 @@ Three ways to get onto SwiVerse's stack were laid out:
 
 Layout **(my call)**: keep this repo's workspaces. The engineer chose two apps after picking approach 1, and the repo was laid out for that. SwiVerse is a single app, so its code is copied into the matching workspace, not as one `src/` tree.
 
-- `apps/creator`: creator.swistory.com, and the Trigger.dev tasks.
-- `apps/reader`: swistory.com.
+- `apps/creator`: creator.swistories.com, and the Trigger.dev tasks.
+- `apps/reader`: swistories.com.
 - `packages/shared`: the database schema and client, sign in helpers, storage, payments, the credit ledger.
 - `packages/story-engine`: the job stages, the provider boundary with its mock adapters, the prompts, the Bible lookup.
-- `packages/ui`: the tokens, the shared components, and Read mode (one component, used by the creator's preview and by swistory.com).
+- `packages/ui`: the tokens, the shared components, and Read mode (one component, used by the creator's preview and by swistories.com).
 - `packages/config`: TypeScript, ESLint, and Tailwind presets.
 - `packages/ads`, `packages/content-review`: stay empty. `apps/kids` and `packages/ui-kids` were removed with the foundation (the engineer's call, 2026-12-24): there is no separate children's app.
 
@@ -103,8 +103,8 @@ Taken from SwiVerse as working code, adapted: the sign in and consent flow, the 
 
 Accounts and hosting **(my calls)**:
 
-- swiStory gets its own Supabase projects (dev and prod), Trigger.dev project, R2 buckets, fal key, Resend key, and PayMongo keys. Nothing is shared with SwiVerse, so the two sets of accounts never mix. The engineer creates them; project 1 is built and tested on the mock adapters and needs none of them except a dev database.
-- Hosting is Vercel, as SwiVerse: one Vercel project per app from this one repo. The creator's project and the creator.swistory.com address are set up in project 2; the reader's in project 10.
+- swiStories gets its own Supabase projects (dev and prod), Trigger.dev project, R2 buckets, fal key, Resend key, and PayMongo keys. Nothing is shared with SwiVerse, so the two sets of accounts never mix. The engineer creates them; project 1 is built and tested on the mock adapters and needs none of them except a dev database.
+- Hosting is Vercel, as SwiVerse: one Vercel project per app from this one repo. The creator's project and the creator.swistories.com address are set up in project 2; the reader's in project 10.
 - Until project 9 (the ledger and the monthly cap) is live, real provider keys are set only on the engineer's machine and in Trigger.dev's dev environment. Every deployment runs on the mock adapters. So projects 5 to 8 can spend real money only in the engineer's own hands.
 
 The model names in the source documents (`google/nano-banana-2.1`, Muse Video 2) are not checked. Each provider project checks fal's model page before it picks one. No vendor or model name appears in product copy **(my call, SwiVerse's rule)**.
@@ -138,18 +138,18 @@ Changes from looking at the mock:
 
 ## 8. Rules both apps keep
 
-- **Approval.** swistory.com shows a book only when every page and the cover are approved, and a video only when the adult approved it.
-- **One account, two sign in pages (the engineer's yes, 2026-12-24).** Both apps use the same Supabase Auth project, so a parent's books follow them. Each address keeps its own session: signing in on swistory.com does not sign the device in to the creator. That is what lets a parent leave a child's tablet signed in.
+- **Approval.** swistories.com shows a book only when every page and the cover are approved, and a video only when the adult approved it.
+- **One account, two sign in pages (the engineer's yes, 2026-12-24).** Both apps use the same Supabase Auth project, so a parent's books follow them. Each address keeps its own session: signing in on swistories.com does not sign the device in to the creator. That is what lets a parent leave a child's tablet signed in.
 - **Only grown-ups sign in.** The free shelf needs no sign in.
-- **A grown-up gate on swistory.com** stands in front of sign in, membership, payment, and the link to the creator.
-- **Who can see a book:** only me, anyone with the private link, or the public library (Free or Members). The private link can be switched off. A book enters the public library only after swiStory reviews it.
-- **Two products, one payment system (my call).** Picture credits and video credits on the creator, never converted into each other; the membership on swistory.com. One PayMongo account and one orders table.
+- **A grown-up gate on swistories.com** stands in front of sign in, membership, payment, and the link to the creator.
+- **Who can see a book:** only me, anyone with the private link, or the public library (Free or Members). The private link can be switched off. A book enters the public library only after swiStories reviews it.
+- **Two products, one payment system (my call).** Picture credits and video credits on the creator, never converted into each other; the membership on swistories.com. One PayMongo account and one orders table.
 - **Reading and watching your own books is free.**
 - **Depictions.** God the Father is never drawn **(my call)**. How Jesus is drawn is a setting, as in the mock.
 
 ## 9. The projects, in order
 
-Each gets its own brainstorm, design, and plan. Release 1 is projects 1 to 10 **(my call)**: a parent makes a book and their child reads it on swistory.com.
+Each gets its own brainstorm, design, and plan. Release 1 is projects 1 to 10 **(my call)**: a parent makes a book and their child reads it on swistories.com.
 
 The build order, the split into items that cloud sessions can build side by side, and the status of each now live in `docs/superpowers/roadmap.md` (the engineer's request, 2026-12-24). The roadmap's item numbers differ from the project numbers below, because it splits some projects so they can run in parallel. The list below stays as the plain reading of what is built.
 
@@ -162,9 +162,9 @@ The build order, the split into items that cloud sessions can build side by side
 7. **Read-aloud voice** with word timings.
 8. **Downloads.** The PDF, the cover, the pictures as a ZIP.
 9. **Picture credits and payment.** The ledger, the free first book under a monthly cap, PayMongo, the Credits page.
-10. **swistory.com, first version.** Our books, linking a child's device, the private link, the grown-up gate, Read.
+10. **swistories.com, first version.** Our books, linking a child's device, the private link, the grown-up gate, Read.
 11. **Story video and Watch.** Video credits. The first version joins the book's own pictures with slow movement and the read-aloud voice **(my call)**; generated video comes after, as a dearer choice, because it is the costliest and least predictable part.
-12. **swiStory's own library** with a free shelf.
+12. **swiStories' own library** with a free shelf.
 13. **Creators publish free books**, with the review queue, reports, takedown, and a page per creator.
 14. **Membership and creator earnings.**
 
@@ -174,7 +174,7 @@ These are in `AGENTS.md` as non-negotiables. The engineer's new direction overri
 
 | Decision | What changes |
 |---|---|
-| 2026-04-17.04 (kids gate) | swistory.com is a site for children. It ships on these terms: only adults sign in, a child gives no data, every page is approved by an adult. Child accounts and profiles, and `apps/kids`, stay blocked. **The engineer confirms this in writing before project 10 starts**, with a privacy notice written for parents. |
+| 2026-04-17.04 (kids gate) | swistories.com is a site for children. It ships on these terms: only adults sign in, a child gives no data, every page is approved by an adult. Child accounts and profiles, and `apps/kids`, stay blocked. **The engineer confirms this in writing before project 10 starts**, with a privacy notice written for parents. |
 | 2026-05-10.04 (scope is the creator tool only) | The reader app is in scope. |
 | 2026-05-10.04b (PayMongo) | Kept: test mode until the release checks pass. |
 | 04a (`regeneration_count`), 04c (review K only) | Gone with the old schema and the ratings. Every picture is checked. |

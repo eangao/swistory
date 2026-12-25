@@ -2,7 +2,7 @@
 
 ## Overview
 
-The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistory.com; `@swistory/ui/read-mode` already resolves to `read-mode/index.ts`.
+The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistories.com; `@swistory/ui/read-mode` already resolves to `read-mode/index.ts`.
 
 ## Key files
 
@@ -12,6 +12,8 @@ The look both apps share: the theme tokens, the shadcn `base-nova` components, a
 | `styles/theme.test.ts` | Holds each token to the mock's value and proves the text pairs reach 4.5:1 |
 | `styles/read-theme.ts` | `readTokens()` and `contrast()`, for tests |
 | `components/button.tsx` | `Button` and `buttonVariants`: `default`, `outline`, `ghost`, `accent`; sizes `sm`, `default`, `lg` |
+| `components/input.tsx`, `field.tsx`, `checkbox.tsx`, `switch.tsx`, `select.tsx` | The form parts. `Field` ties the label, the hint, and the error to its control. |
+| `components/badge.tsx`, `card.tsx`, `alert.tsx`, `menu.tsx` | A state chip, a panel, a message (`danger` interrupts a screen reader, `notice` waits), the drop down menu |
 | `lib/utils.ts` | `cn()` |
 | `lib/gsap.ts` | `gsap` and `shouldSkipAnimations()`; the only file that imports `gsap` |
 | `components.json` | shadcn `base-nova` for this package |
@@ -50,6 +52,8 @@ npx vitest run packages/ui            # from the repo root
 
 ## Gotchas
 
+- `outline-none` beats `focus-visible:outline-2` in Tailwind 4: a control that sets it also needs `focus-visible:outline-solid`, or keyboard focus shows nothing.
+- Run a menu item's action from `onClick`. A submit button in the menu is gone before the form is sent.
 - Changing a token's value fails `styles/theme.test.ts` on purpose. The look is the engineer's; change the test only with his word.
 - Tailwind scans this package because the app's `globals.css` has an `@source` line for it. A new app needs the same line.
 - GSAP is for Read mode only. Ask `shouldSkipAnimations()` before every animation; it is true for reduced motion and on the server.

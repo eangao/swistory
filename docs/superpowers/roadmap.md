@@ -19,8 +19,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
-| 2 | The book contract, the schema, and the sample book | 1 | 1 | PR open (`plans/2026-12-24-book-contract-handoff.md`) |
-| 3 | Sign in and the creator shell | 2 | 2 | To do |
+| 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
+| 3 | Sign in and the creator shell | 2 | 2 | PR open |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
 | 6 | The making job | 2 | 2 | To do |
@@ -31,28 +31,30 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
 | 13 | Picture credits and payment | 4 | 3, 8, 9 | To do |
-| 14 | swistory.com, first version | 4 | 3, 4 | To do |
+| 14 | swistories.com, first version | 4 | 3, 4 | To do |
 | 15 | The real round and Release 1 | 5 | 1 to 14 | To do |
 | 16 | Story video and Watch | 6 | 15 | To do |
-| 17 | swiStory's own library | 6 | 15 | To do |
+| 17 | swiStories' own library | 6 | 15 | To do |
 | 18 | Creators publish free books | 7 | 17 | To do |
 | 19 | Membership and creator earnings | 8 | 18 | To do |
 
-Release 1 is items 1 to 15: a parent makes a book on creator.swistory.com and their child reads it on swistory.com.
+Release 1 is items 1 to 15: a parent makes a book on creator.swistories.com and their child reads it on swistories.com.
 
 ## The two stages of every item
 
 ### Before the stages: the design, in the terminal
 
-The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design and merges that branch into `dev`. The item's row then reads Design ready and names the design doc.
+The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design, the item's row on that branch reads Design ready and names the design doc, and the session pushes the branch. It opens no PR.
 
-No cloud session starts on an item whose design is not in `dev`. Designs for several items can be written ahead, one at a time.
+The design does not have to be in `dev` first (the engineer's call, 2026-12-25): a cloud session reads a pushed branch, and every PR and every merge runs `ci`, which costs money. The cloud session starts its `feat/<topic>` branch from the design branch, so the design reaches `dev` inside the item's own PR. What must still be in `dev` are the items the **Needs** column names. Designs for several items can be written ahead, one at a time.
+
+A small docs change, such as marking an item Done, gets no PR of its own either: it is pushed on the next item's design branch and travels with that item **(my call)**.
 
 ### Stage 1, the cloud session: build it
 
 The cloud session has no keys, no database, no browser on the real app, and no ears or eyes for pictures and sound. It does everything that needs none of those.
 
-1. Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
+1. Start `feat/<topic>` from the pushed `docs/<topic>-design` branch and bring in `dev` (`git merge origin/dev`). Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
 2. Build test first, on the mock providers and the sample book.
 3. Run the checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed.
 4. Write the handoff file, `docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`:
@@ -84,7 +86,7 @@ The terminal session never spends real money without the engineer's yes in that 
 
 These keep sessions from breaking each other. Both stages follow them.
 
-1. **One item, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. No session pushes to `dev` or `main`, and no session merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. No session pushes to `dev` or `main`, and no session merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** Real providers run only in a terminal session, on the engineer's yes, and for the full run in item 15.
 4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR.
@@ -98,7 +100,7 @@ These keep sessions from breaking each other. Both stages follow them.
 - Says yes to each migration on dev, and on prod before a merge.
 - Says yes to anything that spends real money.
 - Listens and looks where a person must: the read-aloud voice, the pictures, a printed page.
-- Confirms in writing, before item 14 starts, that swistory.com ships on the terms in section 10 of the direction design.
+- Confirms in writing, before item 14 starts, that swistories.com ships on the terms in section 10 of the direction design.
 - Sets every price and number (kept out of this public repo). Prices are brainstormed after everything is built (the engineer's call, 2026-12-24). Until then every price, pack size, credit cost, and free allowance is a row in a prices table with a placeholder value, never typed in code or copy, so setting the real numbers later needs no code change. Nothing is sold for real money before that brainstorm.
 - Merges every PR.
 
@@ -123,9 +125,10 @@ the builder, make the call, mark it "(my call)" in the plan, and list
 those calls in the handoff file. If the design cannot be built as written,
 stop and say so in the handoff file.
 
-Stay inside what item <N> owns. Use mock providers only. Branch from dev as
-feat/<topic>. When the checks are green, write the handoff file, push the
-branch, and stop. Do not open a PR and do not merge: a terminal session
+Stay inside what item <N> owns. Use mock providers only. The design is on the
+pushed branch docs/<topic>-design, not in dev: fetch it, start feat/<topic>
+from it, and merge origin/dev in, before you read anything. When the checks
+are green, write the handoff file, push the branch, and stop. Do not open a PR and do not merge: a terminal session
 finishes the item.
 ```
 
@@ -190,9 +193,13 @@ All five need only item 2. Up to three open at a time.
 
 Sign in by email code or Google, consent to terms and privacy, the header with the four steps and both balances, My books (empty and filled), Settings, the landing page. Phone and desktop.
 
-**Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings), `packages/shared/lib/auth/`.
+**Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings, the sample and the creator's Read page, and a placeholder page each for Create and a book), `packages/shared/lib/auth/`, `packages/shared/lib/legal/`, and its own lines in the env module, `.env.example`, and `packages/ui/components/` (the design, section 4).
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
-**Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; every shell page at desktop and 360 wide.
+**Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; an account deleted and its rows and files seen gone; every shell page at desktop and 360 wide; the stand-in on the reading pages swapped for Read mode if item 4 is merged.
+**Settled in the terminal stage (the engineer, 2026-12-25):** the product is named swiStories, at swistories.com; deleting an account empties the typed text from its `provider_calls` rows and keeps their cost; somebody who refuses new terms can still delete their account (`/consent/delete`); the log is enough for a file that cannot be removed.
+**Left for later:** the reading pages still show the stand-in, since item 4 was not merged. Item 4's terminal stage swaps `apps/creator/src/components/book-reader.tsx` for Read mode.
+**Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStories and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
+**Design:** `specs/2026-12-24-creator-shell-design.md`. **Plan:** `plans/2026-12-24-creator-shell.md`. **Handoff:** `plans/2026-12-24-creator-shell-handoff.md`.
 
 ### 4. Read mode
 
@@ -272,7 +279,7 @@ The ledger in use (debit at the start of a job, refund on failure), the free fir
 **Owns:** `packages/shared/lib/ledger/`, `packages/shared/lib/payments/`, `apps/creator/` (credits, checkout, webhook). **Needs:** 3, 8, 9.
 **Terminal:** the migration on dev if there is one; with the PayMongo test keys, pay for a pack from start to finish and see the webhook arrive (through a preview address or a tunnel) and the credits land once; press pay twice and see one grant; make a book and see the debit, then fail a job and see the refund; the free first book, then a second one refused; the ledger rows add up to the balance shown.
 
-### 14. swistory.com, first version
+### 14. swistories.com, first version
 
 The reader app: the Our books shelf, linking a child's device with a code from the creator, the private link and its off switch, the grown-up gate, its own sign in page, and Read. No ads, no tracking, no payment yet.
 
@@ -291,25 +298,25 @@ Each item below has the same two stages.
 
 ### 16. Story video and Watch (wave 6)
 
-The first version joins the book's own pictures with slow movement and the read-aloud voice, with the words on screen as a switch. Video credits go on sale. Watch appears beside Read on swistory.com. Generated video comes after, as a dearer choice.
+The first version joins the book's own pictures with slow movement and the read-aloud voice, with the words on screen as a switch. Video credits go on sale. Watch appears beside Read on swistories.com. Generated video comes after, as a dearer choice.
 
 **Terminal:** render the sample book's video with ffmpeg on this computer and on the dev worker; the engineer watches it wide, tall, and square, with the words on and off, and listens for the voice in step; the thumbnail; Watch on a real phone.
 
-### 17. swiStory's own library (wave 6)
+### 17. swiStories' own library (wave 6)
 
-The public shelves on swistory.com, a free shelf that needs no sign in, and the tools for the engineer to put swiStory's own books there. Runs beside item 16: it owns `apps/reader/`, item 16 owns the video stages and the creator's share screens.
+The public shelves on swistories.com, a free shelf that needs no sign in, and the tools for the engineer to put swiStories' own books there. Runs beside item 16: it owns `apps/reader/`, item 16 owns the video stages and the creator's share screens.
 
 **Terminal:** put two books on the free shelf with the engineer's tools; open the shelves signed out, on a phone; a book taken off a shelf is gone at once.
 
 ### 18. Creators publish free books (wave 7)
 
-Publish from the creator, the review queue, reports, takedown, a page per creator, and swiStory picks.
+Publish from the creator, the review queue, reports, takedown, a page per creator, and swiStories picks.
 
-**Terminal:** with two accounts on dev, publish a book from one, review and approve it as swiStory, see it on swistory.com signed out; refuse one with a reason; report a book and take it down; edit a published book and see it leave the shelf until reviewed again.
+**Terminal:** with two accounts on dev, publish a book from one, review and approve it as swiStories, see it on swistories.com signed out; refuse one with a reason; report a book and take it down; edit a published book and see it leave the shelf until reviewed again.
 
 ### 19. Membership and creator earnings (wave 8)
 
-The family membership on swistory.com, Free or Members on a book, the free sample of a Members book, and what creators earn.
+The family membership on swistories.com, Free or Members on a book, the free sample of a Members book, and what creators earn.
 
 **Terminal:** with the PayMongo test keys, buy a membership behind the grown-up gate and see Members books open; let it end and see them lock on the shelf, never inside a story; the free sample of a Members book; a creator's earnings figure against the reads in the dev database.
 

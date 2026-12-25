@@ -12,7 +12,11 @@ const config: NextConfig = {
     root: path.resolve(__dirname, "../.."),
   },
   // Workspace packages export TypeScript source, with no build step of their own.
-  transpilePackages: ["@swistory/shared", "@swistory/ui"],
+  transpilePackages: ["@swistory/shared", "@swistory/story-engine", "@swistory/ui"],
+  // The sample book's files are read at run time, so a build does not see them by itself.
+  outputFileTracingIncludes: {
+    "/sample-files/*": ["../../packages/story-engine/sample/files/**/*"],
+  },
 };
 
 export default config;

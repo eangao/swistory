@@ -52,7 +52,7 @@ describe("placeholder workspaces", () => {
   );
 
   // Removed on the engineer's word (2026-12-24): there is no separate children's app. Children
-  // read on swistory.com (apps/reader) with no account.
+  // read on swistories.com (apps/reader) with no account.
   it.each(["apps/kids", "packages/ui-kids"])("%s is gone", (folder) => {
     expect(existsSync(join(repoRoot, folder))).toBe(false);
   });

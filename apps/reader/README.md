@@ -1,6 +1,6 @@
 # apps/reader
 
-swistory.com: where a child reads a story book and watches its video, with a grown-up nearby.
+swistories.com: where a child reads a story book and watches its video, with a grown-up nearby.
 
 No code here yet. Roadmap item 14 (`docs/superpowers/roadmap.md`) builds the first version: the Our books shelf, linking a child's device, the private link, the grown-up gate, and Read.
 
