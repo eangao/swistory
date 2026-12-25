@@ -13,6 +13,11 @@ describe("drawableText", () => {
     expect(drawableText("a\n \u{1F411} \n\t\nb")).toBe("a\n\nb");
   });
 
+  it("counts a line of only white space as blank, also a space that never breaks", () => {
+    expect(drawableText("a\n\u00A0\n\u00A0\n\u00A0\nb")).toBe("a\n\nb");
+    expect(drawableText("a\n \u00A0 \n\u2009\n \n\u00A0b")).toBe("a\n\n\u00A0b");
+  });
+
   it("makes one space of many, of a tab, and of a space the fonts do not have", () => {
     expect(drawableText("a\t b   c \n d")).toBe("a b c\nd");
     expect(drawableText("a\u202Fb")).toBe("a b");

@@ -22,6 +22,8 @@ export function drawableText(text: string): string {
 
   return drawn
     .replace(/ {2,}/g, " ")
+    // A line of only white space is blank, also one of spaces that never break, which the fonts have.
+    .replace(/^[^\S\n]+$/gm, "")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
