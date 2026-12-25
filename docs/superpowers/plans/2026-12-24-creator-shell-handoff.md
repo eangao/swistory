@@ -55,7 +55,7 @@ From the plan:
 
 Sign in and consent:
 
-14. An error while renewing the sign in counts as signed out and is logged. An error while reading who is signed in reaches the error page.
+14. An error while renewing the sign in counts as signed out and is logged. An error while reading who is signed in reaches the error page, except on the landing page, which shows its signed out bar.
 15. A sign in record that is already gone counts as deleted.
 16. Making the account's row throws an error with only the database code in it, because the full message quotes the email address.
 17. The gate check reads the code itself: the call must be awaited in the page, route method, or action, and an inline `"use server"` fails.
@@ -68,29 +68,38 @@ Sign in and consent:
 24. When Google cannot start, the way back (`next`) is kept, as the callback keeps it.
 25. When the captcha's script does not load, the captcha message is shown. The design has no line for this.
 26. The captcha is the compact one when its box is under 300px.
+27. Consent sends the versions the page showed. If one changed in between, nothing is saved: "This document has just changed. Please read it again.", and its box is unticked.
+28. When the connection drops during the code check, the form stays: "We could not check the code. Try again."
+29. The code field takes digits only, so a pasted space does no harm.
 
 The header and the reading pages:
 
-27. On a phone the "Sample mode" badge has its own row. Beside the name, as section 9 has it, the row does not fit 360.
-28. The My books and Settings links are in the bar from the `md` width; under it, and inside a book, they are in the menu.
-29. The steps have a row of their own under the `lg` width.
-30. The stand-in says "A Bible story" with its reference, or "A character-building story". The last page says "This story is from the Bible" with its reference, or "Closing verse" with its reference.
-31. Addresses of a book's files last one hour.
-32. The placeholders are headed "Make a new story" and "Your book".
-33. A signed out visit to an address that does not exist goes to sign in, so only a signed in visit sees the not found page.
+30. On a phone the "Sample mode" badge has its own row. Beside the name, as section 9 has it, the row does not fit 360.
+31. The My books and Settings links are in the bar from the `md` width; under it, and inside a book, they are in the menu.
+32. The steps have a row of their own under the `lg` width.
+33. The stand-in says "A Bible story" with its reference, or "A character-building story". The last page says "This story is from the Bible" with its reference, or "Closing verse" with its reference.
+34. Addresses of a book's files last one hour.
+35. The placeholders are headed "Make a new story" and "Your book".
+36. A signed out visit to an address that does not exist goes to sign in, so only a signed in visit sees the not found page.
 
 My books, Settings, and deleting:
 
-34. With no books, the filters and the header's button are hidden. A filter with nothing in it says "No books match this choice."
-35. A failed setting goes back to what was saved, and **Try again** sends every failed change of that section.
-36. Words the design does not give: "We could not save that.", "Delete your account and books?", "You cannot get them back.", "Type your email to confirm", "Keep my account", "Deleting everything. Keep this page open.", "We could not sign you out. Try again."
-37. Removing a file is tried three times.
-38. Books and jobs are looked at again right before the sign in record is deleted. A book or a job started in the moment after that is still missed. Item 6 could refuse new jobs for an account being deleted.
-39. `button.tsx` got the class that makes its focus outline show.
+37. With no books, the filters and the header's button are hidden. A filter with nothing in it says "No books match this choice."
+38. A failed setting goes back to what was saved, and **Try again** sends every failed change of that section.
+39. Words the design does not give: "We could not save that.", "Delete your account and books?", "You cannot get them back.", "Type your email to confirm", "Keep my account", "Deleting everything. Keep this page open.", "We could not sign you out. Try again."
+40. Removing a file is tried three times.
+41. Books and jobs are looked at again right before the sign in record is deleted. A book or a job started in the moment after that is still missed. Item 6 could refuse new jobs for an account being deleted.
+42. `button.tsx` got the class that makes its focus outline show.
 
 ## Checks
 
-CHECKS_PLACEHOLDER
+Run on Node 24 in the cloud session, on the final code, with no env values:
+
+- `npm run lint`, `typecheck`, `test` (1019 tests), `db:check`, and `build`: all pass.
+- The built app, started with no env values, in Chromium at 1280 and at 360 wide: landing, sign in with its messages, terms, privacy, and the sample. Nothing overflows sideways, every picture loads, no console error. `/books?show=bible`, `/settings`, `/create`, `/consent`, and a book's Read page each go to sign in and keep the way back.
+- Sign in, both steps, against a small stand-in auth server on the same machine: a code sent, a wrong code, going back, a pasted code with spaces, and the connection cut on each step. The form and the code stay, and focus lands in the field.
+- My books, Settings, and the header, in temporary pages with made-up data, at 360 and 1280 wide. The pages were removed.
+- A reviewer read each task, and one read the whole branch. What they found that mattered was fixed with a test: focus rings that did not show, focus lost between the sign in steps, a header that wrapped at 360, files left behind on a passing failure, a lost connection that threw away the sign in form, and consent recorded for a version not shown.
 
 ## Terminal list
 
@@ -104,8 +113,11 @@ The design's section 16 has the full words for the Supabase set up.
 6. Make the sample book into a throwaway account (`makeSampleBook`; the script is in item 2's handoff). Look at My books filled, each filter, and Read. Delete the account, then read the dev database and the dev bucket: the rows and the files are gone.
 7. Every page at desktop width and at 360 wide, signed in: consent, My books empty and filled, Settings and its delete panel, the header with its menu, the two placeholders. The public pages were looked at here; look again quickly.
 8. A keyboard and a screen reader through sign in: the code step says where the code went, a resend is announced, and focus is not lost.
-9. The swap: if item 4 is in `dev`, replace `apps/creator/src/components/book-reader.tsx` with Read mode on `/sample` and `/books/[bookId]/read`. If not, say so in the PR.
-10. The captcha stays off. With keys, switch it on in dev, see a code sent, look at the box at 360, and switch it off.
+9. Delete the account in one browser while a second is signed in, then open `/books` in the second: it goes to sign in and says the account could not be loaded.
+10. Stay signed in for over an hour, then try to delete: it must ask to sign in again. This relies on a renewal not counting as a new sign in, which could not be checked here.
+11. `NEXT_PUBLIC_SITE_URL` must be set on Preview deployments too, next to the two Supabase values. Without it every send fails, and only the log says why.
+12. The swap: if item 4 is in `dev`, replace `apps/creator/src/components/book-reader.tsx` with Read mode on `/sample` and `/books/[bookId]/read`. If not, say so in the PR.
+13. The captcha stays off. With keys, switch it on in dev, see a code sent, look at the box at 360, and switch it off.
 
 ## What the session could not see
 
@@ -115,7 +127,23 @@ The design's section 16 has the full words for the Supabase set up.
 
 ## Left as they are, small
 
-MINORS_PLACEHOLDER
+Each was found in review and judged fine to leave:
+
+- The log's email pattern leaves the part before an apostrophe of a rare address.
+- `log-failure.ts` and `recent.ts` do not start with `import "server-only"`. They hold no secret.
+- `consent.test.ts` compares two clock readings and could fail if both fall in the same millisecond. The consent row's time and the account's time come from two clocks, moments apart.
+- No test covers a book deleted between the two reads of `listBookCards`.
+- The gate check proves that a page or action awaits the gate, not that it does so first. Every one was read by hand. A route file's exemption covers all its methods; each exempt one has only a GET.
+- A save that fails with no error code logs only "unknown".
+- A comment in `apps/creator/src/testing/entry-points.ts` promises a file naming rule that the check does not enforce.
+- A failed Google sign in is told above the card, not beside the button.
+- With the captcha on, "Checking your browser" is announced again on the code step, and a script that loads but does nothing leaves the form waiting.
+- "Use a different email" can be pressed while a code is being checked. A wrong code is then not mentioned.
+- `apps/creator/src/app/page.test.tsx` clears its env stubs inside the test.
+- Removing a file has no time limit of its own.
+- No test sends a redirect through "Sign in again".
+- A sign in or consent page left open across a new deployment may say "Try again" on every press until it is reloaded (read from the code, not seen). Next's `unstable_isUnrecognizedActionError` would tell this case apart.
+- While keyboard focus is on the held "Resend code" button, the arrow keys do not scroll the page. Tab still moves on.
 
 ## For later items
 
