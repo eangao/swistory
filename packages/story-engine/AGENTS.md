@@ -2,7 +2,7 @@
 
 ## Overview
 
-Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, and later the job stages, the prompts, the Bible lookup, and the downloads.
+Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, the Bible lookup, and later the job stages, the prompts, and the downloads.
 
 The design is `docs/superpowers/specs/2026-12-24-book-contract-design.md`.
 
@@ -16,7 +16,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 | `providers/` | The adapter interfaces, the registry, `recordedCall`, `readMadeFile`, the mocks | 2 |
 | `store/` | The only code that turns rows into a book and back | 2 |
 | `sample/` | The sample book, its files, `makeSampleBook` | 2 |
-| `bible/` | | 5 |
+| `bible/` | The Bible lookup: a written reference to the words of the WEB or the KJV | 5 |
 | `stages/` | | 6 |
 | `export/` | | 7 |
 | `providers/anthropic*`, `prompts/` | | 10 |
@@ -39,6 +39,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - A store write that replaces a file returns the files no longer used; the caller removes them after the write.
 - Store functions do not ask who is calling. An app reads the book with `getBook(db, id, { ownerId })` first.
 - Bible verses come from the lookup, never from a model, and no verse words are stored on a book.
+- Ask `@swistory/story-engine/bible`: `lookUpPassage(reference, translation)`, or `lookUpClosingVerse` for the end page. `found: false` with a `reason` is an answer, not an error; show it. `absent` lists verses the passage skips because that Bible has no words for them.
 
 ## Gotchas
 
@@ -48,9 +49,11 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - The sample narration is a real recording (made once, 2026-12-25). Its word timings are in `sample/book/narration.json`; a change to a page's words needs that page recorded again.
 - `@anthropic-ai/sdk` is already a dependency here for item 10. Nothing imports it yet.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.
+- Never edit `bible/text/` by hand: `bible/make/` writes it from the zips in `bible/source/`, and a test compares the two. Only `bible/text/load.ts` may import a book's file, so that a book loads only when it is asked for.
 
 ## Commands
 
 ```bash
 npx vitest run packages/story-engine        # from the repo root
+npx tsx packages/story-engine/bible/make/write-text.ts   # writes bible/text again from the zips
 ```
