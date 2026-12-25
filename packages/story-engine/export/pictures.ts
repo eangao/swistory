@@ -6,7 +6,7 @@ import { DownloadError } from "./errors";
 
 export const PNG = "image/png";
 
-/** A picture for print is no wider or taller than this, and aims to be no bigger in bytes, so a book is easy to send. */
+/** A picture for print is at most this wide and tall, and aims to be at most this big, so a book is easy to send. */
 const MOST_PIXELS = 2048;
 const MOST_BYTES = 1_500_000;
 const QUALITIES = [90, 85, 80, 70, 60];
