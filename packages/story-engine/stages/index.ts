@@ -18,7 +18,7 @@ export type { Run } from "./job";
 export { launchJob } from "./launch";
 export { getMaking, type Making, type PictureView, type StepView } from "./read";
 export { getOpenParts, type OpenPart, type OpenParts } from "./read-parts";
-export { runJob, type RunResult } from "./run";
+export { runJob, RunError, type RunResult } from "./run";
 export {
   continueCharacters,
   startBook,

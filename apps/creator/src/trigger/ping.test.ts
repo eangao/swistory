@@ -45,4 +45,16 @@ describe("trigger.config", () => {
   it("puts ffmpeg on the worker", () => {
     expect(config.build?.extensions?.map((extension) => extension.name)).toContain("ffmpeg");
   });
+
+  it("carries the sample book's files to the worker, for the mocks", () => {
+    expect(config.build?.extensions?.map((extension) => extension.name)).toContain("additionalFiles");
+  });
+
+  it("works from the build folder in dev, as a deployment does, so the files are found the same way", () => {
+    expect(config.legacyDevProcessCwdBehaviour).toBe(false);
+  });
+
+  it("keeps the process between runs", () => {
+    expect(config.processKeepAlive).toBe(true);
+  });
 });

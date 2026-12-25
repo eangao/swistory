@@ -35,6 +35,11 @@ export const dbEnvSchema = z.object({
   DATABASE_URL: requiredUrl,
 });
 
+// Optional: unset, no book can be made. The Trigger.dev SDK reads the key itself.
+export const triggerEnvSchema = z.object({
+  TRIGGER_SECRET_KEY: optional,
+});
+
 // Both optional: with no key, email is recorded and not sent (lib/email).
 export const emailEnvSchema = z.object({
   RESEND_API_KEY: optional,
