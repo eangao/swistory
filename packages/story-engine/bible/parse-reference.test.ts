@@ -91,6 +91,12 @@ const TIDY: [written: string, tidy: string][] = [
   ["Gospel according to John 3:16", "John 3:16"],
   ["The Song of Songs 2:1", "Song of Solomon 2:1"],
   ["Ezra 3", "Ezra 3"],
+  ["John 3:16.", "John 3:16"],
+  ["John 3:16 (NIV).", "John 3:16"],
+  ["Proverb 3:5", "Proverbs 3:5"],
+  ["Philm 6", "Philemon 6"],
+  ["Ruth; Jb", "Ruth; Job"],
+  ["Ruth; Jb 3", "Ruth; Job 3"],
   // Real or not is the lookup's to say.
   ["Luke 99:1", "Luke 99:1"],
   ["Luke 0:1", "Luke 0:1"],
@@ -182,6 +188,45 @@ describe("parseReference", () => {
     expect(reason("Dragons 3:1")).toBe("no_such_book");
     expect(reason("3 Samuel 1")).toBe("no_such_book");
     expect(parseReference("Dragons 3:1 NIV")).toEqual({ readable: false, reason: "no_such_book", otherVersion: "NIV" });
+  });
+
+  // A real book inside longer words is never called made up, and no new form is accepted.
+  it.each([
+    "Tobit chapter 4",
+    "Tobit ch. 4:15",
+    "Sirach chapter 3 verse 1",
+    "First Book of Maccabees 2",
+    "Book of 1 Maccabees 2",
+    "Additions to the Book of Esther 11",
+    "Luke chapter 15",
+    "First Book of Samuel 3",
+    "First Letter of John 4:8",
+    "Letter to the Romans 8:28",
+    "St. Luke 15:4",
+    "See John 3:16",
+    "NIV John 3:16",
+    "David and Goliath 1 Samuel 17",
+    "Dragons 3 verse 1",
+    "Mc 2",
+  ])("says only that it cannot read %j", (written) => {
+    expect(reason(written)).toBe("unreadable");
+  });
+
+  it.each(["Dragons 3:1", "3 Samuel 1", "1 Macabees 1", "Red Dragons 3:1-4, 6", "Dragons 3–4"])(
+    "still names no book for %j",
+    (written) => {
+      expect(reason(written)).toBe("no_such_book");
+    },
+  );
+
+  it("knows Mc with a number is Maccabees", () => {
+    expect(reason("1 Mc 2")).toBe("not_in_our_bibles");
+  });
+
+  it("answers a name of very many words fast", () => {
+    const start = performance.now();
+    expect(reason(`${"a ".repeat(100_000)}3:1`)).toBe("no_such_book");
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   it("gives the reason of the first thing wrong", () => {

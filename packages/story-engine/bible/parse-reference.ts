@@ -70,6 +70,19 @@ function readNumbers(written: string, book: BibleBook): Passage[] | null {
   return passages;
 }
 
+/**
+ * Whether to say there is no such book: only for a name and numbers that read as a reference, and
+ * never when a real book is among the name's words, as in "Tobit chapter 4" or "See John 3:16".
+ */
+function namesNoBook(name: string, numbers: string): boolean {
+  // Any book of many chapters will do: it only asks whether these are the numbers of a reference.
+  if (!PLAIN_NAME.test(name) || readNumbers(numbers, bookById("GEN")) === null) return false;
+  // A number and one word, such as "3 Samuel", is a book's name and not a phrase holding one.
+  if (/^[1-4](?:st|nd|rd|th)? ?\S+$/.test(name)) return true;
+  const words = name.split(" ");
+  return words.length === 1 || !words.some((word) => word.length > 2 && findBook(word).kind !== "unknown");
+}
+
 /** The passages of one part between semicolons, or why it has none. */
 function readPart(part: string, before: BibleBook | null): { book: BibleBook; passages: Passage[] } | ParseReason {
   const named = NAME_THEN_NUMBERS.exec(part);
@@ -82,7 +95,7 @@ function readPart(part: string, before: BibleBook | null): { book: BibleBook; pa
     if (found.kind === "extra") return "not_in_our_bibles";
     if (found.kind === "unclear") return "unreadable";
     // With no numbers it is just words, such as "the lost sheep".
-    if (found.kind === "unknown") return numbers && PLAIN_NAME.test(name) ? "no_such_book" : "unreadable";
+    if (found.kind === "unknown") return namesNoBook(name, numbers) ? "no_such_book" : "unreadable";
     book = found.book;
   }
   if (!book) return "unreadable";

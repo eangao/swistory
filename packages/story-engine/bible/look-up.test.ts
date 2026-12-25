@@ -183,6 +183,18 @@ describe("a verse one Bible does not have", () => {
     expect(answer.text).toBe(await words("kjv", "ROM", 14, 1, 23));
   });
 
+  it("is listed at the end of the WEB's Romans 16", async () => {
+    const answer = await found("Romans 16", "web");
+    expect(answer.absent).toEqual(["Romans 16:25", "Romans 16:26", "Romans 16:27"]);
+    expect(answer.text).toBe(await words("web", "ROM", 16, 1, 24));
+  });
+
+  it("is listed at the start of a passage across chapters", async () => {
+    const answer = await found("Romans 14:26-15:1", "kjv");
+    expect(answer.absent).toEqual(["Romans 14:26"]);
+    expect(answer.text).toBe(await words("kjv", "ROM", 15, 1));
+  });
+
   it("leaves no blank line when a whole passage is absent", async () => {
     const luke = await words("web", "LUK", 2, 1);
     for (const reference of ["Acts 8:37; Luke 2:1", "Luke 2:1; Acts 8:37"]) {
@@ -204,7 +216,7 @@ describe("a passage too long", () => {
     for (const translation of BOTH) await found("Genesis 37; 39-45", translation);
   });
 
-  it("is over the contract's own limit", () => {
+  it("has a limit equal to the contract's own", () => {
     const { passageText } = CAPABILITY_METHODS.faithfulness.check.input.shape;
     expect(passageText.safeParse("a".repeat(MAX_PASSAGE_TEXT)).success).toBe(true);
     expect(passageText.safeParse("a".repeat(MAX_PASSAGE_TEXT + 1)).success).toBe(false);

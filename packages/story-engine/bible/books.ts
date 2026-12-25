@@ -94,7 +94,7 @@ const SHORT_FORMS: Partial<Record<BookId, string[]>> = {
   EST: ["esth", "est", "es"],
   JOB: ["jb"],
   PSA: ["psalm", "ps", "psa", "pss", "psm"],
-  PRO: ["prov", "pro", "prv", "pr"],
+  PRO: ["proverb", "prov", "pro", "prv", "pr"],
   ECC: ["eccles", "eccl", "ecc", "ec", "qoheleth", "qoh"],
   SNG: ["song of songs", "song of sol", "canticle of canticles", "song", "sos", "sng", "sg", "canticles", "cant"],
   ISA: ["isa", "is"],
@@ -125,7 +125,7 @@ const SHORT_FORMS: Partial<Record<BookId, string[]>> = {
   PHP: ["phil", "php", "phl"],
   COL: ["col"],
   TIT: ["tit"],
-  PHM: ["phlm", "phm", "philem"],
+  PHM: ["phlm", "phm", "philm", "philem"],
   HEB: ["heb"],
   JAS: ["jas", "jam", "jm"],
   JUD: ["jde"],
@@ -163,7 +163,7 @@ const BY_FORM = new Map<string, BookId>(BOOK_FORMS);
 const BY_ID = new Map(BOOKS.map((book) => [book.id, book]));
 
 /** Forms that could be two books, so none is guessed. */
-const UNCLEAR = new Set(["jud", "ju", "jo", "ma", "ph", "ez", "ha", "ze"]);
+const UNCLEAR = new Set(["jud", "ju", "jo", "ma", "ph", "ez", "ha", "ze", "mc"]);
 const NUMBERED_NAMES = new Set(NUMBERED.flatMap(({ forms }) => forms));
 
 /** Books and parts of books in Catholic or Orthodox Bibles and not in the 66, known by name only. */
@@ -175,7 +175,7 @@ const EXTRA = new Set(
     "sirach, sir, ecclesiasticus, ecclus, ben sira, wisdom of sirach, wisdom of ben sira",
     "baruch, bar",
     "letter of jeremiah, letter of jer, epistle of jeremiah, let jer, ep jer",
-    "maccabees, macc, mac, mcc, mc",
+    "maccabees, macc, mac, mcc",
     "esdras, esd, esdr",
     "enoch, jubilees, jub",
     "prayer of manasseh, prayer of manasses, pr man, pr of man",
@@ -215,8 +215,8 @@ export function findBook(written: string): FoundBook {
   const [, ordinal, digit, word, rest] = NUMBER_IN_FRONT.exec(form) ?? [];
   const number = digit ?? NUMBER_WORDS[ordinal ?? word ?? ""];
   const name = rest ?? form;
-  // "Ma" alone could be two books, and "Ezra" alone is in the 66: the number makes these extra.
-  const extraByNumber = (number && name === "ma") || ((number === "3" || number === "4") && name === "ezra");
+  // "Ma" and "Mc" alone are not guessed, and "Ezra" alone is in the 66: the number makes these extra.
+  const extraByNumber = (number && (name === "ma" || name === "mc")) || ((number === "3" || number === "4") && name === "ezra");
   if (EXTRA.has(name) || extraByNumber) return { kind: "extra" };
   const id = BY_FORM.get(number ? `${number} ${name}` : name);
   if (id) return { kind: "ours", book: bookById(id) };

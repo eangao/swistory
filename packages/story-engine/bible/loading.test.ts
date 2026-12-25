@@ -81,7 +81,28 @@ describe("the shipped source", () => {
     expect(holding(/["']node:/)).toEqual([]);
   });
 
+  // The package's own root export brings the contract too.
+  const VALUE_IMPORT =
+    /^(?!import type ).*["'](?:[./]*\/contract(?:\/[^"']*)?|@swistory\/story-engine(?:\/contract(?:\/[^"']*)?)?)["']/m;
+
+  it.each([
+    'import { a } from "../contract";',
+    'import { a } from "../contract/text";',
+    'import { a } from "@swistory/story-engine";',
+    'export * from "@swistory/story-engine/contract";',
+    'const a = await import("@swistory/story-engine/contract/text");',
+  ])("would see %s", (line) => {
+    expect(VALUE_IMPORT.test(line)).toBe(true);
+  });
+
+  it.each(['import type { a } from "@swistory/story-engine";', 'import { a } from "@swistory/story-engine/bible";'])(
+    "would pass %s",
+    (line) => {
+      expect(VALUE_IMPORT.test(line)).toBe(false);
+    },
+  );
+
   it("imports the contract only as types", () => {
-    expect(holding(/^(?!import type ).*["'][./]*\/contract(\/[^"']*)?["']/m)).toEqual([]);
+    expect(holding(VALUE_IMPORT)).toEqual([]);
   });
 });

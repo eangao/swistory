@@ -13,8 +13,8 @@ describe("findOtherVersion", () => {
     ["new international reader's version", "NIrV"],
     ["New International Reader’s Version", "NIrV"],
     ["New American Standard Version", "NASB"],
-    ["the new american standard", "NASB"],
-    ["the New King James", "NKJV"],
+    ["the New American Standard Bible", "NASB"],
+    ["the New King James Bible", "NKJV"],
     ["New King James Bible", "NKJV"],
     ["Use NASB1995", "NASB"],
     ["NASB95", "NASB"],
@@ -24,6 +24,7 @@ describe("findOtherVersion", () => {
     ["RSVCE", "RSV"],
     ["NRSVCE", "NRSV"],
     ["Legacy Standard Bible", "LSB"],
+    ["the Jerusalem Bible says", "JB"],
     ["the Douay-Rheims", "DRA"],
     ["Easy\u2011to\u2011Read Version", "ERV"],
     ["God's Word Translation", "GW"],
@@ -33,7 +34,7 @@ describe("findOtherVersion", () => {
     expect(findOtherVersion(text)).toBe(short);
   });
 
-  it.each(["NIV", "NKJV", "ESV", "NLT", "NASB", "CSB", "NRSV", "RSV", "GNT", "NAB", "NABRE", "TNIV", "JB", "CEB", "LSB", "BSB", "YLT", "DRA", "REB", "NEB", "ERV", "KJ21", "TPT", "MEV"])("finds %s", (short) => {
+  it.each(["NIV", "NKJV", "ESV", "NLT", "NASB", "CSB", "NRSV", "RSV", "GNT", "NAB", "NABRE", "TNIV", "CEB", "LSB", "BSB", "YLT", "DRA", "REB", "NEB", "ERV", "KJ21", "TPT", "MEV"])("finds %s", (short) => {
     expect(findOtherVersion(`a story from the ${short}, please`)).toBe(short);
   });
 
@@ -50,6 +51,9 @@ describe("findOtherVersion", () => {
     "AMP it up",
     "MSG",
     "GW",
+    "My son JB finds a lost sheep",
+    "a new American standard of living",
+    "when new King James is crowned",
     "King James",
     "they speak common English Bible words",
     "a new English Bible for my child",
@@ -91,6 +95,10 @@ describe("takeVersionOff", () => {
     ["John 3:16 Modern English Version", "MEV"],
     ["John 3:16 21st Century King James Version", "KJ21"],
     ["John 3:16 Jerusalem Bible", "JB"],
+    ["John 3:16 JB", "JB"],
+    ["John 3:16.", null],
+    ["John 3:16 NIV.", "NIV"],
+    ["John 3:16 (NIV).", "NIV"],
     ["John 3:16, NIV", "NIV"],
     ["John 3:16 [NIV]", "NIV"],
     ["John 3:16, [NIV]", "NIV"],
@@ -98,6 +106,14 @@ describe("takeVersionOff", () => {
     ["John 3:16 King James Version", null],
   ])("sets the version aside in %j", (reference, otherVersion) => {
     expect(takeVersionOff(reference)).toEqual({ rest: "John 3:16", otherVersion });
+  });
+
+  it.each(["Ruth; Jb", "Ruth; NIV", "Ruth; (NIV)", "Ruth; [JB]"])("takes no version off right after a separator: %j", (reference) => {
+    expect(takeVersionOff(reference)).toEqual({ rest: reference, otherVersion: null });
+  });
+
+  it("drops one closing full stop only", () => {
+    expect(takeVersionOff("John 3:16..")).toEqual({ rest: "John 3:16.", otherVersion: null });
   });
 
   it.each([
