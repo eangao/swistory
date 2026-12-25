@@ -21,6 +21,7 @@
     "./db/account-settings": "./lib/db/account-settings.ts",
     "./db/prices": "./lib/db/prices.ts",
     "./db/testing": "./lib/db/testing.ts",
+    "./legal": "./lib/legal/index.ts",
     "./storage": "./lib/storage/index.ts"
   },
   "scripts": {
