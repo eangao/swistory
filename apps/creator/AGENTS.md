@@ -2,7 +2,7 @@
 
 ## Overview
 
-creator.swistory.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
+creator.swistories.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
 
 It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` and `/books/[bookId]` are placeholders: items 8 and 9 replace them. Item 6 adds the making job, item 13 the credits.
 

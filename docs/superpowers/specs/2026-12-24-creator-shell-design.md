@@ -32,7 +32,7 @@ SwiVerse (`D:\Project\swiverse` on the engineer's computer) has this flow workin
 - Create, the making screen, Review, Cover, Characters (items 8 and 9). This item leaves a one-line placeholder page at each address.
 - The Credits page, buying credits, and making the balances pressable (item 13).
 - Read mode itself (item 4). This item builds the two pages Read mode will sit in, with a plain stand-in.
-- swistory.com's own sign in page (item 14). It reuses what this item puts in `packages/shared`.
+- swistories.com's own sign in page (item 14). It reuses what this item puts in `packages/shared`.
 - Changing an email address, linking a second sign in method, a display name editor, passwords.
 - Deleting a single book from My books **(my call)**: the mock has no such button; it comes with item 9's screens.
 

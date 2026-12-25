@@ -198,7 +198,8 @@ describe("the code step", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not check the code. Try again.");
     expect(code()).toHaveValue("123456");
     expect(code()).not.toHaveAttribute("aria-invalid", "true");
-    expect(signIn()).toBeEnabled();
+    // The message can show a moment before the transition ends.
+    await waitFor(() => expect(signIn()).toBeEnabled());
   });
 
   it("leaves the redirect of a correct code to Next", async () => {

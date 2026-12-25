@@ -25,7 +25,7 @@ describe("parseEnv", () => {
   });
 
   it("names every bad value once", () => {
-    expect(() => parseEnv(clientEnvSchema, { NEXT_PUBLIC_SITE_URL: "swistory.com" })).toThrow(
+    expect(() => parseEnv(clientEnvSchema, { NEXT_PUBLIC_SITE_URL: "swistories.com" })).toThrow(
       "Missing or invalid environment variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL. See .env.example.",
     );
   });
@@ -84,7 +84,7 @@ describe("the env readers", () => {
     for (const [name, value] of Object.entries(client)) vi.stubEnv(name, value);
     const env = await load();
     const first = env.clientEnv();
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://creator.swistory.com");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://creator.swistories.com");
 
     expect(env.clientEnv()).toBe(first);
   });
