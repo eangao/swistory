@@ -1,11 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { jobs } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import type { Book } from "../contract";
 import { getBook } from "../store";
 import { changeJob } from "./job";
+import { newPart } from "./progress";
 import { runJob, RunError } from "./run";
 import { startBook } from "./start";
-import { draftBook, filesOf, jobIdOf, openWorld, rowsOf, runIt } from "./testing";
+import { addJob, draftBook, filesOf, jobIdOf, openWorld, rowsOf, runIt, wholeBook } from "./testing";
 import { fakeProviders } from "./testing-fakes";
 import { ago, ended, goneMidway, MINUTE, sweep } from "./testing-sweep";
 
@@ -124,6 +126,28 @@ describe("a run that was lost", () => {
     expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "failed", failureCode: "run_lost" });
     expect(world.runs.started).toHaveLength(1);
     expect(refunds()).toEqual([{ type: "refund", chargedJobId: jobId }]);
+  });
+});
+
+describe("a rewrite whose words are saved and whose run is gone for good", () => {
+  it.each([
+    ["failed", 0],
+    ["lost", 3],
+  ] as const)("is done, and nothing comes back: %s", async (how, resumes) => {
+    const { id: jobId } = await addJob(world, await wholeBook(world), {
+      kind: "page_words",
+      state: "running",
+      runId: "run-1",
+      progress: {
+        parts: [{ ...newPart("words", 1), state: "done" }, newPart("voice", 1)],
+        chargedJobId: randomUUID(),
+        resumes,
+      },
+    });
+    world.runs.looks.set("run-1", ended(how));
+    await sweep(world);
+    expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "done", failureCode: null, failureMessage: null });
+    expect(refunds()).toEqual([]);
   });
 });
 

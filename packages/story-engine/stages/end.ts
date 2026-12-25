@@ -39,14 +39,19 @@ export async function endJob(deps: JobDeps, jobId: string, outcome: Outcome, run
   }
 }
 
+/** New words that are saved are what a rewrite is for: whatever stops it after that, it is done, and is paid for. */
+const isRewritten = ({ kind, progress }: JobRow): boolean =>
+  kind === "page_words" && progress.parts.some((part) => part.kind === "words" && part.state === "done");
+
 /** The ending itself, for a caller that already holds the locks on the account, the book, and the job. */
 export async function endJobIn(
   tx: Db,
   { credits, now }: Pick<JobDeps, "credits" | "now">,
   job: JobRow,
-  outcome: Outcome,
+  asked: Outcome,
 ): Promise<{ refunded: boolean }> {
   const at = now();
+  const outcome: Outcome = asked.state === "failed" && isRewritten(job) ? { state: "done" } : asked;
   const failure = outcome.state === "failed" ? outcome : null;
   await restJob(tx, job, { status: failure ? "failed" : "skipped", code: failure?.code ?? outcome.state }, at);
   await tx

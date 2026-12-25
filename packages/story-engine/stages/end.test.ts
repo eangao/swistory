@@ -7,7 +7,7 @@ import { approveCover, approvePage, deleteBook, getBook, saveStory, setBookState
 import { sampleDraft } from "../sample/book";
 import { endJob, failRun, type Outcome } from "./end";
 import { changeAsRun, claimJob, openStage, readJob, type Run } from "./job";
-import { newPart, type Progress } from "./progress";
+import { newPart, type Part, type Progress } from "./progress";
 import { addJob, draftBook, openWorld, wholeBook } from "./testing";
 
 const world = openWorld();
@@ -182,6 +182,40 @@ describe("the refund", () => {
     await expect(endJob({ ...world.deps, credits }, jobId, failed)).rejects.toThrow("no");
     expect(await readJob(world.db, jobId)).toMatchObject({ state: "running", finishedAt: null });
     expect(await stateOf(book)).toBe("making");
+  });
+});
+
+describe("a rewrite whose run dies for good", () => {
+  const rewrite = async (words: Part["state"], voice: Part["state"]) => {
+    const parts = [{ ...newPart("words", 1), state: words }, { ...newPart("voice", 1), state: voice }];
+    const chargedJobId = randomUUID();
+    const book = await wholeBook(world);
+    const { id: jobId } = await addJob(world, book, { kind: "page_words", progress: { parts, chargedJobId } });
+    const run: Run = { jobId, runId: "run-1", resumes: 0 };
+    await claimJob(world.deps, run);
+    return { run, chargedJobId };
+  };
+
+  it("is done once its words are saved: nothing comes back, and its open rows are closed", async () => {
+    const { run } = await rewrite("done", "waiting");
+    await openStage(world.db, run, "voice");
+    await changeAsRun(world.db, run, async (_tx, job) => void (job.progress.parts[1]!.state = "making"));
+
+    await failRun(world.deps, run);
+    const job = await readJob(world.db, run.jobId);
+    expect(job).toMatchObject({ state: "done", failureCode: null, failureMessage: null, finishedAt: world.clock.now });
+    expect(job!.progress.parts.map((part) => part.state)).toEqual(["done", "waiting"]);
+    expect(await world.db.select().from(jobStages).where(eq(jobStages.jobId, run.jobId))).toMatchObject([
+      { status: "skipped", finishedAt: world.clock.now },
+    ]);
+    expect(world.credits.calls).toEqual([]);
+  });
+
+  it("fails and is refunded while its words are not saved", async () => {
+    const { run, chargedJobId } = await rewrite("waiting", "waiting");
+    await failRun(world.deps, run);
+    expect(await readJob(world.db, run.jobId)).toMatchObject({ state: "failed", failureCode: "run_failed" });
+    expect(world.credits.calls).toEqual([{ type: "refund", chargedJobId }]);
   });
 });
 
