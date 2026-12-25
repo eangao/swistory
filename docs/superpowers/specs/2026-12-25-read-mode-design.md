@@ -6,7 +6,7 @@ Lines marked **(my call)** were chosen by the agent. Everything else was decided
 
 ## 1. Why
 
-This is the screen the whole product exists for: a child reads a story, or is read to. It should feel like a paper story book, not a slideshow, and a three year old should manage it with one finger. Two apps use it: the creator's Read page (item 3) and swistory.com (item 14).
+This is the screen the whole product exists for: a child reads a story, or is read to. It should feel like a paper story book, not a slideshow, and a three year old should manage it with one finger. Two apps use it: the creator's Read page (item 3) and swistories.com (item 14).
 
 The engineer clicked through a working mockup of the whole flow and liked it. He will improve the look after Release 1, so this item builds what the mockup showed and does not polish past it.
 
@@ -64,7 +64,7 @@ const readBook = toReadBook(bookView, { voiceId });
 - **`toReadBook`** runs on the server. It takes a `BookView` and returns a small plain object with only what reading needs: the title, the kind, the references, the value, the translation, the questions, the age band, the cover art, and for each page its number, words, picture, picture description, tap target, and at most one narration. **(my call)** Passing a whole `BookView` to a browser component would send the owner's id, the idea, the story plan, and the faithfulness notes to every reader, including one with a private link.
 - It throws for a book that is not `approved`, or for a missing cover or page picture. Callers already read approved books only; this is the second lock.
 - **Which narration:** the one in `voiceId` if the page has it and it is not stale; otherwise the page's first one that is not stale; otherwise none **(my call)**. So the sample book, recorded in the voice `sample`, still reads aloud for a parent who picked another voice.
-- **`settings`** has the names of the account settings. swistory.com passes the owner's or the defaults. `ReadMode` never reads or writes settings itself.
+- **`settings`** has the names of the account settings. swistories.com passes the owner's or the defaults. `ReadMode` never reads or writes settings itself.
 - **`backHref`** is where Home goes. **`moreBooksHref`** is where More books goes; with none, that button is not shown (the sample page has no other books) **(my call)**.
 - **`closingVerseText`** is the verse's words from the lookup (item 5). With none, the end page shows the reference alone. Read mode never makes up or stores verse words.
 - **The file addresses must outlive the reading.** A real book's addresses are signed and expire. The caller signs them for 12 hours when it builds the `BookView` for Read mode **(my call)**, so a tablet left open over a nap still reads. Read mode has no way to ask for new ones; past that, a page acts as one whose picture or voice will not load, and opening the book again fixes it. The handoff file repeats this for items 3 and 14. The sample's addresses never expire, so no test here shows it.

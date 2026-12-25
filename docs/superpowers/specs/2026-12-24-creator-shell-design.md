@@ -32,7 +32,7 @@ SwiVerse (`D:\Project\swiverse` on the engineer's computer) has this flow workin
 - Create, the making screen, Review, Cover, Characters (items 8 and 9). This item leaves a one-line placeholder page at each address.
 - The Credits page, buying credits, and making the balances pressable (item 13).
 - Read mode itself (item 4). This item builds the two pages Read mode will sit in, with a plain stand-in.
-- swistory.com's own sign in page (item 14). It reuses what this item puts in `packages/shared`.
+- swistories.com's own sign in page (item 14). It reuses what this item puts in `packages/shared`.
 - Changing an email address, linking a second sign in method, a display name editor, passwords.
 - Deleting a single book from My books **(my call)**: the mock has no such button; it comes with item 9's screens.
 
@@ -218,13 +218,13 @@ One header on every signed in page, the engineer's pick. A page renders it throu
 
 ```
 Desktop, My books or Settings:
-[swiStory]              My books  Settings   [12 picture · 0 video]   [menu]
+[swiStories]              My books  Settings   [12 picture · 0 video]   [menu]
 
 Desktop, inside a book (items 8 and 9 pass the step):
-[swiStory]  (1 Idea)-(2 Review)-(3 Read)-(4 Share)   [12 picture · 0 video]   [menu]
+[swiStories]  (1 Idea)-(2 Review)-(3 Read)-(4 Share)   [12 picture · 0 video]   [menu]
 
 Phone, 360 wide:
-[swiStory]                         [12 · 0]   [menu]
+[swiStories]                         [12 · 0]   [menu]
 (1)-(2)-(3)-(4)                    <- a second row, only inside a book
 ```
 
@@ -318,26 +318,26 @@ The engineer's pick: this item owns them and ships a stand-in until Read mode ex
 
 ### The placeholders
 
-`/create` and `/books/[bookId]` are each one page inside the shell with a heading and "This part of swiStory is being built.", and a link back to My books. Both call `requireAccount()`. Items 8 and 9 replace the files.
+`/create` and `/books/[bookId]` are each one page inside the shell with a heading and "This part of swiStories is being built.", and a link back to My books. Both call `requireAccount()`. Items 8 and 9 replace the files.
 
 ## 12. The terms and the privacy notice
 
 The engineer's pick: drafted here, read by him, each page carrying a draft notice until a legal review.
 
 - `/terms` and `/privacy` are plain pages: a heading, "Effective (date)", and the sections below.
-- While `LEGAL_DRAFT` is true, each page shows a notice at the top: "This is a draft. It will be reviewed before swiStory opens to the public."
-- **Two blanks, to be filled before Release 1 (the engineer's call).** The name of the business that runs swiStory and the contact address are not known to this design and are not guessed. They are two constants in `packages/shared/lib/legal`, both null. While the name is null, the pages say "swiStory" where the business would be named. While the address is null, the contact line reads "A contact address will be here before swiStory opens to the public." Filling both, and the legal review, are on the roadmap under item 3 as work before Release 1.
+- While `LEGAL_DRAFT` is true, each page shows a notice at the top: "This is a draft. It will be reviewed before swiStories opens to the public."
+- **Two blanks, to be filled before Release 1 (the engineer's call).** The name of the business that runs swiStories and the contact address are not known to this design and are not guessed. They are two constants in `packages/shared/lib/legal`, both null. While the name is null, the pages say "swiStories" where the business would be named. While the address is null, the contact line reads "A contact address will be here before swiStories opens to the public." Filling both, and the legal review, are on the roadmap under item 3 as work before Release 1.
 - **No vendor is named (my call).** The repo's rule is that product copy names no vendor or model, so the notice describes each outside service by what it does. A privacy law may ask for names; that is a question for the legal review.
 - The words below are the content. The builder may fix a typo and must keep the meaning. The copy guard's banned words ("user", "generate", "viewer") do not appear, and must not be added.
 
 ### Terms
 
-1. **Who we are.** swiStory is a service for making story books for children: Bible stories and character-building stories with Christian values. These terms are the agreement between you and (the business).
-2. **For grown-ups.** You must be 18 or older to sign in. Children do not sign in, and you must not make an account for a child or type facts about a child into swiStory.
+1. **Who we are.** swiStories is a service for making story books for children: Bible stories and character-building stories with Christian values. These terms are the agreement between you and (the business).
+2. **For grown-ups.** You must be 18 or older to sign in. Children do not sign in, and you must not make an account for a child or type facts about a child into swiStories.
 3. **Your account.** You sign in with a code sent to your email or with Google. Keep your email safe: whoever can read it can sign in. You are responsible for what is done in your account.
 4. **Your books.** The ideas you type and the books you make are yours. You give us permission to store them and to show them to you, and to anyone you choose to share them with, so that the service can work.
 5. **You check every page.** The words, pictures, and voices are made with AI. AI can be wrong. Nothing reaches a child until you approve it, and you are responsible for what you approve and share. A Bible story shows its reference so that you can read the passage yourself.
-6. **What you may not do.** Do not use swiStory to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. We may refuse an idea, remove a book, or close an account that breaks these terms.
+6. **What you may not do.** Do not use swiStories to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. We may refuse an idea, remove a book, or close an account that breaks these terms.
 7. **Credits and payment.** Making a book uses credits. The number and kind of credits are shown on a button before you press it. When credits are sold, the price is shown before you pay. If a book fails to be made, the credits come back.
 8. **Closing your account.** You can delete your account and your books in Settings at any time. We may close an account that breaks these terms.
 9. **Changes.** If we change these terms in a way that matters, we will ask you to accept them again before you carry on.
@@ -345,8 +345,8 @@ The engineer's pick: drafted here, read by him, each page carrying a draft notic
 
 ### Privacy notice
 
-1. **Who holds your data.** (The business), which runs swiStory. (The contact line.)
-2. **Children.** swiStory is used by grown-ups. A child has no account, and we do not ask for, or keep, a child's name, age, photo, or anything a child types. The age range on a book describes the book, not a child.
+1. **Who holds your data.** (The business), which runs swiStories. (The contact line.)
+2. **Children.** swiStories is used by grown-ups. A child has no account, and we do not ask for, or keep, a child's name, age, photo, or anything a child types. The age range on a book describes the book, not a child.
 3. **What we keep.** Your email address, and your name and picture if you sign in with Google. The ideas you type, your story plans, and your books with their pictures and sound. Your settings. A record that you accepted these documents, with the date and the kind of browser. A record of credits and payments. Technical logs that help us fix faults.
 4. **Why.** To sign you in, to make and show your books, to keep the service safe, and to keep accounts of what was paid.
 5. **Who works on it for us.** Other companies run parts of the service on our behalf and only for it: one keeps accounts and the database, one stores files, one runs the work of making a book, AI services write the words, draw the pictures, and make the voice from what you typed, one sends email, one takes payments, and one hosts the site. What you type in an idea is sent to the AI services, so do not put private facts about a real person in an idea.
@@ -405,7 +405,7 @@ On top of the steps every item shares, and the roadmap's Terminal list for item 
    - the site address and the redirect addresses (`http://localhost:3000/auth/callback`, and the preview pattern);
    - the Google provider, with its client id and secret;
    - the email code: six digits, good for 10 minutes;
-   - both email templates a code can arrive through (the one for a first sign in and the one for a returning one) changed to carry the code and not a link. Subject: "Your swiStory sign in code". Body: "Your sign in code is {{ .Token }}. It works for 10 minutes. If you did not ask for it, you can ignore this email.";
+   - both email templates a code can arrive through (the one for a first sign in and the one for a returning one) changed to carry the code and not a link. Subject: "Your swiStories sign in code". Body: "Your sign in code is {{ .Token }}. It works for 10 minutes. If you did not ask for it, you can ignore this email.";
    - the project's email sent through the engineer's own sender, since the built-in one allows only a few emails an hour;
    - `SUPABASE_SECRET_KEY` in `apps/creator/.env.local`.
 2. A real sign in by email code, and one by Google. The consent rows read back from the dev database. Sign out. A signed out visit to `/books` and to `/settings` redirected and returned.
@@ -415,6 +415,14 @@ On top of the steps every item shares, and the roadmap's Terminal list for item 
 6. Every page at desktop width and at 360 wide: landing, sign in (both steps), consent, My books (empty and filled), Settings, terms, privacy, the sample, the two placeholders.
 7. **The swap.** If item 4 is merged into `dev`, replace the stand-in with Read mode on `/sample` and `/books/[bookId]/read`, and read the sample from cover to end. If it is not, say so in the PR as left open.
 8. The captcha stays off. If the engineer has the keys, switch it on in the dev project, see a code sent with it, and switch it off again.
+
+## Changed in the terminal stage
+
+By the engineer, 2026-12-25. Where a section above differs, this wins.
+
+- `/consent/delete` is a page for somebody signed in who has not accepted the current terms: the delete panel of section 10. `deleteAccount` calls `getAccount()`, not `requireAccount()`, and "Sign in again" comes back to the page it was pressed on.
+- Before the books go, deleting empties what was typed and answered from the account's `provider_calls` rows.
+- Two lines about Bible versions, in Settings and in the terms, from item 5's design. Both documents are at version 2026-12-25.
 
 ## 17. Calls made by the agent
 

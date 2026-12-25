@@ -160,7 +160,7 @@ it("drizzle-kit needs no database to load its config", () => {
 
 **Interfaces:**
 - Consumes: `emailEnv()`.
-- Produces: `interface Email { to: string; subject: string; react: ReactElement }`, `interface EmailSender { send(email: Email): Promise<{ id: string }> }`, `createRecordingSender(): EmailSender & { sent: Email[] }`, `createResendSender(apiKey: string, from: string): EmailSender`, `getEmailSender(): EmailSender` (Resend when `RESEND_API_KEY` is set, the recording sender otherwise). The default `from` is `swiStory <hello@swistory.com>` when `EMAIL_FROM` is unset.
+- Produces: `interface Email { to: string; subject: string; react: ReactElement }`, `interface EmailSender { send(email: Email): Promise<{ id: string }> }`, `createRecordingSender(): EmailSender & { sent: Email[] }`, `createResendSender(apiKey: string, from: string): EmailSender`, `getEmailSender(): EmailSender` (Resend when `RESEND_API_KEY` is set, the recording sender otherwise). The default `from` is `swiStories <noreply@swistories.com>` when `EMAIL_FROM` is unset.
 
 - [ ] **Step 1: Write the failing tests** with `resend` mocked: no key gives the recording sender, `send` resolves with an id and `sent` holds the email; with a key, Resend's `emails.send` gets `from`, `to`, `subject`, `react`; a Resend error result rejects with its message.
 - [ ] **Step 2: Run.** Expected: fail.
@@ -207,9 +207,9 @@ it("drizzle-kit needs no database to load its config", () => {
 **Interfaces:**
 - Consumes: the tokens' utilities, `cn`.
 
-- [ ] **Step 1: Write the failing tests** (jsdom): the page has the level one heading "Story books for your child, made from your idea"; it shows "swiStory"; it lists four steps whose titles are "Tell us your idea", "We write the story plan", "Check every page", "Read, download or watch"; it has no link. `tests/copy.test.ts`: no `.tsx` under `apps/*/src/app` or `packages/ui/components` contains, in a string or JSX text, the whole words `user`, `users`, `generate`, `generated`, `viewer`, or "AI art book" (case ignored; test files skipped).
+- [ ] **Step 1: Write the failing tests** (jsdom): the page has the level one heading "Story books for your child, made from your idea"; it shows "swiStories"; it lists four steps whose titles are "Tell us your idea", "We write the story plan", "Check every page", "Read, download or watch"; it has no link. `tests/copy.test.ts`: no `.tsx` under `apps/*/src/app` or `packages/ui/components` contains, in a string or JSX text, the whole words `user`, `users`, `generate`, `generated`, `viewer`, or "AI art book" (case ignored; test files skipped).
 - [ ] **Step 2: Run.** Expected: fail.
-- [ ] **Step 3: Write the page and the layout** (Baloo 2 and Nunito through `next/font/google` as the `--font-baloo` and `--font-nunito` variables the theme reads; metadata title "swiStory", description from the lead line; `metadataBase` from a constant, not env).
+- [ ] **Step 3: Write the page and the layout** (Baloo 2 and Nunito through `next/font/google` as the `--font-baloo` and `--font-nunito` variables the theme reads; metadata title "swiStories", description from the lead line; `metadataBase` from a constant, not env).
 - [ ] **Step 4: Run** the tests, then `npm run build` with no env values set. Expected: green, `/` prerendered static.
 - [ ] **Step 5: Look at it.** `npm run start` in `apps/creator`, screenshot at 1280 and 390 wide with Playwright, compare with `mock/01-landing.html`.
 - [ ] **Step 6: Commit** `feat(foundation): the placeholder page in the new look`.

@@ -7,6 +7,14 @@
     "./env": "./lib/env/index.ts",
     "./auth/supabase-server": "./lib/auth/supabase-server.ts",
     "./auth/supabase-browser": "./lib/auth/supabase-browser.ts",
+    "./auth/claims": "./lib/auth/claims.ts",
+    "./auth/email-code": "./lib/auth/email-code.ts",
+    "./auth/google": "./lib/auth/google.ts",
+    "./auth/log-failure": "./lib/auth/log-failure.ts",
+    "./auth/end-session": "./lib/auth/end-session.ts",
+    "./auth/refresh-session": "./lib/auth/refresh-session.ts",
+    "./auth/admin": "./lib/auth/admin.ts",
+    "./auth/recent": "./lib/auth/recent.ts",
     "./email": "./lib/email/index.ts",
     "./db": "./lib/db/index.ts",
     "./db/schema": "./lib/db/schema/index.ts",
@@ -14,6 +22,7 @@
     "./db/account-settings": "./lib/db/account-settings.ts",
     "./db/prices": "./lib/db/prices.ts",
     "./db/testing": "./lib/db/testing.ts",
+    "./legal": "./lib/legal/index.ts",
     "./storage": "./lib/storage/index.ts"
   },
   "scripts": {

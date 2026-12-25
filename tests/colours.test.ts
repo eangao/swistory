@@ -5,7 +5,7 @@ const THEME = "packages/ui/styles/theme.css";
 // A colour written out: #rgb, #rgba, #rrggbb, #rrggbbaa, or a colour function.
 const COLOUR_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
 
-// SwiVerse's dark, purple, and pink. swiStory never uses them.
+// SwiVerse's dark, purple, and pink. swiStories never uses them.
 const SWIVERSE = /#(?:0a0a12|7c5cfc|ec4899)\b/i;
 
 // Comments may name an issue ("#123") or explain a value; only code is checked.

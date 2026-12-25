@@ -168,7 +168,7 @@ One task, `ping`, in `src/trigger/ping.ts`, so the folder is real and the SDK is
 
 ### 5.9 The placeholder page
 
-One server component at `/`, from the mock's landing page and nothing an item 3 session would have to undo: the swiStory wordmark in the header, the heading "Story books for your child, made from your idea", the lead line, a quiet "We are building this" pill, the four "How it works" steps (with "story plan", not "story prompt"), and the mock's footer line. No links to pages that do not exist. No tagline, no old disclaimer.
+One server component at `/`, from the mock's landing page and nothing an item 3 session would have to undo: the swiStories wordmark in the header, the heading "Story books for your child, made from your idea", the lead line, a quiet "We are building this" pill, the four "How it works" steps (with "story plan", not "story prompt"), and the mock's footer line. No links to pages that do not exist. No tagline, no old disclaimer.
 
 ### 5.10 Tests, lint, CI
 

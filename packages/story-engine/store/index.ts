@@ -11,6 +11,7 @@ export {
   type SeenCover,
   type SeenPage,
 } from "./approval";
+export { listBookCards, type BookCard } from "./cards";
 export { BookStoreError, type BookStoreErrorCode } from "./errors";
 export { bookFileKey } from "./files";
 export { getApprovedBook, getBook, listApprovedBooks, listBooks, type BookSummary } from "./read";

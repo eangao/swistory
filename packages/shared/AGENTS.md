@@ -4,17 +4,23 @@
 
 What both apps and the worker share that is not about making a book: env values, the Supabase Auth clients, email, the database, and storage. Each outside service sits behind one file here, so changing a vendor is a change inside this package.
 
-Later items add the ledger and payments (item 13) and the rest of sign in (item 3).
+Later items add the ledger and payments (item 13).
 
 ## Key files
 
 | File | Owns |
 |---|---|
 | `lib/env/schema.ts` | One Zod schema per group of values: client, database, email, storage, providers |
-| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
+| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`, and for sign in `supabaseConfigured()`, `supabaseSecretKey()`, `turnstileSiteKey()`, `vercelEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
 | `lib/env/parse.ts` | `parseEnv`: one error naming every missing or bad variable, never a value |
 | `lib/auth/supabase-server.ts` | `createSupabaseServerClient()` for server components, actions, and route handlers |
 | `lib/auth/supabase-browser.ts` | `createSupabaseBrowserClient()` for client components |
+| `lib/auth/claims.ts`, `lib/auth/recent.ts` | `getClaims()`: who is signed in, or null; whether they signed in lately enough to delete an account |
+| `lib/auth/email-code.ts`, `lib/auth/google.ts` | Sending and checking an email code; starting and finishing Google sign in |
+| `lib/auth/refresh-session.ts`, `lib/auth/end-session.ts` | Renewing the sign in for a proxy; signing out |
+| `lib/auth/admin.ts` | `getAuthAdmin()`: deletes a sign in record. Null with no `SUPABASE_SECRET_KEY`. |
+| `lib/auth/log-failure.ts` | The log line for a sign in failure, with no address, code, or token in it |
+| `lib/legal/` | The versions of the terms and the privacy notice, the two blanks (business name, contact address), what an account still has to accept, and `recordConsent` |
 | `lib/email/sender.ts` | The `EmailSender` interface and the recording sender |
 | `lib/email/resend.ts` | The Resend sender; the only file that imports `resend` |
 | `lib/email/index.ts` | `getEmailSender()`: Resend when `RESEND_API_KEY` is set, recording otherwise |
