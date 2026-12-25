@@ -21,7 +21,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
 | 3 | Sign in and the creator shell | 2 | 2 | Done (2026-12-25, #9) |
-| 4 | Read mode | 2 | 2 | Ready for terminal |
+| 4 | Read mode | 2 | 2 | PR open |
 | 5 | The Bible lookup | 2 | 2 | To do |
 | 6 | The making job | 2 | 2 | To do |
 | 7 | Downloads | 2 | 2 | To do |
