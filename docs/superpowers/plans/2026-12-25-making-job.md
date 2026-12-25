@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Change only: `packages/story-engine/stages/`, one new file `packages/story-engine/store/making.ts` with its export line in `store/index.ts`, `apps/creator/src/trigger/`, `apps/creator/trigger.config.ts`, `apps/creator/src/server/making.ts` (and its test), one env value in `packages/shared/lib/env/` with its line in `.env.example`, `apps/creator/scripts/making.ts` with its line in the root `package.json`, and the item's own lines in the context files. Never the contract, the mocks, the tables, `sample/`, or `packages/story-engine/export/`. No migration, no screen, no route, no server action. If something outside is needed, stop and report it.
+- Change only: `packages/story-engine/stages/`, one new file `packages/story-engine/store/making.ts` with its export line in `store/index.ts`, `apps/creator/src/trigger/`, `apps/creator/trigger.config.ts`, `apps/creator/src/server/making.ts` (and its test), one env value in `packages/shared/lib/env/` with its line in `.env.example`, `apps/creator/src/scripts/making.ts` with its line in the root `package.json`, and the item's own lines in the context files. Never the contract, the mocks, the tables, `sample/`, or `packages/story-engine/export/`. No migration, no screen, no route, no server action. If something outside is needed, stop and report it.
 - `packages/story-engine/stages/` never imports Trigger.dev and never reads env. `process.env` is read only in `packages/shared/lib/env` and config files.
 - Mock providers only. Never call a real provider.
 - Lock order is always account, then book, then job. No transaction is open while a provider or the file store works. Inside a transaction use only its `tx`: on the test database using the outer `db` there hangs for ever.
@@ -54,7 +54,7 @@ Where the design left something open. Each is **(my call)**.
 14. `getMaking` gives a picture as its key and its address, so a screen that asks every two seconds can keep the first address it got for a key and not load the picture again.
 15. `getOpenParts` gives `failure` only for a part with no ready picture, and `lastTryFailed` when a new picture failed but the old one was kept.
 16. What a run throws to Trigger.dev is a new error with the first one's class, code, and stack lines, never its message.
-17. The script is `apps/creator/scripts/making.ts`, run with the `react-server` condition so that it can import the same server-only file as the screens.
+17. The script is `apps/creator/src/scripts/making.ts` (under `src`, so typecheck covers it), run with the `react-server` condition so that it can import the same server-only file as the screens.
 
 ## File Structure
 
@@ -418,7 +418,7 @@ export function getOpenParts(deps: { db: Db }, asked: Asked): Promise<OpenParts 
 ### Task 8: The worker, the app's side, and the script
 
 **Files:**
-- Create: `apps/creator/src/trigger/{runs,worker,make-book,make-part,sweep-jobs}.ts`, `apps/creator/src/server/making.ts`, `apps/creator/scripts/making.ts`
+- Create: `apps/creator/src/trigger/{runs,worker,make-book,make-part,sweep-jobs}.ts`, `apps/creator/src/server/making.ts`, `apps/creator/src/scripts/making.ts`
 - Modify: `apps/creator/trigger.config.ts`, `packages/shared/lib/env/{schema,index,env.test}.ts`, `.env.example`, root `package.json`
 - Test: `apps/creator/src/trigger/{runs,tasks}.test.ts`, `apps/creator/src/trigger/ping.test.ts` (its config tests gain the new lines), `apps/creator/src/server/making.test.ts`
 
@@ -433,7 +433,7 @@ export function getOpenParts(deps: { db: Db }, asked: Asked): Promise<OpenParts 
 - The tasks hold no logic: a Zod parse of the payload (`{ jobId: uuid, resumes: int >= 0 }`), then `runJob(workerDeps(), { jobId, resumes, runId: ctx.run.id }, signal)`; `onFailure` → `failRun`. `make-book`: `concurrency: { total: 5 }`, `maxDuration: 3600`. `make-part`: `{ total: 4 }`, `900`. `sweep-jobs`: `schedules.task`, cron `*/5 * * * *`, `ttl: "5m"`, `maxDuration: 240`, one attempt, `concurrency: { total: 1 }`.
 - `trigger.config.ts`: `additionalFiles({ files: ["../../packages/story-engine/sample/files/**"] })` beside `ffmpeg()`, `legacyDevProcessCwdBehaviour: false`, `processKeepAlive: true`. Before the last, look for state our code keeps between runs and say in the report what you found.
 - `making.ts` starts with `import "server-only"`, uses `bookFiles()` for addresses, `runs: triggerConfigured() ? triggerRuns : null`, and logs with `console.error`/`console.info`, fields only. It imports nothing that needs a request (`next/headers`, `./gate`). `TRIGGER_SECRET_KEY` joins `.env.example` in the Trigger.dev block, whose comment about item 6 goes.
-- The script: `start <email>`, `watch <bookId>`, `cancel <bookId>`, `again <bookId>` (carry on or try again), `missing <bookId>`, `picture <bookId> <page>`, `characters <bookId>` (a small change to the first character's look), `again-characters <bookId>`. No or a wrong command prints the list and exits 1. `start` makes a draft from `sampleBook`'s choices for the account with that email (it must exist), starts it, prints the book's id, and watches. `watch` asks `getMaking` every two seconds and prints a line only when it changed: status, steps as n of m, then next. It prints ids, states, and codes only, and closes the database at the end. The root line: `"making": "tsx --conditions=react-server --tsconfig apps/creator/tsconfig.json --env-file-if-exists=apps/creator/.env.local apps/creator/scripts/making.ts"`.
+- The script: `start <email>`, `watch <bookId>`, `cancel <bookId>`, `again <bookId>` (carry on or try again), `missing <bookId>`, `picture <bookId> <page>`, `characters <bookId>` (a small change to the first character's look), `again-characters <bookId>`. No or a wrong command prints the list and exits 1. `start` makes a draft from `sampleBook`'s choices for the account with that email (it must exist), starts it, prints the book's id, and watches. `watch` asks `getMaking` every two seconds and prints a line only when it changed: status, steps as n of m, then next. It prints ids, states, and codes only, and closes the database at the end. The root line: `"making": "tsx --conditions=react-server --tsconfig apps/creator/tsconfig.json --env-file-if-exists=apps/creator/.env.local apps/creator/src/scripts/making.ts"`.
 
 - [ ] **Step 1:** Write the tests. `runs.test.ts` with `@trigger.dev/sdk` mocked: the key's parts and scope, every one of the run statuses in the SDK's list, the 404, another error thrown. `tasks.test.ts`: with the stages and `worker` mocked, each task calls `runJob` with the job's id, its count, and its run's id, and the failure hook calls `failRun`; ids and limits; a bad payload throws; the task options are read from the object given to a mocked `task()`. `making.test.ts` on the test database (`@/testing/db`) with a fake `triggerRuns`: a start for the account's own book, `not_found` for another's, `not_switched_on` with no key, `getMaking` after it. `env.test.ts`: set, unset, empty. `ping.test.ts`: the config's new lines.
 - [ ] **Step 2:** Run. Expected: FAIL.
