@@ -670,8 +670,13 @@ describe("with motion", () => {
   const resize = () => fireEvent(window, new Event("resize"));
   const moving = () => document.querySelector<HTMLElement>("button[aria-hidden]")!.parentElement!;
 
+  // The clock all but stands still, so a slow machine cannot move or end a turn before the test looks.
   beforeEach(() => {
     device({ reducedMotion: false });
+    gsap.globalTimeline.timeScale(1e-7);
+  });
+  afterEach(() => {
+    gsap.globalTimeline.timeScale(1);
   });
 
   it("draws both sheets while a turn plays, the arriving one last, the leaving one inert", async () => {
