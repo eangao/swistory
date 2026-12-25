@@ -108,6 +108,31 @@ describe("the story", () => {
   });
 });
 
+describe("an answer with text the database cannot hold", () => {
+  const story = newPart("story");
+  const check = newPart("check");
+  const bad = { "a null character": "The \u0000 sheep", "half a character": "The \ud83d sheep" };
+
+  it.each(Object.entries(bad))("is the provider's problem: %s in a story", async (_, title) => {
+    const book = await draftBook(world);
+    const { ctx, progress, calls } = await start(book, [story], {
+      story: { writeStory: answer({ ...sampleDraft, title }) },
+    });
+    expect(await makePart(ctx, story)).toBe("failed");
+    expect((await progress()).parts).toEqual([{ ...story, state: "failed", code: "provider_problem" }]);
+    expect(await calls()).toMatchObject([{ status: "failed", errorCode: "invalid_output" }]);
+    expect((await read(book)).pages).toEqual([]);
+  });
+
+  it.each(Object.entries(bad))("is the provider's problem: %s in a note", async (_, note) => {
+    const { ctx, progress } = await start(await writtenBook(world), [check], {
+      faithfulness: { check: answer([{ pageNumber: 1, note }]) },
+    });
+    expect(await makePart(ctx, check)).toBe("failed");
+    expect((await progress()).parts[0]).toMatchObject({ code: "provider_problem" });
+  });
+});
+
 describe("the faithfulness check", () => {
   const check = newPart("check");
 

@@ -11,7 +11,7 @@ import {
   setPictureState,
 } from "../store";
 import { callProvider, PartFailed, withTries, type Made, type PartContext } from "./call";
-import { changeAsRun, type JobRow } from "./job";
+import { changeAsRun, JobEnded, readJob, type JobRow } from "./job";
 import { drawPicture, keepFile, removeFiles } from "./make-picture";
 import { makeCheck, makeStory, makeWords } from "./make-words";
 import type { Part, Progress } from "./progress";
@@ -43,11 +43,25 @@ export async function makePart(ctx: PartContext, part: Part): Promise<"done" | "
       return left;
     });
   } catch (error) {
-    await removeFiles(deps, run.jobId, made.files);
+    if (error instanceof JobEnded || !(await mayBeSaved(ctx, part))) await removeFiles(deps, run.jobId, made.files);
     throw error;
   }
   await removeFiles(deps, run.jobId, unused);
   return "done";
+}
+
+/**
+ * A connection can drop just as a save is committed, so an error does not prove that nothing was
+ * saved. In doubt the file stays: one that no row names is harmless, but a ready picture whose file
+ * is gone is broken, and nothing would make it again.
+ */
+async function mayBeSaved({ deps, run }: PartContext, part: Part): Promise<boolean> {
+  try {
+    const job = await readJob(deps.db, run.jobId);
+    return job !== null && partIn(job, part).state === "done";
+  } catch {
+    return true;
+  }
 }
 
 /** Two parts of a job are made side by side, so a part is found again in the job as it is now. */

@@ -2,7 +2,7 @@ import type { Db } from "@swistory/shared/db";
 import { jobs } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import type { Book, FileRef, MethodInput, MethodName, MethodOutput } from "../contract";
-import { ProviderError, recordedCall } from "../providers";
+import { ProviderError, recordedCall, type Adapter, type AdapterMethod } from "../providers";
 import type { RunDeps } from "./deps";
 import { failureOf, type FailureCode } from "./failures";
 import { JobEnded, type JobRow, type Run } from "./job";
@@ -48,6 +48,25 @@ async function proveOwner({ deps, run }: PartContext) {
   if (job?.state !== "running" || job.runId !== run.runId) throw new JobEnded("The job has ended or is another run's");
 }
 
+/** Postgres takes no null character in a text, and half a character in no JSON. */
+function canBeStored(value: unknown): boolean {
+  if (typeof value === "string") return !value.includes("\u0000") && !/\p{Surrogate}/u.test(value);
+  return typeof value !== "object" || value === null || Object.values(value).every(canBeStored);
+}
+
+/**
+ * The adapter with one method's answers held to what the database can store. Inside the recorded
+ * call and not after it, since the call's own row holds the answer too.
+ */
+function storable<C extends JobCapability, M extends MethodName<C>>(adapter: Adapter<C>, method: M): Adapter<C> {
+  const call: AdapterMethod<C, M> = async (input, context) => {
+    const result = await (adapter[method] as AdapterMethod<C, M>)(input, context);
+    if (canBeStored(result.output)) return result;
+    throw new ProviderError("invalid_output", "The answer has text that cannot be stored");
+  };
+  return { ...adapter, [method]: call };
+}
+
 export async function callProvider<C extends JobCapability, M extends MethodName<C>>(
   ctx: PartContext,
   capability: C,
@@ -58,7 +77,7 @@ export async function callProvider<C extends JobCapability, M extends MethodName
   await proveOwner(ctx);
   stopIfAborted(signal);
   const { output } = await recordedCall(deps.db, {
-    adapter: deps.adapter(capability),
+    adapter: storable(deps.adapter(capability), method),
     method,
     input,
     context: { signal, timeoutMs: MINUTES[capability] * 60_000 },
