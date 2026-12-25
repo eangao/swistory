@@ -19,7 +19,8 @@ type Swept = "left" | "restarted" | "failed";
 
 /**
  * Looks at every open job, one at a time, with no lock held while the background runs are asked.
- * `restarted` counts the jobs a run was asked for, `failed` the jobs ended here.
+ * `restarted` counts only the jobs this sweep gave a run, `failed` the jobs it ended. A job left alone,
+ * or one whose run could not be started, is in neither.
  */
 export async function sweepJobs(deps: SweepDeps): Promise<{ looked: number; restarted: number; failed: number }> {
   const open = await deps.db
@@ -46,13 +47,11 @@ const ageOf = ({ now }: SweepDeps, at: Date): number => now().getTime() - at.get
 /** A job with no run: its start failed, or has not happened yet. */
 async function start(deps: SweepDeps, job: JobRow): Promise<Swept> {
   if (ageOf(deps, job.updatedAt) < GRACE_MS) return "left";
-  await launchJob(deps, job.id);
-  if (ageOf(deps, job.createdAt) < GIVE_UP_MS) return "restarted";
-  const after = await readJob(deps.db, job.id);
-  if (after?.runId) return "restarted";
+  if (await launchJob(deps, job.id)) return "restarted";
+  if (ageOf(deps, job.createdAt) < GIVE_UP_MS) return "left";
   // No run claims with an empty id, so a job that was claimed meanwhile is left alone.
   const ended = await end(deps, job, "", "run_lost", "No run could be started for 24 hours");
-  return ended ? "failed" : "restarted";
+  return ended ? "failed" : "left";
 }
 
 /** A job with a run: only an ended run that did not end the job is acted on. */
@@ -68,8 +67,7 @@ async function lookAt(deps: SweepDeps, job: JobRow, runId: string): Promise<Swep
     return (await end(deps, job, runId, "run_lost", "The run was lost after the last restart")) ? "failed" : "left";
   }
   if (!(await putBack(deps, job, runId))) return "left";
-  await launchJob(deps, job.id);
-  return "restarted";
+  return (await launchJob(deps, job.id)) ? "restarted" : "left";
 }
 
 /** Ends the job only while it is as the sweeper saw it. */

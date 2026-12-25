@@ -102,7 +102,7 @@ describe("a run that was lost", () => {
     const jobId = await started();
     world.runs.looks.set("run-1", ended("lost"));
     world.runs.down = true;
-    expect(await sweep(world)).toEqual({ looked: 1, restarted: 1, failed: 0 });
+    expect(await sweep(world)).toEqual(NOTHING);
     const { job } = await rowsOf(world, jobId);
     expect(job).toMatchObject({ state: "queued", runId: null });
     expect(job.progress.resumes).toBe(1);

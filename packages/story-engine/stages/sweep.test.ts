@@ -2,6 +2,7 @@ import { jobs } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import type { Book } from "../contract";
 import { getBook } from "../store";
+import { cancelMaking } from "./cancel";
 import { claimJob } from "./job";
 import { startBook } from "./start";
 import { draftBook, jobIdOf, openWorld, rowsOf } from "./testing";
@@ -49,7 +50,7 @@ describe("a job with no run", () => {
     const { jobId } = await unstarted();
     await age(world, jobId, { updated: 2 * MINUTE, created: 24 * HOUR - 1 });
     world.runs.down = true;
-    expect(await sweep(world)).toEqual({ looked: 1, restarted: 1, failed: 0 });
+    expect(await sweep(world)).toEqual({ looked: 1, restarted: 0, failed: 0 });
     expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "queued", runId: null });
     expect(world.credits.calls.filter((call) => call.type === "refund")).toEqual([]);
   });
@@ -81,8 +82,40 @@ describe("a job with no run", () => {
       await claimJob(world.deps, { jobId, runId: "run-9", resumes: 0 });
       throw new Error("No answer");
     };
-    expect(await sweep(world)).toEqual({ looked: 1, restarted: 1, failed: 0 });
+    expect(await sweep(world)).toEqual({ looked: 1, restarted: 0, failed: 0 });
     expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "running", runId: "run-9", failureCode: null });
+  });
+
+  it("that is cancelled while its run is started is not counted, and the run is stopped", async () => {
+    const { book, jobId } = await unstarted();
+    await age(world, jobId, { updated: 2 * MINUTE });
+    const start = world.runs.start;
+    world.runs.start = async (input) => {
+      const runId = await start(input);
+      await cancelMaking(world.deps, asked(book));
+      return runId;
+    };
+    expect(await sweep(world)).toEqual({ looked: 1, restarted: 0, failed: 0 });
+    expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "cancelled", runId: null });
+    expect(world.runs.cancelled).toEqual(["run-1"]);
+  });
+
+  it("whose run started but never answered gets that same run's id from the next sweep", async () => {
+    const { jobId } = await unstarted();
+    await age(world, jobId, { updated: 2 * MINUTE });
+    const start = world.runs.start;
+    world.runs.start = async (input) => {
+      await start(input);
+      throw new Error("No answer");
+    };
+    expect(await sweep(world)).toEqual({ looked: 1, restarted: 0, failed: 0 });
+    expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "queued", runId: null });
+
+    world.runs.start = start;
+    world.clock.now = new Date(world.clock.now.getTime() + 2 * MINUTE);
+    expect(await sweep(world)).toEqual({ looked: 1, restarted: 1, failed: 0 });
+    expect((await rowsOf(world, jobId)).job).toMatchObject({ state: "queued", runId: "run-1" });
+    expect(world.runs.started).toEqual([{ task: "make-book", jobId, resumes: 0 }]);
   });
 });
 

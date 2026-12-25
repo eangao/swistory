@@ -6,20 +6,22 @@ import { changeJob, isOpen, JobEnded, readJob, taskOf } from "./job";
 
 /**
  * Starts the run of a job that has none. Never throws: a job whose run could not be started stays
- * `queued`, and the sweeper starts it.
+ * `queued`, and the sweeper starts it. True only when the run started here is now the job's.
  */
-export async function launchJob(deps: StartDeps, jobId: string): Promise<void> {
+export async function launchJob(deps: StartDeps, jobId: string): Promise<boolean> {
   const { db, runs, log } = deps;
-  if (!runs) return;
+  if (!runs) return false;
   try {
     const job = await readJob(db, jobId);
-    if (!job || !isOpen(job.state) || job.runId) return;
+    if (!job || !isOpen(job.state) || job.runId) return false;
     const { resumes } = job.progress;
     const runId = await runs.start({ task: taskOf(job.kind), jobId, resumes });
-    if (!(await saveRun(deps, { jobId, runId, resumes }))) await stopRun({ runs, log }, jobId, runId);
+    if (await saveRun(deps, { jobId, runId, resumes })) return true;
+    await stopRun({ runs, log }, jobId, runId);
   } catch (error) {
     log("start_failed", { jobId, code: codeOf(error) });
   }
+  return false;
 }
 
 /** False when the job ended or went to another run while this one was being started. */
