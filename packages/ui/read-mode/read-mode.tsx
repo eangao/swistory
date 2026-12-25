@@ -94,8 +94,9 @@ export function ReadMode({ book, settings, backHref, moreBooksHref, closingVerse
   const pageCount = book.pages.length;
   const placeName = place === COVER ? "The cover" : place > pageCount ? "The End" : `Page ${place} of ${pageCount}`;
 
-  // While a turn plays, both places are drawn. The one arriving comes last, so it lies on top when
-  // the turn takes its styles away, a moment before React takes the other one out.
+  // While a turn plays, both places are drawn. The sheet arriving comes last, so it covers the one
+  // left when the turn takes its styles away, a moment before React takes that one out. A cover or
+  // book layer covers nothing, so a fade keeps the layer left unseen until then.
   const drawn = turn ? [turn.from, turn.to] : [place];
   const layers = new Set(drawn.map((at) => (at === COVER ? "cover" : "book")));
 

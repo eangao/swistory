@@ -47,6 +47,13 @@ function expectClean(...elements: HTMLElement[]) {
   }
 }
 
+/** A finished turn leaves nothing behind, but for a layer that faded out: it stays unseen until it is taken out. */
+function expectFinished({ kind, from, to, leaf }: Omit<TurnParts, "forward" | "leaf"> & { leaf: HTMLElement }) {
+  expect(from.style.opacity).toBe(kind === "fade" ? "0" : "");
+  from.style.opacity = "";
+  expectClean(from, to, leaf);
+}
+
 beforeEach(() => {
   device();
 });
@@ -115,7 +122,7 @@ describe.each([
       letItEnd();
 
       expect(onDone).toHaveBeenCalledTimes(1);
-      expectClean(from, to, leaf);
+      expectFinished({ kind, from, to, leaf });
       expect(leaf.childElementCount).toBe(0);
     });
 
@@ -126,7 +133,7 @@ describe.each([
       played.finish();
 
       expect(onDone).toHaveBeenCalledTimes(1);
-      expectClean(from, to, leaf);
+      expectFinished({ kind, from, to, leaf });
       expect(leaf.childElementCount).toBe(0);
       expect(playing()).toHaveLength(0);
 
@@ -175,7 +182,8 @@ describe("when the device asks for less motion on the way", () => {
       played[stop]();
 
       expect(onDone).toHaveBeenCalledTimes(stop === "finish" ? 1 : 0);
-      expectClean(from, to, leaf);
+      if (stop === "finish") expectFinished({ kind, from, to, leaf });
+      else expectClean(from, to, leaf);
       expect(leaf.childElementCount).toBe(0);
       expect(playing()).toHaveLength(0);
     }
@@ -204,6 +212,25 @@ describe("the fade", () => {
     playing()[0]!.progress(0.5);
     expect(Number(from.style.opacity)).toBeCloseTo(0.5);
     expect(Number(to.style.opacity)).toBeCloseTo(0.5);
+  });
+});
+
+describe("the end of a fade", () => {
+  // React takes the old layer out only after the next frame is painted.
+  it.each(["by itself", "early"])("has the leaving layer unseen when it is told, and the arriving one whole (%s)", (how) => {
+    const { from, to, onDone, start } = turn({ kind: "fade" });
+    let seen: string[] = [];
+    onDone.mockImplementation(() => {
+      seen = [from.style.opacity, to.style.opacity];
+    });
+    const played = start();
+    playing()[0]!.progress(0.5);
+    if (how === "early") played.finish();
+    else letItEnd();
+
+    expect(seen).toEqual(["0", ""]);
+    played.cancel();
+    expect(from.style.opacity).toBe("0");
   });
 });
 
@@ -417,6 +444,19 @@ describe("the stars", () => {
 
     letItEnd();
     expect(holder.childElementCount).toBe(0);
+  });
+
+  it("stay bright while they fly, and fade only at the end", () => {
+    const holder = add();
+    burstStars(holder, { x: 0.5, y: 0.5 });
+    const star = holder.querySelector("svg")!;
+    const at = (seconds: number) => playing().forEach((animation) => animation.totalTime(Math.max(0, seconds - animation.delay())));
+
+    at(0.4);
+    expect(Number(gsap.getProperty(star, "x"))).toBeGreaterThan(40);
+    expect(Number(gsap.getProperty(star, "opacity"))).toBe(1);
+    at(0.75);
+    expect(Number(gsap.getProperty(star, "opacity"))).toBeLessThan(0.5);
   });
 
   it("a second burst does not cut the first short", () => {

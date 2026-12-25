@@ -151,6 +151,19 @@ describe("reading from the cover to the end", () => {
       expect(audio.play).not.toHaveBeenCalled();
     }
   });
+
+  it("stops fetching a voice when Read mode goes, but not when the page turns", async () => {
+    const { unmount } = await look();
+    const ahead = made.find((audio) => audio.src === url(2))!;
+    await press("Next");
+    expect(ahead.src).toBe(url(2));
+
+    const last = made.find((audio) => audio.src === url(3))!;
+    expect(last.load).not.toHaveBeenCalled();
+    unmount();
+    expect(last.src).toBe("");
+    expect(last.load).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Read to me", () => {
@@ -499,6 +512,23 @@ describe("a swipe", () => {
 });
 
 describe("a tap on the picture", () => {
+  it("right after a swipe is still a tap", async () => {
+    await look();
+    const finger = { pointerId: 1, isPrimary: true, clientY: 200 };
+    for (const pointerType of ["touch", "mouse"]) {
+      const target = document.querySelector("button[aria-hidden]")!;
+      fireEvent.pointerDown(target, { ...finger, pointerType: "touch", clientX: 300 });
+      fireEvent.pointerUp(target, { ...finger, pointerType: "touch", clientX: 200 });
+      const next = document.querySelector("button[aria-hidden]")!;
+      fireEvent.pointerDown(next, { ...finger, pointerType, clientX: 300 });
+      fireEvent.pointerUp(next, { ...finger, pointerType, clientX: 300 });
+      fireEvent.click(next);
+    }
+
+    expect(place()).toBe("Page 3 of 6");
+    expect(ring).toHaveBeenCalledTimes(2);
+  });
+
   it("rings, and the voice goes on", async () => {
     const { audio } = await listen();
     await press("Tap the shepherd!");
@@ -606,6 +636,24 @@ describe("with motion", () => {
     await press("Back");
     expect(sheets().map((sheet) => sheet.dataset.place)).toEqual(["2", "1"]);
     expect(sheets()[0]).toHaveAttribute("inert");
+  });
+
+  it("turns and reads in StrictMode", async () => {
+    render(<StrictMode>{readMode()}</StrictMode>);
+    await press("Read to me");
+    expect(sheets().map((sheet) => sheet.dataset.place)).toEqual(["0", "1"]);
+    resize();
+    expect(voice().src).toBe(url(1));
+
+    await press("Next");
+    expect(sheets().map((sheet) => sheet.dataset.place)).toEqual(["1", "2"]);
+    act(() => gsap.globalTimeline.getChildren(false, false, true).forEach((turn) => turn.progress(1)));
+
+    expect(sheets().map((sheet) => sheet.dataset.place)).toEqual(["2"]);
+    expect(sheets()[0]!.getAttribute("style") ?? "").toBe("");
+    expect(voice().src).toBe(url(2));
+    expect(voice().paused).toBe(false);
+    expect(gsap.getTweensOf(moving())).toHaveLength(1);
   });
 
   it("ends the turn by itself, and leaves nothing on the sheet", async () => {

@@ -27,4 +27,13 @@ export function useFetchAhead(book: ReadBook, place: number): void {
     sound.src = voiceUrl;
     soundRef.current = sound;
   }, [voiceUrl]);
+
+  // Only when Read mode goes: on a turn, the voice is about to use what was fetched.
+  useEffect(
+    () => () => {
+      soundRef.current?.removeAttribute("src");
+      soundRef.current?.load();
+    },
+    [],
+  );
 }

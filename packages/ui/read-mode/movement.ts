@@ -53,6 +53,8 @@ export function playTurn(parts: TurnParts, onDone: () => void): PlayingTurn {
   function finish() {
     if (over) return;
     cancel();
+    // A frame is painted before React takes the old layer out, and a layer hides nothing under it.
+    if (kind === "fade") gsap.set(from, { opacity: 0 });
     onDone();
   }
 
@@ -190,6 +192,7 @@ export function bounce(frame: HTMLElement): void {
 
 const STAR_COUNT = 8;
 const STAR_REACH_PX = 80;
+const STARS_FADE_SECONDS = STARS_SECONDS / 3;
 const STAR_SHAPE = "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z";
 
 /** `at` is in fractions of the holder, which is a positioned element. */
@@ -206,12 +209,18 @@ export function burstStars(holder: HTMLElement, at: { x: number; y: number }): v
       x: (index: number) => Math.cos(angle(index)) * STAR_REACH_PX,
       y: (index: number) => Math.sin(angle(index)) * STAR_REACH_PX,
       scale: 1,
-      opacity: 0,
       duration: STARS_SECONDS,
       ease: "power2.out",
       onComplete: () => stars.forEach((star) => star.remove()),
     },
   );
+  // On its own, so that they are bright while they fly.
+  gsap.to(stars, {
+    opacity: 0,
+    duration: STARS_FADE_SECONDS,
+    delay: STARS_SECONDS - STARS_FADE_SECONDS,
+    ease: "none",
+  });
 }
 
 function createStar(at: { x: number; y: number }): SVGSVGElement {

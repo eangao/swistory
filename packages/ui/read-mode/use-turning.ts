@@ -28,6 +28,8 @@ export function useTurning(
     window.addEventListener(
       "pointerdown",
       (event) => {
+        // The click of a swipe comes with no new press, so what follows this one is a tap.
+        swipedAt = -Infinity;
         if (event.pointerType === "mouse") return;
         // A second finger makes it a pinch, wherever it lands.
         const alone = event.isPrimary && start === null;
