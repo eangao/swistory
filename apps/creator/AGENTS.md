@@ -28,7 +28,7 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |
 | `src/trigger/` | The Trigger.dev tasks: `make-book.ts`, `make-part.ts`, `sweep-jobs.ts` (every 5 minutes), and `ping.ts`. Beside them, `worker.ts` is what the worker gives the stages, and `runs.ts` starts, cancels, and looks at runs, for the tasks and for the app. |
 | `src/scripts/making.ts` | `npm run making`: tries the making job before it has a screen |
-| `trigger.config.ts` | Task folder, retries, ffmpeg on the worker; the project comes from `TRIGGER_PROJECT_REF` |
+| `trigger.config.ts` | Task folder, retries, ffmpeg and the sample's files on the worker; the project comes from `TRIGGER_PROJECT_REF`. The worker's process is kept between runs, so nothing of one run may be kept at module level. |
 | `next.config.ts` | Typed routes, `transpilePackages`, Turbopack pinned to the monorepo root. Reads no env value. |
 | `components.json` | shadcn `base-nova`, pointing at `@swistory/ui` |
 

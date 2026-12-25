@@ -26,6 +26,7 @@ type Params = { ctx: { run: { id: string } }; signal: AbortSignal };
 type Given = Record<string, unknown> & {
   run: (payload: unknown, params: Params) => Promise<unknown>;
   onFailure: (params: Params & { payload: unknown; error: unknown }) => Promise<unknown>;
+  onCancel: (params: Params & { payload: unknown; runPromise: Promise<unknown> }) => Promise<unknown>;
 };
 const given = (task: unknown) => task as Given;
 
@@ -74,6 +75,23 @@ describe.each([
   it("fails the job once its last try has thrown", async () => {
     await given(task).onFailure({ payload, error: new Error("It threw"), ...params });
     expect(failRun.mock.calls).toEqual([[expect.objectContaining({ db }), run]]);
+  });
+
+  // The worker's process is killed as soon as this hook is over.
+  it.each([
+    ["ends", () => Promise.resolve({ result: "stopped" })],
+    ["throws", () => Promise.reject(quoting())],
+  ])("on a cancel waits until the run %s, and throws nothing", async (_, ending) => {
+    let settle = () => {};
+    const runPromise = new Promise<void>((resolve) => (settle = resolve)).then(ending);
+    const over = vi.fn();
+    const hook = given(task).onCancel({ payload, runPromise, ...params }).then(over);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(over).not.toHaveBeenCalled();
+
+    settle();
+    await hook;
+    expect(over.mock.calls).toEqual([[undefined]]);
   });
 
   it("throws on a payload that is not a job, and touches nothing", async () => {

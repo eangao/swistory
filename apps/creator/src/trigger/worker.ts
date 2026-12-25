@@ -45,3 +45,12 @@ export async function onWorker<T>(work: (deps: ReturnType<typeof workerDeps>) =>
     throw error instanceof RunError ? error : new RunError(error);
   }
 }
+
+/**
+ * For a task's `onCancel`. Once that is over the process is killed, so it waits for the run, which
+ * the signal has told to stop: a file it has just stored and may no longer save is removed first.
+ * Trigger.dev waits 30 seconds at most.
+ */
+export async function untilSettled({ runPromise }: { runPromise: Promise<unknown> }): Promise<void> {
+  await Promise.allSettled([runPromise]);
+}
