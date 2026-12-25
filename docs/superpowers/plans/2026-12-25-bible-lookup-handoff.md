@@ -56,7 +56,7 @@ Also done here:
 ## For the items that use it
 
 - **Item 8, `absent_here`:** the WEB answers this for Romans 16:25-27, but prints the same praise at Romans 14:24-26. The words on screen should not say the passage is missing from that Bible.
-- **Item 8, `no_such_verse`:** say "in the Bibles swiStory uses". Some Bibles number verses that these two do not, such as 3 John 15.
+- **Item 8, `no_such_verse`:** say "in the Bibles swiStories uses". Some Bibles number verses that these two do not, such as 3 John 15.
 - **Item 8, `unreadable`:** this is also the answer for a real book written in longer words (`Luke chapter 15`, `First Book of Samuel 3`). Show an example of the form, such as Luke 15:3-7.
 
 ## Calls made without the engineer

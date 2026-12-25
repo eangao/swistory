@@ -37,7 +37,7 @@ Where the direction design or the roadmap differ from this file, they win.
 | `apps/creator` | creator.swistories.com and the Trigger.dev tasks (`apps/creator/src/trigger`) |
 | `apps/reader` | swistories.com. No manifest until roadmap item 14. |
 | `packages/shared` | env values, the Supabase Auth clients, email, the database schema and client, storage; later the ledger and payments |
-| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book; later the job stages, the prompts, the Bible lookup |
+| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book, the Bible lookup; later the job stages, the prompts |
 | `packages/ui` | the tokens, the shared components, and later Read mode |
 | `packages/config` | the TypeScript presets and the one ESLint config |
 | `tests` | guards that hold for the whole repo |
@@ -148,6 +148,6 @@ To add or update one: `npx skills add <owner/repo> --skill <name> -a claude-code
 
 - [apps/creator/AGENTS.md](apps/creator/AGENTS.md): the creator app and the Trigger.dev tasks
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): env, sign in clients, email, database, storage
-- [packages/story-engine/AGENTS.md](packages/story-engine/AGENTS.md): the book contract, providers, the book store, the sample book
+- [packages/story-engine/AGENTS.md](packages/story-engine/AGENTS.md): the book contract, providers, the book store, the sample book, the Bible lookup
 - [packages/ui/AGENTS.md](packages/ui/AGENTS.md): the tokens, the components, the GSAP wrapper
 - [packages/config/AGENTS.md](packages/config/AGENTS.md): the TypeScript presets and the ESLint config

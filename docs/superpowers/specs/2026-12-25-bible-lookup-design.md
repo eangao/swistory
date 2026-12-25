@@ -21,7 +21,7 @@ Three places use it:
 - Every real reference in the 66 books gives its exact words, in the World English Bible (WEB) or the King James Version (KJV).
 - A made-up reference is refused, with a reason a screen can explain.
 - It works with no network, no key, and no database.
-- Creators are told which Bibles swiStory uses, and why they cannot choose another (section 9).
+- Creators are told which Bibles swiStories uses, and why they cannot choose another (section 9).
 
 **Non-goals**
 
@@ -39,7 +39,7 @@ Three places use it:
 
 ## 3. Decided by the engineer
 
-- **The 66 books only**, in both translations. The extra books in Catholic Bibles are not included. Asked for one, the lookup answers that it is not in the Bibles swiStory uses.
+- **The 66 books only**, in both translations. The extra books in Catholic Bibles are not included. Asked for one, the lookup answers that it is not in the Bibles swiStories uses.
 - **One generated file per Bible book**, committed, and loaded only when needed.
 - **The two source zips are committed** with the code, so that the cloud session builds from the exact files checked for this design.
 - **Pasted words from another version** may be used as an idea, never shown as the Bible verse, and creators are told so.
@@ -166,14 +166,14 @@ The engineer's call: creators must know the restriction. Item 5 has no screen, s
 | Where | Words | Who |
 |---|---|---|
 | Create, under the idea box, when Bible story is chosen | "You can paste a passage from any Bible as an idea. The verses in your book always come from the World English Bible or the King James Version. Most other versions need their publisher's permission." | Item 8 |
-| Create, when `findOtherVersion` finds one in the idea or the reference | "You mentioned the NIV. swiStory does not offer that version. Verses in this book will come from the World English Bible." (with the name found, and the book's own translation). It says "does not offer", not "has no permission", because a few of the versions found are free to use. | Item 8 |
+| Create, when `findOtherVersion` finds one in the idea or the reference | "You mentioned the NIV. swiStories does not offer that version. Verses in this book will come from the World English Bible." (with the name found, and the book's own translation). It says "does not offer", not "has no permission", because a few of the versions found are free to use. | Item 8 |
 | Settings, Bible verses, after its present line | "Other versions need their publisher's permission, so they are not offered here." | Item 3 |
 | Terms, "What you may not do" | "Do not put words from a Bible version or a book into your story book unless you have the right to use them." | Item 3 |
 | Review, beside a page's words when they are edited | "Please use your own words here. Most Bible versions need their publisher's permission." | Item 9 |
 
 Item 3 is built already and its folders are its own. Its two lines are added in its terminal stage; if it has merged by then, item 8 adds them with its own.
 
-Item 8 also needs words for the refusals. For `not_in_our_bibles`: "This book is not in the Bibles swiStory uses. They have the 66 books shared by most Christian Bibles." For `too_long`: "This passage is too long for one story book. Choose a shorter part of it."
+Item 8 also needs words for the refusals. For `not_in_our_bibles`: "This book is not in the Bibles swiStories uses. They have the 66 books shared by most Christian Bibles." For `too_long`: "This passage is too long for one story book. Choose a shorter part of it."
 
 ## 10. What the item owns
 

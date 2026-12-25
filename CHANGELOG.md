@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Bible lookup (roadmap item 5): a written reference such as Luke 15:3-7 gives its exact words from the World English Bible or the King James Version, both kept in the repo, and a made-up reference is refused with the reason. No screen uses it yet.
 - Read mode (roadmap item 4): a story book reads from its cover to the end like a paper book, on a tablet or a phone, with a page turn, a picture that moves gently and answers a tap, Read to me with each word lit as it is spoken, and Talk about it at the end. The sample book and My books now open in it.
 - Sign in and the creator shell (roadmap item 3): sign in by email code or Google, consent to the terms and the privacy notice, the header with both balances and the four steps, My books, Settings with a way to delete the account (also open to somebody who does not accept new terms), the landing page, the sample book to read, and first drafts of the terms and the privacy notice. The product is now named swiStories, at swistories.com.
 - The book contract (roadmap item 2): the book's shape, the tables for all of Release 1, the provider boundary with a mock for each capability, the file store and the book store, and a sample book with placeholder pictures and a real read-aloud narration timed word by word.
