@@ -45,7 +45,7 @@ Each is also marked "(my call)" in the design doc, except 19 to 22, which came u
 10. Env values are parsed on first use, not at import, so `ci` can build with none set. SwiVerse parses at import.
 11. No proxy and no sign in here (item 3). The old no-op `middleware.ts` is deleted.
 12. The Trigger.dev project ref comes from `TRIGGER_PROJECT_REF`, with a placeholder until the project exists.
-13. With no Resend key, email is recorded and not sent. The default from address is `swiStory <hello@swistories.com>` until `EMAIL_FROM` is set.
+13. With no Resend key, email is recorded and not sent. The default from address is `swiStory <noreply@swistories.com>` until `EMAIL_FROM` is set.
 14. The provider registry and mock adapters are left to item 2, as the roadmap splits it (the direction design lists them under project 1).
 15. Vitest runs from the root with a project per workspace. No coverage threshold yet.
 16. `ci` also runs `db:check` and the build.
