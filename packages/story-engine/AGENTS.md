@@ -2,7 +2,7 @@
 
 ## Overview
 
-Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, the Bible lookup, and later the job stages, the prompts, and the downloads.
+Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, the Bible lookup, the downloads, and later the job stages and the prompts.
 
 The design is `docs/superpowers/specs/2026-12-24-book-contract-design.md`.
 
@@ -18,12 +18,12 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 | `sample/` | The sample book, its files, `makeSampleBook` | 2 |
 | `bible/` | The Bible lookup: a written reference to the words of the WEB or the KJV | 5 |
 | `stages/` | | 6 |
-| `export/` | | 7 |
+| `export/` | A download of an approved book: the PDF, the cover with or without its title, each page's picture. The title drawn on the cover, its fonts, and a try-out script. | 7 |
 | `providers/anthropic*`, `prompts/` | | 10 |
 | `providers/fal-image*`, `styles/` | | 11 |
 | `providers/fal-voice*` | | 12 |
 
-`contract` and `sample/book` are plain data and Zod: safe in a browser bundle. `providers`, `store`, and `sample` are for the server.
+`contract` and `sample/book` are plain data and Zod: safe in a browser bundle. `providers`, `store`, `sample`, and `export` are for the server.
 
 ## Conventions
 
@@ -40,6 +40,10 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - Store functions do not ask who is calling. An app reads the book with `getBook(db, id, { ownerId })` first.
 - Bible verses come from the lookup, never from a model, and no verse words are stored on a book.
 - Ask `@swistory/story-engine/bible`: `lookUpPassage(reference, translation)`, or `lookUpClosingVerse` for the end page. `found: false` with a `reason` is an answer, not an error; show it. `absent` lists verses the passage skips because that Bible has no words for them.
+- Ask `@swistory/story-engine/export` for a download: `makeBookPdf`, `makeCoverPicture`, `makePagePicture`, or `drawCoverTitle` for a cover nobody has approved yet. A `DownloadError` names the part a grown-up knows, never a file key.
+- The first three check the approval when they run. A route still reads the book for its owner first.
+- A download is made when asked for and nothing is stored.
+- The cover's title is drawn by `drawCoverTitle`, never in the browser, so what the grown-up approves is what prints.
 
 ## Gotchas
 
@@ -50,10 +54,16 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - `@anthropic-ai/sdk` is already a dependency here for item 10. Nothing imports it yet.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.
 - Never edit `bible/text/` by hand: `bible/make/` writes it from the zips in `bible/source/`, and a test compares the two. Only `bible/text/load.ts` may import a book's file, so that a book loads only when it is asked for.
+- Never edit `export/fonts/font-files.ts` by hand: `export/fonts/write-fonts.ts` makes it from the `.woff` files beside it.
+- PDFKit reads only the static `.woff` fonts. It throws on a `.woff2`.
+- `pdfkit` and `@napi-rs/canvas` must stay outside a Next.js bundle: an app that asks for a download lists both in `serverExternalPackages`.
+- The canvas decoder draws part of a cut picture and says nothing. Open a picture only with `readPicture` or `openPicture` (`export/pictures.ts`), which check that the file is whole.
 
 ## Commands
 
 ```bash
 npx vitest run packages/story-engine        # from the repo root
 npx tsx packages/story-engine/bible/make/write-text.ts   # writes bible/text again from the zips
+npx tsx packages/story-engine/export/fonts/write-fonts.ts                  # writes export/fonts/font-files.ts again
+npx tsx packages/story-engine/export/try-out/write-downloads.ts <folder>   # every download of the sample, to look at
 ```
