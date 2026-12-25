@@ -24,7 +24,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 4 | Read mode | 2 | 2 | Done (2026-12-25, #10) |
 | 5 | The Bible lookup | 2 | 2 | Done (2026-12-25, #11) |
 | 6 | The making job | 2 | 2 | Design ready |
-| 7 | Downloads | 2 | 2 | To do |
+| 7 | Downloads | 2 | 2 | Design ready |
 | 8 | Create and the story plan | 3 | 3 | To do |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | To do |
 | 10 | Real words | 3 | 5, 6 | To do |
