@@ -13,6 +13,7 @@ import { BookStoreError, deleteBook, listBooks, type BookSummary } from "@swisto
 import { bookFiles } from "./book-files";
 import { errorCodes, getAccount, requireAccount } from "./gate";
 import { goTo } from "./go-to";
+import { patientFiles } from "./patient-files";
 
 export type DeleteResult = {
   status: "error";
@@ -34,20 +35,34 @@ async function hasOpenJob(accountId: string): Promise<boolean> {
   return open.length > 0;
 }
 
+/** The account's books, or why none may be deleted now. */
+async function findBooks(accountId: string): Promise<BookSummary[] | "still_making" | "failed"> {
+  try {
+    const books = await listBooks(getDb(), accountId);
+    const making = books.some(({ state }) => state === "making") || (await hasOpenJob(accountId));
+    return making ? "still_making" : books;
+  } catch (error) {
+    // Only the code: Drizzle's message quotes the values of the query.
+    console.error("Deleting an account failed:", errorCodes(error)[0] ?? "unknown");
+    return "failed";
+  }
+}
+
 /** Removes the books one by one and stops at the first that fails. False when one did. */
 async function deleteBooks(books: BookSummary[]): Promise<boolean> {
-  const files = bookFiles();
   for (const { id } of books) {
+    const { files, left } = patientFiles(bookFiles());
     try {
       await deleteBook(getDb(), files, id);
     } catch (error) {
       // Already deleted, in another tab.
       if (error instanceof BookStoreError && error.code === "not_found") continue;
-      if (error instanceof AggregateError) {
-        // Its rows are gone, so this line is all that says where the files left behind are: books/<id>/.
-        console.error("A deleted book's files could not all be removed:", id);
+      // Files are removed after the rows, so with one left the book is gone, and this line is all
+      // that says where the file is. The error's class cannot tell: a refused connection has the same.
+      if (left.length > 0) {
+        const keys = left.map(({ key }) => key);
+        console.error("Files of a deleted book could not be removed:", keys, left[0]!.reason);
       } else {
-        // Only the code: Drizzle's message quotes the values of the query.
         console.error("Deleting a book failed:", id, errorCodes(error)[0] ?? "unknown");
       }
       return false;
@@ -56,9 +71,27 @@ async function deleteBooks(books: BookSummary[]): Promise<boolean> {
   return true;
 }
 
+/** Why the account's books are not all gone, or null when they are. */
+async function clearBooks(accountId: string): Promise<DeleteResult["code"] | null> {
+  // Twice, for a book or a job started in another tab while the first ones were being deleted.
+  for (let pass = 1; pass <= 2; pass++) {
+    const books = await findBooks(accountId);
+    if (typeof books === "string") return books;
+    if (books.length === 0) return null;
+    if (!(await deleteBooks(books))) return "failed";
+  }
+
+  const books = await findBooks(accountId);
+  if (typeof books === "string") return books;
+  if (books.length === 0) return null;
+  console.error("Deleting an account stopped: new books keep appearing");
+  return "failed";
+}
+
 /**
  * Deletes the account, its books, and their files. Every check comes before the first thing is
- * removed, and the sign in record goes last: while it stands, pressing again finishes the rest.
+ * removed, and the sign in record goes last: while it stands, pressing again finishes the
+ * rest, except files the log already names as left behind.
  */
 export async function deleteAccount(input: { email: string }): Promise<DeleteResult> {
   const account = await requireAccount();
@@ -72,16 +105,8 @@ export async function deleteAccount(input: { email: string }): Promise<DeleteRes
   const admin = getAuthAdmin();
   if (!admin) return refuse("not_switched_on");
 
-  let books: BookSummary[];
-  try {
-    books = await listBooks(getDb(), account.id);
-    if (books.some(({ state }) => state === "making") || (await hasOpenJob(account.id))) return refuse("still_making");
-  } catch (error) {
-    console.error("Deleting an account failed:", errorCodes(error)[0] ?? "unknown");
-    return refuse("failed");
-  }
-
-  if (!(await deleteBooks(books))) return refuse("failed");
+  const stopped = await clearBooks(account.id);
+  if (stopped) return refuse(stopped);
 
   try {
     // The database then removes the account's row and all that is the person's, and keeps the

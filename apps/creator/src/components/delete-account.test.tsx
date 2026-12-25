@@ -102,6 +102,22 @@ describe("DeleteAccount", () => {
     expect(signInAgain).toHaveBeenCalledOnce();
   });
 
+  it("says so when signing out for it gets no answer, and can be pressed again", async () => {
+    deleteAccount.mockResolvedValue({ status: "error", code: "sign_in_again" });
+    signInAgain.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await open();
+    await press();
+    const again = () => screen.getByRole("button", { name: "Sign in again" });
+    await userEvent.click(again());
+
+    expect(screen.getByText("We could not sign you out. Try again.")).toHaveAttribute("role", "alert");
+    expect(again()).toHaveFocus();
+
+    await userEvent.click(again());
+    expect(signInAgain).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("We could not sign you out. Try again.")).not.toBeInTheDocument();
+  });
+
   it("says so when no answer comes back at all", async () => {
     deleteAccount.mockRejectedValue(new TypeError("Failed to fetch"));
     await open();

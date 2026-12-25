@@ -22,6 +22,7 @@ function ConfirmPanel({ onClose }: { onClose: () => void }) {
   const [failed, setFailed] = useState<DeleteResult["code"] | null>(null);
   const [deleting, startDeleting] = useTransition();
   const [leaving, startLeaving] = useTransition();
+  const [cannotLeave, setCannotLeave] = useState(false);
 
   // The button that opened this is gone, and what will be lost should be read first.
   useEffect(() => heading.current?.focus(), []);
@@ -30,6 +31,7 @@ function ConfirmPanel({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     if (deleting) return;
     setFailed(null);
+    setCannotLeave(false);
     startDeleting(async () => {
       try {
         setFailed((await deleteAccount({ email })).code);
@@ -38,6 +40,18 @@ function ConfirmPanel({ onClose }: { onClose: () => void }) {
         // that never came; pressing again is safe.
         unstable_rethrow(error);
         setFailed("failed");
+      }
+    });
+  }
+
+  function leave() {
+    setCannotLeave(false);
+    startLeaving(async () => {
+      try {
+        await signInAgain();
+      } catch (error) {
+        unstable_rethrow(error);
+        setCannotLeave(true);
       }
     });
   }
@@ -83,10 +97,16 @@ function ConfirmPanel({ onClose }: { onClose: () => void }) {
       </Field>
       {failed && failed !== "email_mismatch" && <Alert>{MESSAGES[failed]}</Alert>}
       {failed === "sign_in_again" && (
-        <Button className="self-start" disabled={leaving} onClick={() => startLeaving(async () => void (await signInAgain()))}>
+        <Button
+          className="self-start data-disabled:opacity-50"
+          disabled={leaving}
+          focusableWhenDisabled
+          onClick={leave}
+        >
           Sign in again
         </Button>
       )}
+      {cannotLeave && <Alert>We could not sign you out. Try again.</Alert>}
       <div className="flex flex-wrap gap-2.5">
         {/* It keeps focus while it works, so the next thing said is heard from here. */}
         <Button

@@ -5,6 +5,7 @@ import { PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
 import { createMemoryStore, type FileStore } from "@swistory/shared/storage";
 import { makeSampleBook } from "@swistory/story-engine/sample";
 import type * as Store from "@swistory/story-engine/store";
+import { listBooks } from "@swistory/story-engine/store";
 import { openTestDb, testDb } from "@/testing/db";
 import { redirectFrom } from "@/testing/navigation";
 import { deleteAccount, signInAgain } from "./delete-account-actions";
@@ -228,29 +229,45 @@ describe("deleteAccount", () => {
     expect(await redirectFrom(() => press("  Parent@Example.COM "))).toBe("/sign-in?notice=account_deleted");
   });
 
-  it("stops at a file it cannot remove, names the book in the log, and a second press finishes", async () => {
-    let refused = false;
+  it.each([1, 2])("finishes in the same run when removing a file fails %i times", async (times) => {
+    const tries = new Map<string, number>();
+    const [stubborn] = filesOf(bookIds[0]!);
     onRemove = async (key) => {
-      if (refused) return;
-      refused = true;
-      throw new Error(`No answer for ${key}`);
+      tries.set(key, (tries.get(key) ?? 0) + 1);
+      if (key === stubborn && tries.get(key)! <= times) throw new Error("No answer");
+    };
+
+    expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
+
+    expect(tries.get(stubborn!)).toBe(times + 1);
+    for (const bookId of bookIds) expect(filesOf(bookId)).toEqual([]);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("stops at files it cannot remove, and logs which; a second press deletes the account but not those files", async () => {
+    // The book deleted first is the one listed first: the last changed.
+    const [first] = await listBooks(testDb().db, id);
+    const stubborn = filesOf(first!.id).slice(0, 2);
+    onRemove = async (key) => {
+      if (stubborn.includes(key)) throw Object.assign(new Error(`No answer for ${EMAIL}`), { name: "AccessDenied" });
     };
 
     expect(await press()).toEqual({ status: "error", code: "failed" });
 
-    const [left] = await booksOf(id);
-    const goneId = bookIds.find((bookId) => bookId !== left!.id)!;
-    expect(await booksOf(id)).toHaveLength(1);
-    // The one refused is still there, and only the log says where.
-    expect(filesOf(goneId)).toHaveLength(1);
-    expect(log.mock.calls).toEqual([["A deleted book's files could not all be removed:", goneId]]);
+    expect(log).toHaveBeenCalledOnce();
+    const [message, keys, reason] = log.mock.calls[0]!;
+    expect([message, reason]).toEqual(["Files of a deleted book could not be removed:", "AccessDenied"]);
+    expect([...(keys as string[])].sort()).toEqual([...stubborn].sort());
+    expect((await booksOf(id)).map((book) => book.id)).toEqual(bookIds.filter((bookId) => bookId !== first!.id));
     expect(calls.filter((call) => call !== "file")).toEqual([]);
     expect(await accountRows(id)).toHaveLength(1);
 
+    onRemove = async () => {};
     expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
     expect(await booksOf(id)).toEqual([]);
-    expect(filesOf(left!.id)).toEqual([]);
     expect(await accountRows(id)).toEqual([]);
+    // STILL THERE, though the second press succeeded: no row names them, so only the log can.
+    expect([...filesOf(first!.id)].sort()).toEqual([...stubborn].sort());
   });
 
   it("stops when a book's rows cannot be removed, with its id and a code in the log", async () => {
@@ -260,6 +277,16 @@ describe("deleteAccount", () => {
 
     expect(log.mock.calls).toEqual([["Deleting a book failed:", expect.any(String), "57014"]]);
     expect(bookIds).toContain(log.mock.calls[0]![1]);
+    await expectAllThere();
+  });
+
+  it("does not call a book gone when the database refused the connection", async () => {
+    // Node's own error for a refused connection is an AggregateError, as a file failure's is.
+    storeFailure = Object.assign(new AggregateError([new Error("::1"), new Error("127.0.0.1")]), { code: "ECONNREFUSED" });
+
+    expect(await press()).toEqual({ status: "error", code: "failed" });
+
+    expect(log.mock.calls).toEqual([["Deleting a book failed:", expect.any(String), "ECONNREFUSED"]]);
     await expectAllThere();
   });
 
@@ -275,6 +302,65 @@ describe("deleteAccount", () => {
     expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
     expect(log).not.toHaveBeenCalled();
     expect(await accountRows(id)).toEqual([]);
+  });
+
+  /** Runs `work` in another tab, while the first file is being removed. */
+  function meanwhile(work: () => Promise<unknown>) {
+    let started = false;
+    onRemove = async () => {
+      if (started) return;
+      started = true;
+      await work();
+    };
+  }
+
+  it("deletes a book that appeared in between, with its files", async () => {
+    let late = "";
+    meanwhile(async () => (late = (await makeSampleBook(testDb().db, files, id)).id));
+
+    expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
+
+    expect(late).not.toBe("");
+    expect(filesOf(late)).toEqual([]);
+    expect(await booksOf(id)).toEqual([]);
+    expect(calls.lastIndexOf("file")).toBeLessThan(calls.indexOf(`admin ${id}`));
+  });
+
+  it.each(["making", "queued", "running"] as const)("stops when something %s appeared in between", async (state) => {
+    const { db } = testDb();
+    let late = "";
+    meanwhile(async () => {
+      late = (await makeSampleBook(db, files, id)).id;
+      if (state === "making") await db.update(books).set({ state }).where(eq(books.id, late));
+      else await db.insert(jobs).values({ accountId: id, bookId: late, kind: "page_picture", state });
+    });
+
+    expect(await press()).toEqual({ status: "error", code: "still_making" });
+
+    expect((await booksOf(id)).map((book) => book.id)).toEqual([late]);
+    expect(filesOf(late).length).toBeGreaterThan(0);
+    expect(await accountRows(id)).toHaveLength(1);
+    expect(calls.filter((call) => call !== "file")).toEqual([]);
+  });
+
+  it("gives up when books keep appearing, and keeps the account", async () => {
+    const seen = new Set<string>();
+    onRemove = async (key) => {
+      const bookId = key.split("/")[1]!;
+      if (seen.has(bookId)) return;
+      seen.add(bookId);
+      await makeSampleBook(testDb().db, files, id);
+    };
+
+    expect(await press()).toEqual({ status: "error", code: "failed" });
+
+    expect(await accountRows(id)).toHaveLength(1);
+    expect((await booksOf(id)).length).toBeGreaterThan(0);
+    expect(calls.filter((call) => call !== "file")).toEqual([]);
+    expect(log.mock.calls).toEqual([["Deleting an account stopped: new books keep appearing"]]);
+
+    onRemove = async () => {};
+    expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
   });
 
   it("keeps the session when the sign in record cannot be removed, and a second press finishes", async () => {
