@@ -19,7 +19,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
-| 2 | The book contract, the schema, and the sample book | 1 | 1 | PR open (`plans/2026-12-24-book-contract-handoff.md`) |
+| 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
 | 3 | Sign in and the creator shell | 2 | 2 | To do |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
