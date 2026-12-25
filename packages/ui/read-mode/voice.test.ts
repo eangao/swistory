@@ -332,7 +332,56 @@ describe("the device stopping the voice", () => {
   });
 });
 
+describe("the device starting the voice", () => {
+  it("is stopped again while the take is paused, keeps its place, and is not told", async () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.sound();
+    audio.currentTime = 2.5;
+    voice.pause();
+    await flush();
+    audio.playFromOutside();
+    await flush();
+
+    expect(audio.paused).toBe(true);
+    expect(calls(events)).toEqual([]);
+
+    voice.play({ url: URL_1, take: 1 });
+    await flush();
+    expect(audio.paused).toBe(false);
+    expect(audio.currentTime).toBe(2.5);
+    expect(calls(events)).toEqual([]);
+  });
+
+  it("is stopped again after the voice has ended", async () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.sound();
+    audio.end();
+    audio.playFromOutside();
+    await flush();
+
+    expect(audio.paused).toBe(true);
+    expect(events.onEnded).toHaveBeenCalledTimes(1);
+    expect(events.onInterrupted).not.toHaveBeenCalled();
+  });
+});
+
 describe("unlock", () => {
+  it("is silent, and its own late events stop nothing that plays after it", async () => {
+    const { audio, events, voice } = setUp();
+    voice.unlock(URL_1);
+    await flush();
+    expect(audio.paused).toBe(true);
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+
+    voice.unlock(URL_1);
+    voice.play({ url: URL_1, take: 1 });
+    await flush();
+    expect(audio.paused).toBe(false);
+    expect(calls(events)).toEqual([]);
+  });
+
   it("starts and stops the element at once, and tells nothing", async () => {
     const { audio, events, voice } = setUp();
     voice.unlock(URL_1);

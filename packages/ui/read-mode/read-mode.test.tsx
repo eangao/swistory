@@ -3,6 +3,7 @@ import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within }
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { gsap } from "../lib/gsap";
+import { READ_AGAIN_AFTER_MS } from "./bars";
 import * as chime from "./chime";
 import { ReadMode, type ReadModeProps } from "./read-mode";
 import type { ReadBook } from "./read-book";
@@ -84,6 +85,12 @@ async function look(options?: Options) {
   return shown;
 }
 
+/** The time that Read again waits before it takes a press. */
+function letReadAgainWake() {
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, "now").mockImplementation(() => now() + READ_AGAIN_AFTER_MS);
+}
+
 function hideWindow() {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
   fireEvent(document, new Event("visibilitychange"));
@@ -102,9 +109,18 @@ describe("reading from the cover to the end", () => {
 
     expect(place()).toBe("The End");
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    letReadAgainWake();
     await press("Read again");
     expect(place()).toBe("The cover");
     expect(button("I will read it myself")).toBeInTheDocument();
+  });
+
+  it("stays at the end when Next is pressed once more than there are pages", async () => {
+    await look({ moreBooksHref: "/more" });
+    for (let page = 1; page <= 6; page++) await press("Next");
+    await press("Read again");
+
+    expect(place()).toBe("The End");
   });
 
   it("goes back, from the end to the cover", async () => {
@@ -233,6 +249,16 @@ describe("Read to me", () => {
     expect(audio.paused).toBe(true);
 
     await press("Next");
+    expect(audio.paused).toBe(true);
+    expect(button("Read to me")).toBeInTheDocument();
+  });
+
+  it("stays silent on a new page when the device starts the sound by itself", async () => {
+    const { audio } = await listen();
+    await press("Pause");
+    await press("Next");
+    await act(async () => audio.playFromOutside());
+
     expect(audio.paused).toBe(true);
     expect(button("Read to me")).toBeInTheDocument();
   });
@@ -392,6 +418,34 @@ describe("the lit word", () => {
 
     expect(audio.paused).toBe(false);
     expect(lit()).toBeNull();
+  });
+});
+
+describe("Enter held down", () => {
+  it("presses a button once", async () => {
+    await look();
+    button("Next").focus();
+    await userEvent.keyboard("{Enter>8/}");
+    expect(place()).toBe("Page 2 of 6");
+
+    await userEvent.keyboard("{Enter}");
+    expect(place()).toBe("Page 3 of 6");
+  });
+
+  it("is left alone outside Read mode", async () => {
+    const pressed = vi.fn();
+    render(
+      <>
+        <button type="button" onClick={pressed}>
+          Outside
+        </button>
+        {readMode()}
+      </>,
+    );
+    button("Outside").focus();
+    await userEvent.keyboard("{Enter>3/}");
+
+    expect(pressed).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -573,6 +627,7 @@ describe("the focus", () => {
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toHaveTextContent("The End");
 
+    letReadAgainWake();
     await press("Read again");
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toHaveTextContent(theShepherd.title);
@@ -600,7 +655,9 @@ it("makes no GSAP call with reduced motion, from cover to end", async () => {
     await press("Next");
   }
   expect(place()).toBe("The End");
+  letReadAgainWake();
   await press("Read again");
+  expect(place()).toBe("The cover");
   unmount();
 
   for (const spy of spies) expect(spy).not.toHaveBeenCalled();

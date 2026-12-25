@@ -37,6 +37,8 @@ export class FakeAudio extends EventTarget {
 
   /** Rejected by the test for a browser that refuses: `audio.play.mockRejectedValueOnce(...)`. */
   play = vi.fn((): Promise<void> => {
+    // The event comes later, as in a browser, and only when it was not playing already.
+    if (this.paused) queueMicrotask(() => this.dispatchEvent(new Event("play")));
     this.paused = false;
     return new Promise((resolve, reject) => {
       this.plays.push({ resolve, reject });
@@ -55,6 +57,11 @@ export class FakeAudio extends EventTarget {
 
   removeAttribute(name: string): void {
     if (name === "src") this.#src = "";
+  }
+
+  /** A headset or the lock screen starts it, past everything of ours. */
+  playFromOutside(): void {
+    this.play().catch(() => {});
   }
 
   /** The sound is heard. */

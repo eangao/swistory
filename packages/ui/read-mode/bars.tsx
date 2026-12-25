@@ -140,6 +140,9 @@ export function PageControls(props: PageControlsProps) {
   );
 }
 
+/** A second quick press on Next lands on Read again, which has just taken its place. */
+export const READ_AGAIN_AFTER_MS = 600;
+
 export type EndControlsProps = {
   onBack: () => void;
   onReadAgain: () => void;
@@ -148,17 +151,30 @@ export type EndControlsProps = {
 };
 
 export function EndControls({ onBack, onReadAgain, moreBooksHref }: EndControlsProps) {
+  const awakeAt = useRef(Infinity);
+
+  useEffect(() => {
+    awakeAt.current = performance.now() + READ_AGAIN_AFTER_MS;
+  }, []);
+
   return (
     <div className={BOTTOM_BAR}>
       <BackButton onBack={onBack} />
-      <button type="button" onClick={onReadAgain} className={cn(BIG_BUTTON, YELLOW, BAR_WORDS)}>
-        Read again
-      </button>
+      {/* Before Read again: the last place in the row was Next's, and this one leaves the book. */}
       {moreBooksHref && (
-        <a href={moreBooksHref} className={cn(BIG_BUTTON, WHITE, BAR_WORDS, "landscape:ml-auto")}>
+        <a href={moreBooksHref} className={cn(BIG_BUTTON, WHITE, BAR_WORDS)}>
           More books
         </a>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          if (performance.now() >= awakeAt.current) onReadAgain();
+        }}
+        className={cn(BIG_BUTTON, YELLOW, BAR_WORDS)}
+      >
+        Read again
+      </button>
     </div>
   );
 }

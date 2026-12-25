@@ -84,6 +84,10 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
     const take = stop();
     if (take !== null) events.onInterrupted(take);
   });
+  on("play", () => {
+    // A headset or the lock screen started it. The play of an unlock is paused again by now.
+    if (playing === null && !audio.paused) audio.pause();
+  });
   on("playing", stopWaiting);
   on("waiting", () => {
     if (playing !== null) waitForSound();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { EndControls, PageControls, TopBar } from "./bars";
 import { createChime, type Chime } from "./chime";
 import { CoverScreen } from "./cover-screen";
@@ -34,6 +34,12 @@ function keepFocus(arriving: HTMLElement | undefined) {
   const focused = document.activeElement;
   if (focused && focused !== document.body && !focused.closest("[inert]")) return;
   arriving?.focus({ preventScroll: true });
+}
+
+/** A held Enter would press a button again and again, and run through the book. */
+function pressOnce(event: KeyboardEvent) {
+  if (event.key !== "Enter" || !event.repeat) return;
+  if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
 }
 
 /** A story book, read from its cover to its end, over the whole window. */
@@ -184,7 +190,7 @@ export function ReadMode({ book, settings, backHref, moreBooksHref, closingVerse
   );
 
   return (
-    <div ref={rootRef} className="fixed inset-0 overflow-hidden bg-swi-primary">
+    <div ref={rootRef} onKeyDown={pressOnce} className="fixed inset-0 overflow-hidden bg-swi-primary">
       <p role="status" className="sr-only">
         {placeName}
       </p>

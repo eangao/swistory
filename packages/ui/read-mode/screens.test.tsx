@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
-import { EndControls, PageControls, TopBar } from "./bars";
+import { EndControls, PageControls, READ_AGAIN_AFTER_MS, TopBar } from "./bars";
 import { CoverScreen } from "./cover-screen";
 import { EndSheet } from "./end-sheet";
 import { PageSheet } from "./page-sheet";
@@ -289,16 +289,48 @@ describe("PageControls", () => {
 
 describe("EndControls", () => {
   it("goes back and reads again, with no More books without an address", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
     const onBack = vi.fn();
     const onReadAgain = vi.fn();
     render(<EndControls onBack={onBack} onReadAgain={onReadAgain} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    now.mockReturnValue(1000 + READ_AGAIN_AFTER_MS);
     await userEvent.click(screen.getByRole("button", { name: "Read again" }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(onReadAgain).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("More books")).toBeNull();
+  });
+
+  it("takes no press on Read again just after it appears: it lies where Next was", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const onReadAgain = vi.fn();
+    const { rerender } = render(<EndControls onBack={() => {}} onReadAgain={onReadAgain} />);
+    const readAgain = screen.getByRole("button", { name: "Read again" });
+
+    await userEvent.click(readAgain);
+    now.mockReturnValue(1000 + READ_AGAIN_AFTER_MS - 1);
+    // Drawn again, it does not start to count again.
+    rerender(<EndControls onBack={() => {}} onReadAgain={onReadAgain} />);
+    await userEvent.click(readAgain);
+    expect(onReadAgain).not.toHaveBeenCalled();
+
+    now.mockReturnValue(1000 + READ_AGAIN_AFTER_MS);
+    await userEvent.click(readAgain);
+    expect(onReadAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it("has Read again last, never the link that leaves the book", () => {
+    const { container } = render(<EndControls onBack={() => {}} onReadAgain={() => {}} moreBooksHref="/books" />);
+    const controls = [...container.querySelectorAll("a, button")];
+
+    expect(controls.map((control) => control.getAttribute("aria-label") ?? control.textContent)).toEqual([
+      "Back",
+      "More books",
+      "Read again",
+    ]);
+    for (const control of controls) expect(control.className).not.toContain("ml-auto");
   });
 
   it("links to more books at the address it is given", () => {
