@@ -30,7 +30,7 @@ export function PageWords({ text, ageBand, litWord }: PageWordsProps) {
 
   return (
     <div ref={boxRef} data-scrolls className={SHEET_WORDS}>
-      <p className={cn("my-auto leading-[1.45]", SIZES[ageBand])}>
+      <p className={cn("my-auto", SIZES[ageBand], "leading-[1.45]")}>
         {toPieces(text).map((piece, index) =>
           piece.word === null ? (
             piece.text

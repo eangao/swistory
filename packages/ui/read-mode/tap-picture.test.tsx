@@ -106,6 +106,14 @@ describe("the tap", () => {
     expect(onTap).toHaveBeenCalledTimes(1);
   });
 
+  it("cuts a long label to two lines when beside, and still names it in full", () => {
+    const label = "Nebuchadnezzar's extraordinarily-magnificent golden-and-silver statue-of-himself";
+    showPicture({ ...withSpot, tap: { ...withSpot.tap, label } });
+
+    expect(screen.getByRole("button", { name: `Tap ${label}!` })).toBe(labelButton());
+    expect(screen.getByText(`Tap ${label}!`)).toHaveClass("landscape:line-clamp-2");
+  });
+
   it("still answers when the picture failed", async () => {
     const { container, image, onTap } = showPicture(withSpot);
     fireEvent.error(image);

@@ -5,14 +5,17 @@
 export const FOCUS_ON_BLUE =
   "outline-none focus-visible:outline-4 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-swi-accent";
 
-/** A big button or link. A colour and a shape go with it. */
-export const BIG_BUTTON = `inline-flex min-h-swi-touch-read shrink-0 cursor-pointer items-center justify-center rounded-swi-pill font-display text-center font-bold leading-none text-swi-ink ${FOCUS_ON_BLUE}`;
+/**
+ * A big button or link. A colour and a shape go with it, and with a size its line height, after it:
+ * cn() drops a `leading-*` that comes before a `text-[..px]`.
+ */
+export const BIG_BUTTON = `inline-flex min-h-swi-touch-read shrink-0 cursor-pointer items-center justify-center rounded-swi-pill font-display text-center font-bold text-swi-ink ${FOCUS_ON_BLUE}`;
 export const YELLOW = "bg-swi-accent";
 export const WHITE = "bg-swi-surface";
 
 /** In a bottom bar: shares the width when stacked, as wide as its words when beside. */
 export const BAR_WORDS =
-  "min-w-0 flex-1 gap-2 px-2 text-[20px] landscape:flex-none landscape:gap-3 landscape:px-8 landscape:text-[26px]";
+  "min-w-0 flex-1 gap-2 px-2 text-[20px] leading-none landscape:flex-none landscape:gap-3 landscape:px-8 landscape:text-[26px]";
 
 /**
  * The white sheet. It fills the positioned element it is put in, up to its largest size on a

@@ -34,9 +34,12 @@ export function PictureFrame({ picture, alt, frameRef, movingRef, className, chi
       >
         <picture className="contents">
           <img
-            // Drawn by the server or cached, it can be complete before React listens for its load.
+            // Drawn by the server or cached, it can be complete before React listens for its load. The class
+            // is changed here as well, to what the next render gives: a turn copies the sheet before that.
             ref={(image) => {
-              if (image?.complete && image.naturalWidth > 0) setLoaded(true);
+              if (!image?.complete || image.naturalWidth === 0) return;
+              image.classList.replace("opacity-0", "opacity-100");
+              setLoaded(true);
             }}
             src={picture.url}
             alt={alt}

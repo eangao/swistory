@@ -15,7 +15,7 @@ export type CoverScreenProps = {
 };
 
 const COVER_BUTTON =
-  "w-full gap-3 px-8 text-[24px] landscape:w-auto landscape:self-start landscape:[@media(max-height:500px)]:text-[22px]";
+  "w-full gap-3 px-8 text-[24px] leading-none landscape:w-auto landscape:self-start landscape:[@media(max-height:500px)]:text-[22px]";
 const FIRST_BUTTON =
   "landscape:min-h-20 landscape:text-[30px] landscape:[@media(max-height:500px)]:min-h-swi-touch-read";
 

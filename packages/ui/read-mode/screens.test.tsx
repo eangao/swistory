@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
+import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { EndControls, PageControls, TopBar } from "./bars";
 import { CoverScreen } from "./cover-screen";
 import { EndSheet } from "./end-sheet";
@@ -118,6 +118,12 @@ describe("PageWords", () => {
 
     rerender(<PageWords text={TEXT} ageBand="3-5" litWord={null} />);
     expect(lit(container)).toEqual([]);
+  });
+
+  it.each(["3-5", "6-8", "9-12"] as const)("keeps its line height at the size for %s", (ageBand) => {
+    const { container } = render(<PageWords text={TEXT} ageBand={ageBand} litWord={null} />);
+
+    expect(container.querySelector("p")).toHaveClass("leading-[1.45]");
   });
 
   it("scrolls its own box to a lit word that is out of view, and only then", () => {
@@ -302,6 +308,33 @@ describe("EndControls", () => {
   });
 });
 
+it("every big button with words keeps its line height beside its size", () => {
+  const nothing = () => {};
+  render(
+    <>
+      <CoverScreen book={theShepherd} backHref="/books" onReadToMe={nothing} onReadMyself={nothing} />
+      <CoverScreen book={theHonesty} backHref="/books" onReadToMe={nothing} onReadMyself={nothing} />
+      <PageControls
+        page={1}
+        of={6}
+        hasVoice
+        saysPause
+        callsForNext={false}
+        onBack={nothing}
+        onReadToMe={nothing}
+        onPause={nothing}
+        onNext={nothing}
+      />
+      <EndControls onBack={nothing} onReadAgain={nothing} moreBooksHref="/more" />
+    </>,
+  );
+
+  for (const name of ["Read to me", "I will read it myself", "Read the book", "Pause", "Next", "Read again"]) {
+    expect(screen.getByRole("button", { name })).toHaveClass("leading-none");
+  }
+  expect(screen.getByRole("link", { name: "More books" })).toHaveClass("leading-none");
+});
+
 describe("PictureFrame", () => {
   const picture = { url: "/files/page.png", width: 1024, height: 768 };
 
@@ -334,6 +367,27 @@ describe("PictureFrame", () => {
     render(<PictureFrame picture={picture} alt="A hill" />);
 
     expect(screen.getByRole("img", { name: "A hill" })).not.toHaveClass("opacity-0");
+  });
+
+  it("shows it at once, so a page turn that copies the sheet as it arrives copies a picture that shows", () => {
+    alreadyComplete(1024);
+    const copies: HTMLElement[] = [];
+    function CopiesAtOnce() {
+      const sheetRef = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => {
+        copies.push(sheetRef.current!.cloneNode(true) as HTMLElement);
+      }, []);
+      return (
+        <div ref={sheetRef}>
+          <PictureFrame picture={picture} alt="A hill" />
+        </div>
+      );
+    }
+    render(<CopiesAtOnce />);
+
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.querySelector("img")).not.toHaveClass("opacity-0");
+    expect(copies[0]!.querySelector("img")!.className).toBe(screen.getByRole("img", { name: "A hill" }).className);
   });
 
   it("does not show one that had already failed", () => {

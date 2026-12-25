@@ -84,7 +84,8 @@ export function TapPicture({ page, drifting, onTap }: TapPictureProps) {
         onClick={() => answer(spot ? { x: spot.x, y: spot.y } : MIDDLE)}
         className="min-h-swi-touch w-full cursor-pointer rounded-swi-pill bg-swi-accent-soft px-3 text-center text-[18px] leading-tight font-bold text-swi-accent-ink outline-none focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid landscape:min-h-14 landscape:[@media(max-height:500px)]:min-h-swi-touch landscape:[@media(max-height:500px)]:text-[15px]"
       >
-        {`Tap ${tap.label}!`}
+        {/* Beside, the sheet has room for two lines; a screen reader still has the whole label. */}
+        <span className="wrap-break-word landscape:line-clamp-2">{`Tap ${tap.label}!`}</span>
       </button>
     </div>
   );

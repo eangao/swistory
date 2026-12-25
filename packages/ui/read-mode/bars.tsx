@@ -130,7 +130,7 @@ export function PageControls(props: PageControlsProps) {
         className={cn(
           BIG_BUTTON,
           callsForNext ? YELLOW : WHITE,
-          "ml-auto w-swi-touch-read gap-2 text-[26px] landscape:w-auto landscape:pr-7 landscape:pl-8",
+          "ml-auto w-swi-touch-read gap-2 text-[26px] leading-none landscape:w-auto landscape:pr-7 landscape:pl-8",
         )}
       >
         <span className={WORD_WHEN_BESIDE}>Next</span>
