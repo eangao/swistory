@@ -20,7 +20,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
-| 3 | Sign in and the creator shell | 2 | 2 | Ready for terminal (`plans/2026-12-24-creator-shell-handoff.md`) |
+| 3 | Sign in and the creator shell | 2 | 2 | PR open |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
 | 6 | The making job | 2 | 2 | To do |
@@ -196,6 +196,8 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 **Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings, the sample and the creator's Read page, and a placeholder page each for Create and a book), `packages/shared/lib/auth/`, `packages/shared/lib/legal/`, and its own lines in the env module, `.env.example`, and `packages/ui/components/` (the design, section 4).
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
 **Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; an account deleted and its rows and files seen gone; every shell page at desktop and 360 wide; the stand-in on the reading pages swapped for Read mode if item 4 is merged.
+**Settled in the terminal stage (the engineer, 2026-12-25):** the product is named swiStories, at swistories.com; deleting an account empties the typed text from its `provider_calls` rows and keeps their cost; somebody who refuses new terms can still delete their account (`/consent/delete`); the log is enough for a file that cannot be removed.
+**Left for later:** the reading pages still show the stand-in, since item 4 was not merged. Item 4's terminal stage swaps `apps/creator/src/components/book-reader.tsx` for Read mode.
 **Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStories and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
 **Design:** `specs/2026-12-24-creator-shell-design.md`. **Plan:** `plans/2026-12-24-creator-shell.md`. **Handoff:** `plans/2026-12-24-creator-shell-handoff.md`.
 

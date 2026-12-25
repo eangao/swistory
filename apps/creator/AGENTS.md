@@ -18,7 +18,8 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/server/gate.ts` | `requireAccount()` (signed in and agreed to the current terms) and `getAccount()` (signed in only) |
 | `src/server/safe-next.ts`, `src/server/go-to.ts` | The only way an address from outside becomes a redirect |
 | `src/server/*-actions.ts` | The server actions, one file per subject |
-| `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, and the sign in record goes last |
+| `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, the text in its `provider_calls` rows is emptied before its books go, and the sign in record goes last |
+| `src/app/consent/delete/` | The same delete panel for somebody who has not accepted the current terms, and so cannot open Settings |
 | `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
 | `src/lib/setting-choices.ts` | The voices and the ways to show Jesus. Empty, so Settings hides both sections until items 12 and 11 add their lines. |
 | `src/lib/legal-text.tsx` | The words of the terms and the privacy notice. A change to them needs a new version in `@swistory/shared/legal`, which asks everybody again. |
@@ -56,6 +57,7 @@ npx vitest run apps/creator                       # from the repo root
 
 - The build must work with no env values: do not read env in `next.config.ts`, at module top level, or in anything the root layout imports. Read through `@swistory/shared/env` inside the function that needs the value.
 - With no Supabase values the app runs signed out: the public pages work, and sign in says it is not set up.
+- Every project on `localhost` shares its cookies. With a few Supabase projects signed in, they pass Node's 16 KB header limit and the page fails with a 431 that the app never logs. Start it with `NODE_OPTIONS=--max-http-header-size=65536`. Signing out clears every `sb-` cookie, so it also signs out the other local projects.
 - With no `SUPABASE_SECRET_KEY` deleting an account is switched off and removes nothing.
 - The sample's files are read at run time, so `next.config.ts` names them in `outputFileTracingIncludes`. Moving the route or the files needs that line changed.
 - Trigger.dev finds every file in `src/trigger` except tests. A helper that is not a task still gets bundled for the worker, so keep browser-only code out of that folder.

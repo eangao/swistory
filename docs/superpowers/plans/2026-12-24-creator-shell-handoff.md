@@ -27,6 +27,21 @@ The design could be built as written. It was built with subagents, a fresh one f
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: unset, there is no captcha.
 - `VERCEL_ENV` and `VERCEL_BRANCH_URL`: set by Vercel itself.
 
+## The terminal stage, 2026-12-25
+
+Decided by the engineer:
+
+1. **Leftover files:** the log is enough for Release 1.
+2. **Ideas kept after deleting:** deleting an account empties `request`, `response`, and `error_message` on its `provider_calls` rows. The cost stays.
+3. **Refusing new terms:** `/consent/delete` deletes the account without accepting them.
+4. **The name:** swiStories, at swistories.com. Email comes from `noreply@swistories.com`.
+
+Seen on the dev project: sign in by Google and by email code (a wrong code too), consent with its rows, one changed version asked again alone, each setting, My books empty and filled with its filters, Read, another account's book refused, sign out, and an account deleted with its rows and 30 files gone.
+
+Not seen: items 8 (screen reader; focus and the field's description were checked), 9 (two browsers), 10 (over an hour signed in), 11 (Preview), and 13 (the captcha). Item 12, the swap, waits for item 4.
+
+A provider call still running while its account is deleted can write its answer afterwards. Item 6 could refuse new calls for an account being deleted.
+
 ## Decide first
 
 1. **Leftover files.** When a file of a deleted book cannot be removed in three tries, the grown-up is told to try again. The second press deletes the account, but that file stays: its row is gone, and only the log names it. `deleteBook` is item 2's, so this session did not change it. Is the log enough for Release 1?

@@ -416,6 +416,14 @@ On top of the steps every item shares, and the roadmap's Terminal list for item 
 7. **The swap.** If item 4 is merged into `dev`, replace the stand-in with Read mode on `/sample` and `/books/[bookId]/read`, and read the sample from cover to end. If it is not, say so in the PR as left open.
 8. The captcha stays off. If the engineer has the keys, switch it on in the dev project, see a code sent with it, and switch it off again.
 
+## Changed in the terminal stage
+
+By the engineer, 2026-12-25. Where a section above differs, this wins.
+
+- `/consent/delete` is a page for somebody signed in who has not accepted the current terms: the delete panel of section 10. `deleteAccount` calls `getAccount()`, not `requireAccount()`, and "Sign in again" comes back to the page it was pressed on.
+- Before the books go, deleting empties what was typed and answered from the account's `provider_calls` rows.
+- Two lines about Bible versions, in Settings and in the terms, from item 5's design. Both documents are at version 2026-12-25.
+
 ## 17. Calls made by the agent
 
 For the engineer to check while reading. Each is marked **(my call)** where it appears.

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Sign in and the creator shell (roadmap item 3): sign in by email code or Google, consent to the terms and the privacy notice, the header with both balances and the four steps, My books, Settings with a way to delete the account, the landing page, the sample book to read, and first drafts of the terms and the privacy notice.
+- Sign in and the creator shell (roadmap item 3): sign in by email code or Google, consent to the terms and the privacy notice, the header with both balances and the four steps, My books, Settings with a way to delete the account (also open to somebody who does not accept new terms), the landing page, the sample book to read, and first drafts of the terms and the privacy notice. The product is now named swiStories, at swistories.com.
 - The book contract (roadmap item 2): the book's shape, the tables for all of Release 1, the provider boundary with a mock for each capability, the file store and the book store, and a sample book with placeholder pictures and a real read-aloud narration timed word by word.
 - The design for the book contract, the tables, the provider boundary, and the sample book (roadmap item 2). Every item's design is now written in a terminal session with the engineer before a cloud session builds it.
 - The foundation for the new direction: the repo now runs on Supabase Auth, Trigger.dev, shadcn, Resend, Vitest, and real ESLint, with the old vendors and stubs removed, the mock's colours and fonts as the theme, and a placeholder page on the creator app.
