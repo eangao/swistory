@@ -3,7 +3,14 @@ import { eq } from "drizzle-orm";
 import type { Book, BookChoices } from "../contract";
 import { setBookState } from "../store";
 import { cancelMaking } from "./cancel";
-import { continueCharacters, startBook, startCharacters, startMissingPictures, type Started } from "./start";
+import {
+  continueCharacters,
+  startBook,
+  startCharacters,
+  startMissingPictures,
+  startPagePicture,
+  type Started,
+} from "./start";
 import { addJob, draftBook, jobIdOf, openWorld, rowsOf, wholeBook } from "./testing";
 import type { FakeProviders } from "./testing-fakes";
 import { asked, brief, chargedFor, filmed, look } from "./testing-read";
@@ -138,6 +145,18 @@ describe("missing pictures", () => {
     expect(after).toMatchObject({ status: "failed", failureCode: "picture_blocked" });
     expect(brief(after)).toMatchObject({ pictures: "done_with_gaps 6/7" });
     await follow(book, startMissingPictures);
+  });
+
+  it("that were cancelled show what the book has, also after a later try of one page", async () => {
+    const { book } = await made({ "page 2": "unsafe" });
+    await jobIdOf(startMissingPictures(world.deps, asked(book)));
+    expect((await look(world, book)).pages[1]!.state).toBe("waiting");
+    expect(await cancelMaking(world.deps, asked(book))).toEqual({ ok: true, creditsBack: false });
+    expect((await look(world, book)).pages[1]!.state).toBe("failed");
+
+    const { after } = await run(book, startPagePicture(world.deps, { ...asked(book), pageNumber: 2 }), { page: "unsafe" });
+    expect(after.pages[1]!.state).toBe("failed");
+    expect(brief(after)).toMatchObject({ pictures: "done_with_gaps 6/7" });
   });
 });
 

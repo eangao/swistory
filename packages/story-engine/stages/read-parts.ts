@@ -57,16 +57,17 @@ const codeOfJob = (job: JobRow): FailureCode | null => failureCode.nullable().pa
 /** How the newest try at a picture failed. Null when it did not, or when there was none. */
 function lastFailure(jobs: JobRow[], target: Target): FailureCode | null {
   for (const job of jobs) {
+    const part = job.progress.parts.find((each) =>
+      target === "cover" ? each.kind === "cover" : each.kind === "page" && each.number === target,
+    );
+    // Also in a job that is still open: each picture is saved as it is made.
+    if (part?.state === "done") return null;
     // What failed before a new story was a picture of the old one.
     const isNewStory = job.progress.parts.some((each) => each.kind === "story" && each.state === "done");
     if (isOpen(job.state)) {
       if (isNewStory) return null;
       continue;
     }
-    const part = job.progress.parts.find((each) =>
-      target === "cover" ? each.kind === "cover" : each.kind === "page" && each.number === target,
-    );
-    if (part?.state === "done") return null;
     if (part?.state === "failed" || part?.state === "blocked") return codeOfPart(part);
     // The run of a single picture was lost: the job knows it, its part does not.
     const isOnlyThis = job.kind === "page_picture" || job.kind === "cover";

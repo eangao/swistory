@@ -2,7 +2,6 @@ import { jobs } from "@swistory/shared/db/schema";
 import type { Book } from "../contract";
 import { getBook } from "../store";
 import { cancelMaking } from "./cancel";
-import type { RunDeps } from "./deps";
 import { runJob, RunError } from "./run";
 import { continueCharacters, startCharacters } from "./start";
 import { filesOf, jobIdOf, openWorld, rowsOf, runIt, wholeBook } from "./testing";

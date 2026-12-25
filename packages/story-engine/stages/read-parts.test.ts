@@ -1,8 +1,19 @@
 import type { Book } from "../contract";
+import { setPageWords } from "../store";
 import type { FailureCode } from "./failures";
+import { readJob } from "./job";
 import { newPart, type Part, type PartKind } from "./progress";
 import { getOpenParts, type OpenParts } from "./read-parts";
-import { startBook, startCover, startNarration, startPagePicture, startPageWords, type Started } from "./start";
+import {
+  startBook,
+  startCharacters,
+  startCover,
+  startMissingPictures,
+  startNarration,
+  startPagePicture,
+  startPageWords,
+  type Started,
+} from "./start";
 import { addJob, draftBook, jobIdOf, openWorld, runIt, wholeBook } from "./testing";
 import { fakeProviders, type FakeProviders } from "./testing-fakes";
 import { asked, chargedFor } from "./testing-read";
@@ -18,9 +29,13 @@ async function read(book: Book): Promise<OpenParts> {
   if (!parts) throw new Error("The book is not there");
   return parts;
 }
-async function run(started: Promise<Started>, fails: FakeProviders["fails"] = {}) {
+async function run(
+  started: Promise<Started>,
+  fails: FakeProviders["fails"] = {},
+  before?: (part: string) => Promise<unknown>,
+) {
   const jobId = await jobIdOf(started);
-  await runIt(world, jobId, fakeProviders(fails));
+  await runIt(world, jobId, fakeProviders(fails, before));
   return jobId;
 }
 const part = (kind: PartKind, number: number | null, state: Part["state"], code: FailureCode | null = null): Part => ({
@@ -88,6 +103,33 @@ describe("the last failure of a picture", () => {
     expect((await read(book)).pages[0]).toMatchObject(quiet);
   });
 
+  it("is gone as soon as the picture is made, while its job is still open: missing pictures", async () => {
+    const book = await draftBook(world);
+    await run(startBook(world.deps, asked(book)), { "page 2": "unsafe", cover: "unsafe" });
+    const seen: OpenParts[] = [];
+    await run(startMissingPictures(world.deps, asked(book)), {}, async (name) => {
+      if (name === "page 2") seen.push(await read(book));
+    });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.cover).toEqual({ ...quiet, open: "book" });
+    expect(seen[0]!.pages[1]).toMatchObject({ open: "book", failure: "picture_blocked", lastTryFailed: null });
+  });
+
+  it("is gone as soon as the picture is made, while its job is still open: a characters job", async () => {
+    const book = await wholeBook(world);
+    await run(startCover(world.deps, asked(book)), { cover: "unsafe" });
+    await run(startPagePicture(world.deps, onPage(book, 1)), { page: "unsafe" });
+    const { id: characterId, name } = book.characters[0]!;
+    const changes = [{ characterId, name, description: "A tall man with a grey beard and a blue coat." }];
+    const seen: OpenParts[] = [];
+    await run(startCharacters(world.deps, { ...asked(book), changes }), {}, async (part) => {
+      if (part === "page 1") seen.push(await read(book));
+    });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.cover).toEqual({ ...quiet, open: "characters" });
+    expect(seen[0]!.pages[0]).toMatchObject({ open: "characters", lastTryFailed: "picture_blocked" });
+  });
+
   it("says that a new one is free where a redraw that was paid for did not arrive", async () => {
     const book = await wholeBook(world);
     await addJob(world, book, {
@@ -146,7 +188,9 @@ describe("new words that failed", () => {
     expect(failed.pages[0]).toMatchObject(quiet);
 
     // A voice that is made for the page is not a newer try.
-    await startNarration(world.deps, onPage(book, 1));
+    await setPageWords(world.db, book.pages[0]!.id, book.pages[1]!.text);
+    const voice = await run(startNarration(world.deps, onPage(book, 1)));
+    expect((await readJob(world.db, voice))!.state).toBe("done");
     expect((await read(book)).pages[0]!.wordsFailure).toBe("provider_refused");
     await run(startPageWords(world.deps, onPage(book, 1)));
     expect((await read(book)).pages[0]!.wordsFailure).toBeNull();

@@ -126,7 +126,8 @@ function viewOf(job: MakingJob, book: Book): View {
     // Until its new picture is saved, a picture to be redrawn is the old one.
     if (part && job.kind === "characters") return SHOWN[part.state];
     // It failed in an earlier job, and this one has not come to it yet.
-    if (part?.state === "waiting" && (inBook === "failed" || inBook === "blocked")) return "waiting";
+    const isToCome = isOpen(job.state) && part?.state === "waiting";
+    if (isToCome && (inBook === "failed" || inBook === "blocked")) return "waiting";
     return SHOWN[inBook];
   };
   const cover = picture("cover", null, book.cover.artState);
