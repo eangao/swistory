@@ -3,7 +3,7 @@ import { emailEnv } from "../env";
 import { createResendSender } from "./resend";
 import { createRecordingSender, type EmailSender } from "./sender";
 
-const DEFAULT_FROM = "swiStory <noreply@swistories.com>";
+const DEFAULT_FROM = "swiStories <noreply@swistories.com>";
 
 let sender: EmailSender | undefined;
 

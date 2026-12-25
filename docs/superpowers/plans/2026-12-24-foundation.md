@@ -160,7 +160,7 @@ it("drizzle-kit needs no database to load its config", () => {
 
 **Interfaces:**
 - Consumes: `emailEnv()`.
-- Produces: `interface Email { to: string; subject: string; react: ReactElement }`, `interface EmailSender { send(email: Email): Promise<{ id: string }> }`, `createRecordingSender(): EmailSender & { sent: Email[] }`, `createResendSender(apiKey: string, from: string): EmailSender`, `getEmailSender(): EmailSender` (Resend when `RESEND_API_KEY` is set, the recording sender otherwise). The default `from` is `swiStory <noreply@swistories.com>` when `EMAIL_FROM` is unset.
+- Produces: `interface Email { to: string; subject: string; react: ReactElement }`, `interface EmailSender { send(email: Email): Promise<{ id: string }> }`, `createRecordingSender(): EmailSender & { sent: Email[] }`, `createResendSender(apiKey: string, from: string): EmailSender`, `getEmailSender(): EmailSender` (Resend when `RESEND_API_KEY` is set, the recording sender otherwise). The default `from` is `swiStories <noreply@swistories.com>` when `EMAIL_FROM` is unset.
 
 - [ ] **Step 1: Write the failing tests** with `resend` mocked: no key gives the recording sender, `send` resolves with an id and `sent` holds the email; with a key, Resend's `emails.send` gets `from`, `to`, `subject`, `react`; a Resend error result rejects with its message.
 - [ ] **Step 2: Run.** Expected: fail.

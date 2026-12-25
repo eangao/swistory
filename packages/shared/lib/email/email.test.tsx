@@ -45,12 +45,12 @@ describe("the Resend sender", () => {
     resendSend.mockResolvedValue({ data: { id: "email_123" }, error: null });
     const { createResendSender } = await load();
 
-    const result = await createResendSender("re_test", "swiStory <noreply@swistories.com>").send(email);
+    const result = await createResendSender("re_test", "swiStories <noreply@swistories.com>").send(email);
 
     expect(result).toEqual({ id: "email_123" });
     expect(resendKeys).toEqual(["re_test"]);
     expect(resendSend).toHaveBeenCalledWith({
-      from: "swiStory <noreply@swistories.com>",
+      from: "swiStories <noreply@swistories.com>",
       to: "parent@example.com",
       subject: "Your book is ready",
       react: email.react,
@@ -84,18 +84,18 @@ describe("getEmailSender", () => {
     await getEmailSender().send(email);
 
     expect(resendKeys).toEqual(["re_live"]);
-    expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ from: "swiStory <noreply@swistories.com>" }));
+    expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ from: "swiStories <noreply@swistories.com>" }));
   });
 
   it("uses EMAIL_FROM when it is set", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_live");
-    vi.stubEnv("EMAIL_FROM", "swiStory <books@swistories.com>");
+    vi.stubEnv("EMAIL_FROM", "swiStories <books@swistories.com>");
     resendSend.mockResolvedValue({ data: { id: "email_1" }, error: null });
     const { getEmailSender } = await load();
 
     await getEmailSender().send(email);
 
-    expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ from: "swiStory <books@swistories.com>" }));
+    expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ from: "swiStories <books@swistories.com>" }));
   });
 
   it("gives the same sender each time", async () => {
