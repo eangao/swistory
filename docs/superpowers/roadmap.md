@@ -26,7 +26,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 6 | The making job | 2 | 2 | Design ready |
 | 7 | Downloads | 2 | 2 | To do |
 | 8 | Create and the story plan | 3 | 3 | To do |
-| 9 | Review, Cover, and Characters | 3 | 3, 6 | To do |
+| 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | To do |
 | 10 | Real words | 3 | 5, 6 | To do |
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
@@ -235,11 +235,12 @@ The background job that makes a book, on mock stages: the orchestrator, one stag
 
 ### 7. Downloads
 
-From an approved book: the print-ready PDF, the cover with the title drawn by the app (and without it), and the pictures as a ZIP. Decides print size and resolution with the engineer.
+From an approved book: one PDF of the whole book (the cover, every page, the end page) for A4 upright, the cover with the title drawn by the app or without it, and each page's picture, one download each. No ZIP (the engineer's call, 2026-12-25): many grown-ups would not know what to do with one. This item makes the files; item 9 builds the buttons.
 
-**Owns:** `packages/story-engine/export/`.
-**Done when:** the sample book's PDF opens with every page and embedded fonts, and the ZIP holds one picture per page.
-**Terminal:** open the PDF in a viewer and print one page at real size, the engineer judging it; the cover with the title at the top and at the bottom; unzip the pictures; put a file in the dev R2 bucket and read it back with the real keys; the engineer settles the print size.
+**Owns:** `packages/story-engine/export/`, and its own lines in that package's manifest and `AGENTS.md`.
+**Done when:** the sample book's PDF opens with the cover, every page, the end page, and embedded fonts, and the cover and each page's picture come out as a PNG each.
+**Terminal:** no browser walk, since it has no screen. Open the PDF in a viewer and on a phone, and print one page and the cover at real size, the engineer judging them; the cover with the title at the top and at the bottom; make the PDF from pictures in the dev R2 bucket with the real keys; stream it from a real build of the creator app.
+**Design:** `specs/2026-12-25-downloads-design.md`.
 
 ## Wave 3: five items side by side
 
@@ -252,10 +253,10 @@ The Create screen from the mock: the kind of story, the idea box, "Write my stor
 
 ### 9. Review, Cover, and Characters
 
-The making screen, the review screen with approve per page, new picture, rewrite words, the faithfulness list, the cover screen, the character screen, and Approve all. Editing an approved page unapproves it. On mock providers.
+The making screen, the review screen with approve per page, new picture, rewrite words, the faithfulness list, the cover screen, the character screen, Approve all, and the Download part of the Share screen on item 7's functions (item 7's design, section 8). Editing an approved page unapproves it. On mock providers.
 
-**Owns:** `apps/creator/` (books: making, review, cover, characters). **Needs:** 3, 6.
-**Terminal:** with the dev worker running, walk from "Create my story book" through the making screen to an approved book; approve, new picture, and rewrite words on one page; edit an approved page and see it need checking again; the title at the top and the bottom of the cover; the character screen's warning and its cost; desktop and 360 wide.
+**Owns:** `apps/creator/` (books: making, review, cover, characters, share). **Needs:** 3, 6, 7.
+**Terminal:** with the dev worker running, walk from "Create my story book" through the making screen to an approved book; approve, new picture, and rewrite words on one page; edit an approved page and see it need checking again; the title at the top and the bottom of the cover; every download on the Share screen; the character screen's warning and its cost; desktop and 360 wide.
 
 ### 10. Real words
 
@@ -266,7 +267,7 @@ The Anthropic adapters for the story plan, the story, rewrite, and the faithfuln
 
 ### 11. Real pictures
 
-The fal adapter for character references, page pictures, and the cover, the picture safety check, cost logging, and the eight styles. The cloud session checks fal's model page for the model and its inputs before writing a call. Tested on recorded answers.
+The fal adapter for character references, page pictures, and the cover, the picture safety check, cost logging, and the eight styles. Page pictures and cover art are 4 by 3, at 2048 by 1536 pixels or the nearest the model offers, so they print well (item 7's design, section 8). The cloud session checks fal's model page for the model and its inputs before writing a call. Tested on recorded answers.
 
 **Owns:** `packages/story-engine/providers/fal-image*`, `packages/story-engine/styles/`. **Needs:** 6.
 **Terminal:** check the model name and its inputs against fal's page again; on the engineer's yes and under a small limit, make one character reference and three pages in two styles; the engineer looks for the same character on every page and for a clean cover with room for the title; the eight style thumbnails made once and looked at. With no yes, leave it to item 15.

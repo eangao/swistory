@@ -160,7 +160,7 @@ The build order, the split into items that cloud sessions can build side by side
 5. **Real words.** The story plan, the story, rewrite, the Bible lookup, the faithfulness check, declines, the no matching passage path.
 6. **Real pictures.** Character references, page pictures, the cover with the title drawn by the app, the picture safety check, cost logging.
 7. **Read-aloud voice** with word timings.
-8. **Downloads.** The PDF, the cover, the pictures as a ZIP.
+8. **Downloads.** The PDF of the whole book, the cover, and each picture by itself (no ZIP, the engineer's call, 2026-12-25).
 9. **Picture credits and payment.** The ledger, the free first book under a monthly cap, PayMongo, the Credits page.
 10. **swistories.com, first version.** Our books, linking a child's device, the private link, the grown-up gate, Read.
 11. **Story video and Watch.** Video credits. The first version joins the book's own pictures with slow movement and the read-aloud voice **(my call)**; generated video comes after, as a dearer choice, because it is the costliest and least predictable part.
