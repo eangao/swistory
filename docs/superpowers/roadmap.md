@@ -23,7 +23,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 3 | Sign in and the creator shell | 2 | 2 | Done (2026-12-25, #9) |
 | 4 | Read mode | 2 | 2 | Done (2026-12-25, #10) |
 | 5 | The Bible lookup | 2 | 2 | Done (2026-12-25, #11) |
-| 6 | The making job | 2 | 2 | Design ready |
+| 6 | The making job | 2 | 2 | Ready for terminal |
 | 7 | Downloads | 2 | 2 | To do |
 | 8 | Create and the story plan | 3 | 3 | To do |
 | 9 | Review, Cover, and Characters | 3 | 3, 6 | To do |
@@ -230,8 +230,10 @@ The background job that makes a book, on mock stages: the orchestrator, one stag
 
 **Owns:** `apps/creator/src/trigger/`, `packages/story-engine/stages/`.
 **Done when:** starting the job on mocks fills the sample book page by page with live progress, and a stage made to fail ends in the failed state.
-**Design:** `specs/2026-12-25-making-job-design.md`.
 **Terminal:** run the Trigger.dev dev worker on this computer; start a job on mocks against the dev database and watch the progress move; cancel one; make one stage fail and see the failed state and the rows; restart the worker in the middle of a job and see it carry on.
+**Seen in the terminal stage (2026-12-25):** on the dev worker, database, and bucket, all of the list works. A job whose worker was stopped came back after about ten minutes and made nothing twice. The bucket held exactly the files the rows name. Trigger.dev took the five-minute sweeper on the free plan. A deployment built on Windows missed the sample's files; that is fixed.
+**Before the first deployment (item 15):** look again that Trigger.dev accepts the sweeper in production. Its docs say a free plan refuses a schedule that runs more than once an hour.
+**Design:** `specs/2026-12-25-making-job-design.md`. **Plan:** `plans/2026-12-25-making-job.md`. **Handoff:** `plans/2026-12-25-making-job-handoff.md`.
 
 ### 7. Downloads
 
