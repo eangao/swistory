@@ -1,0 +1,129 @@
+# Sign in and the creator shell: handoff to the terminal session
+
+Written 2026-12-25 by the cloud session that built roadmap item 3 on `feat/creator-shell`. No PR is open.
+
+Design: `docs/superpowers/specs/2026-12-24-creator-shell-design.md`. Plan: `docs/superpowers/plans/2026-12-24-creator-shell.md`.
+
+The design could be built as written. It was built with subagents, a fresh one for each task and a review after each, then one review of the whole branch.
+
+## What was built
+
+- **The sign in service** (`packages/shared/lib/auth`): who is signed in, email code, Google, renewing and ending the sign in, removing a sign in record.
+- **Consent** (`packages/shared/lib/legal`): a version for each document, what is still to accept, and the record of it.
+- **The proxy and the gate** (`apps/creator/src/proxy.ts`, `apps/creator/src/server/gate.ts`): everything not on the public list needs a sign in, and each page and action checks again by itself. A test fails when one does not.
+- **The screens**: landing, sign in (both steps), consent, the terms, the privacy notice, the header, My books, Settings with deleting the account, the sample, the reader for an approved book, a placeholder each for `/create` and `/books/[bookId]`, the error and not found pages.
+- **The shared parts** (`packages/ui/components`): input, field, checkbox, switch, select, badge, card, menu, alert.
+- **One read in the book store** (`packages/story-engine/store/cards.ts`): what a My books card needs.
+
+**Files outside the item's own folders:** `packages/ui/components/button.tsx` (one class, so that keyboard focus shows), `packages/shared/package.json` and `packages/story-engine/store` (as the design's section 4 allows), `package-lock.json`.
+
+**Left out, as the design says:** deleting one book, buying credits, the voice and Jesus choices (built and hidden until items 12 and 11 fill `apps/creator/src/lib/setting-choices.ts`), Read mode itself.
+
+**Migration:** none. The schema is unchanged.
+
+## New env names
+
+- `SUPABASE_SECRET_KEY`: server only. Unset, deleting an account is switched off.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: unset, there is no captcha.
+- `VERCEL_ENV` and `VERCEL_BRANCH_URL`: set by Vercel itself.
+
+## Decide first
+
+1. **Leftover files.** When a file of a deleted book cannot be removed in three tries, the grown-up is told to try again. The second press deletes the account, but that file stays: its row is gone, and only the log names it. `deleteBook` is item 2's, so this session did not change it. Is the log enough for Release 1?
+2. **Ideas kept after deleting an account.** Item 2's handoff left this open: `provider_calls` rows stay, and a row's `request` can hold the idea the grown-up typed. This item did not change it. The privacy notice should match what you decide.
+3. **Refusing new terms.** Deleting an account needs the current terms accepted first (the design's step 1). Somebody who refuses new terms can only sign out.
+
+## Every call the session made itself
+
+All are **(my call)**.
+
+From the plan:
+
+1. `listBookCards` is a new read that adds the age band; `listBooks` is unchanged.
+2. The proxy lets a post with Next's `next-action` header through, and the action's own gate answers. Any other signed out post is redirected with 303.
+3. The proxy sends a signed in visit away from `/sign-in` only for GET and HEAD.
+4. The gate sends a visit with nobody signed in to `/sign-in?next=<path>`, not to a bare `/sign-in`.
+5. `/consent` shows only the boxes still outstanding. Section 8 says two boxes and section 2 says only the changed document is asked again; section 2 won. With one box the message is "Tick the box to continue."
+6. The select is the browser's own `<select>`.
+7. `mock:fail`, `mock:refuse`, and `mock:slow` count as mocks for the "Sample mode" badge.
+8. The sample files are cached for a week, since their names stay the same when a picture changes.
+9. Loading states are on the signed in pages only. One error page with a retry covers the app.
+10. When a book's files cannot all be removed, the log names what is left.
+11. `supabase-server.ts` and `supabase-browser.ts` stay as they are.
+12. A card's cover is the art without the drawn title, because the title stands under it.
+13. The plan was not sent to you for approval, since you were away.
+
+Sign in and consent:
+
+14. An error while renewing the sign in counts as signed out and is logged. An error while reading who is signed in reaches the error page.
+15. A sign in record that is already gone counts as deleted.
+16. Making the account's row throws an error with only the database code in it, because the full message quotes the email address.
+17. The gate check reads the code itself: the call must be awaited in the page, route method, or action, and an inline `"use server"` fails.
+18. The consent page's heading is "Before you carry on".
+19. Once the contact address is filled in, the line reads "Write to us at <address>."
+20. The "Resend code" hold starts again only after a send that worked. The button reads "Resend code (59s)".
+21. "Link copied." and "We could not copy the link. Copy it from the address bar."
+22. Google and "or" stay on the screen during the code step.
+23. The "We sent a 6 digit code" line sits under the Code label, tied to the field for a screen reader.
+24. When Google cannot start, the way back (`next`) is kept, as the callback keeps it.
+25. When the captcha's script does not load, the captcha message is shown. The design has no line for this.
+26. The captcha is the compact one when its box is under 300px.
+
+The header and the reading pages:
+
+27. On a phone the "Sample mode" badge has its own row. Beside the name, as section 9 has it, the row does not fit 360.
+28. The My books and Settings links are in the bar from the `md` width; under it, and inside a book, they are in the menu.
+29. The steps have a row of their own under the `lg` width.
+30. The stand-in says "A Bible story" with its reference, or "A character-building story". The last page says "This story is from the Bible" with its reference, or "Closing verse" with its reference.
+31. Addresses of a book's files last one hour.
+32. The placeholders are headed "Make a new story" and "Your book".
+33. A signed out visit to an address that does not exist goes to sign in, so only a signed in visit sees the not found page.
+
+My books, Settings, and deleting:
+
+34. With no books, the filters and the header's button are hidden. A filter with nothing in it says "No books match this choice."
+35. A failed setting goes back to what was saved, and **Try again** sends every failed change of that section.
+36. Words the design does not give: "We could not save that.", "Delete your account and books?", "You cannot get them back.", "Type your email to confirm", "Keep my account", "Deleting everything. Keep this page open.", "We could not sign you out. Try again."
+37. Removing a file is tried three times.
+38. Books and jobs are looked at again right before the sign in record is deleted. A book or a job started in the moment after that is still missed. Item 6 could refuse new jobs for an account being deleted.
+39. `button.tsx` got the class that makes its focus outline show.
+
+## Checks
+
+CHECKS_PLACEHOLDER
+
+## Terminal list
+
+The design's section 16 has the full words for the Supabase set up.
+
+1. The engineer sets up the dev Supabase project: the site address and the redirect addresses, Google, a six digit code good for 10 minutes, both email templates carrying the code, the engineer's own email sender, and `SUPABASE_SECRET_KEY` in `apps/creator/.env.local`.
+2. A real sign in by email code and one by Google. Check that a right code goes on to consent and then to the page asked for. Read the consent rows back. Sign out from the menu. A signed out visit to `/books` and to `/settings` is redirected and comes back after sign in.
+3. On consent, press each document's name: it opens in a new tab and does not tick the box.
+4. Change a version constant by hand, see only that document asked again, and change it back without committing.
+5. Change each setting, reload, and read it back. Change two quickly. (The lock on the account's row was tested on a database that runs one transaction at a time.)
+6. Make the sample book into a throwaway account (`makeSampleBook`; the script is in item 2's handoff). Look at My books filled, each filter, and Read. Delete the account, then read the dev database and the dev bucket: the rows and the files are gone.
+7. Every page at desktop width and at 360 wide, signed in: consent, My books empty and filled, Settings and its delete panel, the header with its menu, the two placeholders. The public pages were looked at here; look again quickly.
+8. A keyboard and a screen reader through sign in: the code step says where the code went, a resend is announced, and focus is not lost.
+9. The swap: if item 4 is in `dev`, replace `apps/creator/src/components/book-reader.tsx` with Read mode on `/sample` and `/books/[bookId]/read`. If not, say so in the PR.
+10. The captcha stays off. With keys, switch it on in dev, see a code sent, look at the box at 360, and switch it off.
+
+## What the session could not see
+
+- Real Supabase, Google, the captcha, the dev database, or R2.
+- Any signed in page with a real sign in. My books, Settings, and the header were looked at with made-up data in temporary pages.
+- The app on a deployment.
+
+## Left as they are, small
+
+MINORS_PLACEHOLDER
+
+## For later items
+
+- **Item 4:** `/sample` and the Read page render one component, `BookReader({ book, settings, backHref })`. The swap is that one component.
+- **Items 8 and 9:** replace the placeholder pages; pass `step` to `CreatorShell` for the four steps. Await `requireAccount()` in every page and action, or the gate check fails.
+- **Item 9:** a book whose pages are all approved but not its cover reads "0 of 10 to check" on its card, as the design's table gives it.
+- **Items 11 and 12:** add lines to `apps/creator/src/lib/setting-choices.ts` and the section appears.
+- **Item 14:** consent and sign in are in `packages/shared` for the reader to share.
+- **Item 15 or the engineer:** the terms and the privacy notice are drafts. Fill the business name and the contact address in `packages/shared/lib/legal/versions.ts` and have both reviewed. Changing the words needs a new version there.
+- **`turbo.json`** does not list `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `SUPABASE_SECRET_KEY`, or item 2's names in `globalEnv`. No item owns that file, so it was left.
+- With no R2 values, the cover of a book that is not the sample has no address a browser can open, and shows as a broken picture.

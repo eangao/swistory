@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sign in and the creator shell (roadmap item 3): sign in by email code or Google, consent to the terms and the privacy notice, the header with both balances and the four steps, My books, Settings with a way to delete the account, the landing page, and the sample book to read.
 - The design for sign in and the creator shell (roadmap item 3): sign in by email code or Google, consent to the terms and the privacy notice, the header, My books, Settings with a way to delete the account, the landing page, and first drafts of the terms and the privacy notice.
 - The book contract (roadmap item 2): the book's shape, the tables for all of Release 1, the provider boundary with a mock for each capability, the file store and the book store, and a sample book with placeholder pictures and a real read-aloud narration timed word by word.
 - The design for the book contract, the tables, the provider boundary, and the sample book (roadmap item 2). Every item's design is now written in a terminal session with the engineer before a cloud session builds it.
