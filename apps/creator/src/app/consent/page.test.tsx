@@ -73,6 +73,12 @@ describe("the consent page", () => {
     expect(signOut.closest("form")).not.toBe(carryOn().closest("form"));
   });
 
+  it("has a way to delete the account without agreeing", async () => {
+    render(await page());
+
+    expect(screen.getByRole("link", { name: "Delete my account and books instead" })).toHaveAttribute("href", "/consent/delete");
+  });
+
   it.each([
     ["terms", { termsVersion: null, privacyVersion: PRIVACY_VERSION }, terms],
     ["privacy", { termsVersion: TERMS_VERSION, privacyVersion: "2000-01-01" }, privacy],

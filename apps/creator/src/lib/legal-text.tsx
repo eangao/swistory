@@ -38,7 +38,7 @@ export const termsSections = (): LegalSection[] => [
   },
   {
     title: "What you may not do",
-    body: "Do not use swiStory to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. We may refuse an idea, remove a book, or close an account that breaks these terms.",
+    body: "Do not use swiStory to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. Do not put words from a Bible version or a book into your story book unless you have the right to use them. We may refuse an idea, remove a book, or close an account that breaks these terms.",
   },
   {
     title: "Credits and payment",

@@ -212,7 +212,8 @@ export function SettingsForm({
                 ))}
               </Select>
               <p id={noteId} className="text-sm text-swi-ink-muted">
-                Used for new books. A book keeps the translation it was made with.
+                Used for new books. A book keeps the translation it was made with. Other versions need their
+                publisher&apos;s permission, so they are not offered here.
               </p>
             </>
           )}

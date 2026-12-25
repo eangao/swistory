@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import { getAuthAdmin } from "@swistory/shared/auth/admin";
 import { getClaims } from "@swistory/shared/auth/claims";
@@ -8,12 +8,13 @@ import { endSession } from "@swistory/shared/auth/end-session";
 import { logAuthFailure } from "@swistory/shared/auth/log-failure";
 import { signedInRecently } from "@swistory/shared/auth/recent";
 import { getDb } from "@swistory/shared/db";
-import { jobs } from "@swistory/shared/db/schema";
+import { books as booksTable, jobs, providerCalls } from "@swistory/shared/db/schema";
 import { BookStoreError, deleteBook, listBooks, type BookSummary } from "@swistory/story-engine/store";
 import { bookFiles } from "./book-files";
-import { errorCodes, getAccount, requireAccount } from "./gate";
+import { errorCodes, getAccount, requestPath } from "./gate";
 import { goTo } from "./go-to";
 import { patientFiles } from "./patient-files";
+import { withNext } from "./safe-next";
 
 export type DeleteResult = {
   status: "error";
@@ -71,12 +72,40 @@ async function deleteBooks(books: BookSummary[]): Promise<boolean> {
   return true;
 }
 
+/**
+ * Empties what was typed and what came back from the account's provider calls. The rows stay, with
+ * their cost, so this comes before the books go: a call may name only its book or its job. False
+ * when it failed.
+ */
+async function emptyProviderCalls(accountId: string): Promise<boolean> {
+  const db = getDb();
+  const itsBooks = db.select({ id: booksTable.id }).from(booksTable).where(eq(booksTable.ownerId, accountId));
+  const itsJobs = db.select({ id: jobs.id }).from(jobs).where(eq(jobs.accountId, accountId));
+  try {
+    await db
+      .update(providerCalls)
+      .set({ request: null, response: null, errorMessage: null })
+      .where(
+        or(
+          eq(providerCalls.accountId, accountId),
+          inArray(providerCalls.bookId, itsBooks),
+          inArray(providerCalls.jobId, itsJobs),
+        ),
+      );
+    return true;
+  } catch (error) {
+    console.error("Emptying an account's provider calls failed:", errorCodes(error)[0] ?? "unknown");
+    return false;
+  }
+}
+
 /** Why the account's books are not all gone, or null when they are. */
 async function clearBooks(accountId: string): Promise<DeleteResult["code"] | null> {
   // Twice, for a book or a job started in another tab while the first ones were being deleted.
   for (let pass = 1; pass <= 2; pass++) {
     const books = await findBooks(accountId);
     if (typeof books === "string") return books;
+    if (!(await emptyProviderCalls(accountId))) return "failed";
     if (books.length === 0) return null;
     if (!(await deleteBooks(books))) return "failed";
   }
@@ -91,10 +120,11 @@ async function clearBooks(accountId: string): Promise<DeleteResult["code"] | nul
 /**
  * Deletes the account, its books, and their files. Every check comes before the first thing is
  * removed, and the sign in record goes last: while it stands, pressing again finishes the
- * rest, except files the log already names as left behind.
+ * rest, except files the log already names as left behind. Open to somebody who has not accepted
+ * the current terms: refusing them must not keep their account.
  */
 export async function deleteAccount(input: { email: string }): Promise<DeleteResult> {
-  const account = await requireAccount();
+  const account = await getAccount();
 
   const typed = inputSchema.safeParse(input);
   if (!typed.success || plain(typed.data.email) !== plain(account.email)) return refuse("email_mismatch");
@@ -121,9 +151,10 @@ export async function deleteAccount(input: { email: string }): Promise<DeleteRes
   goTo("/sign-in?notice=account_deleted");
 }
 
-/** For a sign in too old to delete with: signs out, and comes back to Settings after a new one. */
+/** For a sign in too old to delete with: signs out, and comes back to the same page after a new one. */
 export async function signInAgain(): Promise<never> {
   await getAccount();
+  const from = await requestPath();
   await endSession();
-  goTo("/sign-in?next=/settings");
+  goTo(withNext("/sign-in", from));
 }

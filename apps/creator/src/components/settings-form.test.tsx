@@ -67,7 +67,9 @@ describe("each control saves its one field", () => {
 
   it("the translation, with its note", async () => {
     show();
-    expect(select()).toHaveAccessibleDescription("Used for new books. A book keeps the translation it was made with.");
+    expect(select()).toHaveAccessibleDescription(
+      "Used for new books. A book keeps the translation it was made with. Other versions need their publisher's permission, so they are not offered here.",
+    );
     expect(within(select()).getAllByRole("option").map((each) => each.textContent)).toEqual([
       "World English Bible",
       "King James Version",

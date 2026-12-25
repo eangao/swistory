@@ -26,13 +26,16 @@ const NO_GATE: string[] = [
 ];
 
 /**
- * May call getAccount in place of requireAccount: only the consent page, its action, and signing out
- * (`signInAgain` signs out on the way to a new sign in).
+ * May call getAccount in place of requireAccount: only the consent page, its action, signing out
+ * (`signInAgain` signs out on the way to a new sign in), and deleting the account, which somebody
+ * who refuses new terms can still do.
  */
 const NO_CONSENT_NEEDED: string[] = [
   "app/consent/page.tsx",
+  "app/consent/delete/page.tsx",
   "server/consent-actions.ts#acceptConsent",
   "server/session-actions.ts#signOut",
+  "server/delete-account-actions.ts#deleteAccount",
   "server/delete-account-actions.ts#signInAgain",
 ];
 

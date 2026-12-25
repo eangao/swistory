@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { outstandingConsent, PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
-import { Button } from "@swistory/ui/components/button";
+import { Button, buttonVariants } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
 import { ConsentForm } from "@/components/consent-form";
 import { PlainBar } from "@/components/plain-bar";
@@ -33,6 +34,9 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
               Sign out
             </Button>
           </form>
+          <Link href="/consent/delete" className={buttonVariants({ variant: "ghost" })}>
+            Delete my account and books instead
+          </Link>
         </Card>
       </main>
     </div>

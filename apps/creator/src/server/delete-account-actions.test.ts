@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { accounts, books, jobs, ledgerEntries } from "@swistory/shared/db/schema";
+import { accounts, books, jobs, ledgerEntries, providerCalls } from "@swistory/shared/db/schema";
 import { addAuthUser } from "@swistory/shared/db/testing";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
 import { createMemoryStore, type FileStore } from "@swistory/shared/storage";
@@ -53,7 +53,8 @@ vi.mock("@swistory/shared/auth/admin", () => ({
 vi.mock("@swistory/shared/auth/end-session", () => ({ endSession: async () => void calls.push("endSession") }));
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 vi.mock("next/navigation", () => import("@/testing/navigation"));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-swistory-path": "/settings" }) }));
+let path: string;
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-swistory-path": path }) }));
 vi.mock("./book-files", () => ({ bookFiles: () => files }));
 vi.mock("@swistory/story-engine/store", async (original) => {
   const real = await original<typeof Store>();
@@ -102,6 +103,7 @@ async function expectAllThere() {
 }
 
 beforeEach(async () => {
+  path = "/settings";
   adminSet = true;
   adminFailure = storeFailure = undefined;
   onRemove = async () => {};
@@ -379,19 +381,73 @@ describe("deleteAccount", () => {
     expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
   });
 
-  it("asks for consent first", async () => {
+  it("empties what was typed and made from the calls to a provider, and keeps their cost", async () => {
+    const { db } = testDb();
+    const [job] = await db.insert(jobs).values({ accountId: id, bookId: bookIds[1]!, kind: "book", state: "done" }).returning();
+    const other = await newAccount(1);
+    const call = {
+      capability: "story_plan" as const,
+      provider: "mock",
+      model: "sample",
+      inputHash: "hash",
+      status: "done" as const,
+      costUsd: 0.5,
+      request: { idea: "A story about Ana" },
+      response: { title: "Ana" },
+      errorCode: "bad_answer",
+      errorMessage: "Ana is no answer",
+    };
+    // A call may name its account, only its book, or only its job.
+    const mine = await db
+      .insert(providerCalls)
+      .values([{ ...call, accountId: id }, { ...call, bookId: bookIds[0]! }, { ...call, jobId: job!.id }])
+      .returning({ id: providerCalls.id });
+    const [theirs] = await db.insert(providerCalls).values({ ...call, accountId: other.accountId }).returning();
+
+    expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
+
+    const rows = await db.select().from(providerCalls);
+    for (const { id: callId } of mine) {
+      expect(rows.find((row) => row.id === callId)).toMatchObject({
+        accountId: null,
+        request: null,
+        response: null,
+        errorMessage: null,
+        errorCode: "bad_answer",
+        provider: "mock",
+        costUsd: 0.5,
+      });
+    }
+    expect(rows.find((row) => row.id === theirs!.id)).toMatchObject({ request: call.request, response: call.response });
+  });
+
+  it("keeps the account when that text cannot be emptied, with only a code in the log", async () => {
+    const failure = new Error(`Failed query for ${EMAIL}`, { cause: Object.assign(new Error("x"), { code: "57014" }) });
+    const spy = vi.spyOn(testDb().db, "update").mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    expect(await press()).toEqual({ status: "error", code: "failed" });
+    spy.mockRestore();
+    expect(log.mock.calls).toEqual([["Emptying an account's provider calls failed:", "57014"]]);
+    await expectAllThere();
+  });
+
+  it("works for somebody who has not accepted the current terms", async () => {
     const { accountId } = await newAccount(0, false);
     getClaims.mockResolvedValue({ sub: accountId, email: EMAIL, amr: signedInAgo(60) });
     calls.length = 0;
 
-    expect(await redirectFrom(() => press())).toBe("/consent?next=%2Fsettings");
-    expect(calls).toEqual([]);
+    expect(await redirectFrom(() => press())).toBe("/sign-in?notice=account_deleted");
+    expect(await accountRows(accountId)).toEqual([]);
   });
 });
 
 describe("signInAgain", () => {
-  it("ends the session and comes back to Settings after sign in", async () => {
-    expect(await redirectFrom(signInAgain)).toBe("/sign-in?next=/settings");
+  it.each(["/settings", "/consent/delete"])("ends the session and comes back to %s after sign in", async (from) => {
+    path = from;
+
+    expect(await redirectFrom(signInAgain)).toBe(`/sign-in?next=${encodeURIComponent(from)}`);
     expect(calls).toEqual(["endSession"]);
   });
 

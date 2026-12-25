@@ -35,6 +35,7 @@ describe.each([
   [
     "Terms",
     TermsPage,
+    "Effective December 25, 2026",
     [
       "Who we are",
       "For grown-ups",
@@ -51,6 +52,7 @@ describe.each([
   [
     "Privacy notice",
     PrivacyPage,
+    "Effective December 24, 2026",
     [
       "Who holds your data",
       "Children",
@@ -65,12 +67,12 @@ describe.each([
       "Changes",
     ],
   ],
-])("%s", (title, Page, sections) => {
+])("%s", (title, Page, effective, sections) => {
   it("has its heading, its date, and every section in order", () => {
     render(<Page />);
 
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByText("Effective December 24, 2026")).toBeInTheDocument();
+    expect(screen.getByText(effective)).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual(sections);
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(sections.length);
@@ -98,6 +100,15 @@ describe.each([
 
     expect(within(screen.getByRole("banner")).getByRole("link", { name: "swiStory" })).toHaveAttribute("href", "/");
   });
+});
+
+it("the terms forbid words from a Bible version or a book without the right to use them", () => {
+  render(<TermsPage />);
+
+  const section = screen.getByRole("heading", { name: "What you may not do" }).closest("li")!;
+  expect(section).toHaveTextContent(
+    "Do not put words from a Bible version or a book into your story book unless you have the right to use them.",
+  );
 });
 
 describe("the blanks", () => {
