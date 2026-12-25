@@ -26,6 +26,8 @@ function project(name: string, folder: string, alias: Record<string, string> = {
 
 export default defineConfig({
   test: {
+    // Makes the migrated database that createTestDb (@swistory/shared/db/testing) copies.
+    globalSetup: [at("./packages/shared/lib/db/testing-setup.ts")],
     projects: [
       project("creator", "apps/creator", { "@": at("./apps/creator/src") }),
       project("shared", "packages/shared"),

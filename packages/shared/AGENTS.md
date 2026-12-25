@@ -22,7 +22,7 @@ Later items add the ledger and payments (item 13) and the rest of sign in (item 
 | `lib/db/values.ts` | Every fixed value (states, kinds, age bands, styles) as Zod enums, used by the tables and the book contract |
 | `lib/db/schema/` | The tables for all of Release 1, one file per subject |
 | `lib/db/prices.ts`, `lib/db/seed-prices.ts` | The price codes, and their placeholder rows (`npm run db:seed`) |
-| `lib/db/testing.ts` | `createTestDb()`: a real Postgres inside a test (PGlite) with the migration applied. Tests only. |
+| `lib/db/testing.ts` | `createTestDb()`: a real Postgres inside a test (PGlite) with the migration applied. `testing-setup.ts` migrates one database per test run and each call loads its own copy. Tests only. |
 | `lib/db/migrations/` | drizzle-kit's output. Never hand edit. |
 | `lib/storage/index.ts` | `getFileStore()`: R2 when its four values are set, memory otherwise |
 | `lib/storage/file-store.ts`, `lib/storage/memory.ts` | The `FileStore` interface and the memory store |

@@ -269,8 +269,19 @@ describe("what the tables refuse", () => {
 });
 
 describe("when an account goes", () => {
+  // Its own database, since the test counts whole tables. Started in a hook: starting one can take
+  // seconds on a busy computer, which is not the test's time.
+  let own: TestDb;
+
+  beforeAll(async () => {
+    own = await createTestDb();
+  });
+
+  afterAll(async () => {
+    await own.close();
+  });
+
   it("what is the person's goes, and the money history stays with no name on it", async () => {
-    const own = await createTestDb();
     const { db, client } = own;
     const accountId = await addAuthUser(client);
     await db.insert(schema.accounts).values({ id: accountId, email: "parent@example.com" });
@@ -340,6 +351,5 @@ describe("when an account goes", () => {
     expect(await db.select().from(schema.providerCalls)).toMatchObject([
       { accountId: null, jobId: null, stageId: null, bookId: null },
     ]);
-    await own.close();
   });
 });
