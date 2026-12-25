@@ -221,7 +221,7 @@ Creators are told that verses come only from these two Bibles, and that a passag
 **Done when:** every reference in the source documents' test table resolves to its text, and a made-up reference is refused.
 **Terminal:** a short stage, no browser walk. The engineer reads five passages from the lookup against a printed Bible; the licence texts of the bundled Bibles are in the repo; a verse loads in a real build of the creator app and on the Trigger.dev dev worker, and the size it adds is noted; the PR says the Catholic books question is answered.
 **Before Release 1 (item 15):** the engineer settles whether King James Version verses may be sold in the United Kingdom in a book or a PDF.
-**Seen in the terminal stage (2026-12-25):** a verse loads in a real build of the creator app and on the Trigger.dev dev worker. It adds about 8 MB to the server's files, one small file per Bible book, and no Bible text to what a browser downloads.
+**Seen in the terminal stage (2026-12-25):** a verse loads in a real build of the creator app and on the Trigger.dev dev worker. It adds about 8 MB to the server's files, one small file per Bible book, and no Bible text to what a browser downloads. The engineer read five passages against a printed Bible, three from the World English Bible and two from the King James Version, and they match.
 **Design:** `specs/2026-12-25-bible-lookup-design.md`. **Plan:** `plans/2026-12-25-bible-lookup.md`. **Handoff:** `plans/2026-12-25-bible-lookup-handoff.md`.
 
 ### 6. The making job
