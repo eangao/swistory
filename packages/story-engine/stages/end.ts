@@ -26,7 +26,7 @@ export async function endJob(deps: JobDeps, jobId: string, outcome: Outcome, run
   try {
     return await deps.db.transaction(async (tx) => {
       // The account first, as a refund changes it.
-      await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, found.accountId)).for("update");
+      await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, found.accountId)).for("no key update");
       return changeJob(tx, jobId, mayEnd, async (inner, job) => ({
         ended: true as const,
         ...(await endJobIn(inner, deps, job, outcome)),

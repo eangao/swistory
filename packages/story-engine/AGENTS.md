@@ -34,6 +34,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - A new adapter is its own file plus one line in the `PROVIDERS` table of `providers/build-adapter.ts`. Only that file imports its vendor's package.
 - An approval takes what the adult was shown: `approvePage(db, page.id, page)`, `approveCover(db, book.id, book)`, `approveAll(db, book.id, book)`. Pass what the screen had, never a fresh read, or the check means nothing. A `changed` error means show it again.
 - A transaction that locks more than one row takes the account, then the book, then the job. Any other order can deadlock with a delete.
+- Lock the account with `for("no key update")`, never `for("update")`: a run holds its book and then asks for a key share of the account through a foreign key, so the two would deadlock on a real Postgres. The test database has one connection and cannot show it; `stages/locks.test.ts` holds it.
 - Every provider call goes through `recordedCall`, which writes its `provider_calls` row and its cost. In a stage, call it through `callProvider` (`stages/call.ts`), which first proves the job is still the run's.
 - What a provider makes has a short-lived address. Read it with `readMadeFile`, put the bytes in the file store under `bookFileKey(...)`, and save the FileRef.
 - A store write that replaces a file returns the files no longer used; the caller removes them after the write.

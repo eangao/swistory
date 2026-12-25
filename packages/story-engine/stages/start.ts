@@ -70,7 +70,10 @@ async function writeJob(
   touches: (book: Book) => Touch,
   planner: Planner,
 ): Promise<{ ok: true; jobId: string; launch: boolean } | { ok: false; reason: Refusal }> {
-  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("update");
+  // Never "update", here or in an ending: a run that holds its book may still ask for a key share of
+  // the account, for a foreign key, and would wait for this lock while this waits for the book. "No
+  // key update" lets that through, and starts, endings, and credit changes still wait for each other.
+  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("no key update");
   const book = account ? await lockBook(tx, bookId, { ownerId: accountId }) : null;
   if (!account || !book) return { ok: false, reason: "not_found" };
 
