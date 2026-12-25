@@ -156,6 +156,14 @@ describe("the words of a page", () => {
     expect(ink.left).toBeGreaterThan(MARGIN - 0.25);
   });
 
+  it("pasted with only spaces that never break, are laid out as if typed with plain ones", async () => {
+    const { text } = sampleBook.pages[0]!;
+    const typed = storyLines((await read(sampleBook)).pages[1]!);
+    const pasted = storyLines((await read(withWords(text.replaceAll(" ", "\u00A0")))).pages[1]!);
+    expect(pasted.map((line) => line.text)).toEqual(typed.map((line) => line.text));
+    for (const line of pasted) expect(line.size).toBeCloseTo(28);
+  });
+
   it("keep the breaks a grown-up typed", async () => {
     const lines = storyLines((await read(withWords("One.\r\n\r\n\r\n\tTwo.\nThree."))).pages[1]!);
     expect(lines.map((line) => line.text.trim())).toEqual(["One.", "Two.", "Three."]);

@@ -12,6 +12,23 @@ describe("breakLines", () => {
     expect(breakLines("a well-known", 8, measure).lines).toEqual(["a", "well-kno", "wn"]);
   });
 
+  it("breaks words joined by such spaces only when they do not fit a line together", () => {
+    // As a page pasted from the web can be: every space is one that never breaks.
+    expect(breakLines("he\u00A0cared\u00A0for\u00A0every\u00A0one", 9, measure)).toEqual({
+      lines: ["he cared", "for every", "one"],
+      brokeWord: false,
+    });
+    // Its first words go on the line that is there already.
+    expect(breakLines("so he\u00A0cared\u00A0for", 9, measure).lines).toEqual(["so he", "cared for"]);
+  });
+
+  it("cuts only the word that is too long itself among joined words", () => {
+    expect(breakLines("a\u00A0abcdefghij\u00A0b", 4, measure)).toEqual({
+      lines: ["a", "abcd", "efgh", "ij b"],
+      brokeWord: true,
+    });
+  });
+
   it("keeps typed breaks and blank lines", () => {
     expect(breakLines("one\n\ntwo", 9, measure)).toEqual({ lines: ["one", "", "two"], brokeWord: false });
   });
@@ -67,6 +84,18 @@ describe("breakLines", () => {
 describe("evenLines", () => {
   it("evens out the same number of lines", () => {
     expect(evenLines("the shepherd and the one lost sheep", 30, measure)).toEqual([
+      "the shepherd and",
+      "the one lost sheep",
+    ]);
+  });
+
+  it("keeps joined words together when they fit a line, and evens them out when they do not", () => {
+    // Evener would be "go to the" and "little lost sheep", but that parts them.
+    expect(evenLines("go to the\u00A0little\u00A0lost\u00A0sheep", 22, measure)).toEqual([
+      "go to",
+      "the\u00A0little\u00A0lost\u00A0sheep",
+    ]);
+    expect(evenLines("the shepherd and the one lost sheep".replaceAll(" ", "\u00A0"), 30, measure)).toEqual([
       "the shepherd and",
       "the one lost sheep",
     ]);

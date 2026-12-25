@@ -26,8 +26,20 @@ function cutWord(word: string, width: number, measure: Measure): string[] {
   return pieces;
 }
 
-/** The lines of a text in this width. A blank line is "". `brokeWord` says that a word did not fit a line. */
-export function breakLines(text: string, width: number, measure: Measure): { lines: string[]; brokeWord: boolean } {
+/**
+ * Words joined by a space that never breaks stay joined when they fit a line together. Pasted text can have such
+ * a space between all its words: joined words too wide for a line get plain spaces, so that no word is cut for them.
+ */
+function partWideJoins(text: string, width: number, measure: Measure): string {
+  return text.replace(/[^ \n]+/g, (joined) =>
+    joined.includes("\u00A0") && measure(joined) > width ? joined.replaceAll("\u00A0", " ") : joined,
+  );
+}
+
+type Lines = { lines: string[]; brokeWord: boolean };
+
+/** Puts as many words on each line as fit, joined words as one. */
+function fillLines(text: string, width: number, measure: Measure): Lines {
   const lines: string[] = [];
   let brokeWord = false;
   if (!text) return { lines, brokeWord };
@@ -55,9 +67,16 @@ export function breakLines(text: string, width: number, measure: Measure): { lin
   return { lines, brokeWord };
 }
 
+/** The lines of a text in this width. A blank line is "". `brokeWord` says that a word did not fit a line. */
+export function breakLines(text: string, width: number, measure: Measure): Lines {
+  return fillLines(partWideJoins(text, width, measure), width, measure);
+}
+
 /** As many lines as `breakLines` gives, but evened out, so one short word is not left alone. */
 export function evenLines(text: string, width: number, measure: Measure): string[] {
-  const plain = breakLines(text, width, measure);
+  // Joins are parted for the full width only: a narrower try must not part words that fit a line together.
+  const parted = partWideJoins(text, width, measure);
+  const plain = fillLines(parted, width, measure);
   if (plain.brokeWord) return plain.lines;
 
   // Bisect for the narrowest width that needs no more lines and breaks no word.
@@ -66,7 +85,7 @@ export function evenLines(text: string, width: number, measure: Measure): string
   let wideEnough = width;
   for (let step = 0; step < 30; step += 1) {
     const middle = (tooNarrow + wideEnough) / 2;
-    const tried = breakLines(text, middle, measure);
+    const tried = fillLines(parted, middle, measure);
     if (!tried.brokeWord && tried.lines.length === plain.lines.length) {
       even = tried.lines;
       wideEnough = middle;

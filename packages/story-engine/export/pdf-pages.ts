@@ -79,7 +79,7 @@ function stack(doc: Pdf, blocks: Block[], scale: number): Placed & { brokeWord: 
 function leastHeight(doc: Pdf, blocks: Block[]): number {
   const heights = blocks.map(({ text, font, size }) => {
     const measure = measureIn(doc, font, size);
-    const width = text.split(/[ \n]/).reduce((sum, word) => sum + measure(word), 0);
+    const width = text.split(/[ \u00A0\n]/).reduce((sum, word) => sum + measure(word), 0);
     return (width / WIDTH) * size * LINE_HEIGHT;
   });
   return 0.9 * heights.reduce((sum, height) => sum + height, 0);
