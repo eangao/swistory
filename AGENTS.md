@@ -24,7 +24,7 @@ Where the direction design or the roadmap differ from this file, they win.
 - **Data**: Drizzle ORM over postgres.js on Supabase Postgres; Cloudflare R2 for files
 - **Background jobs**: Trigger.dev v4, with ffmpeg on the worker
 - **Email**: Resend with react-email
-- **Providers**: story words through the Anthropic SDK, pictures and voice through fal, each behind the provider boundary (`PROVIDER_<CAPABILITY>=<provider>:<model>`, a mock adapter when unset). Roadmap item 2 builds the boundary.
+- **Providers**: story words through the Anthropic SDK, pictures and voice through fal, each behind the provider boundary (`PROVIDER_<CAPABILITY>=<provider>:<model>`, a mock adapter when unset). The boundary is `packages/story-engine/providers`.
 - **Payments**: PayMongo, test mode until Release 1
 - **Tests and lint**: Vitest 4, ESLint 9 (`eslint-config-next`), GitHub Actions `ci`
 - **Package manager**: npm workspaces (`apps/*`, `packages/*`, `packages/config/*`) driven by Turborepo 2
@@ -37,7 +37,7 @@ Where the direction design or the roadmap differ from this file, they win.
 | `apps/creator` | creator.swistory.com and the Trigger.dev tasks (`apps/creator/src/trigger`) |
 | `apps/reader` | swistory.com. No manifest until roadmap item 14. |
 | `packages/shared` | env values, the Supabase Auth clients, email, the database schema and client, storage; later the ledger and payments |
-| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the job stages, the prompts, the Bible lookup. Empty until item 2. |
+| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book; later the job stages, the prompts, the Bible lookup |
 | `packages/ui` | the tokens, the shared components, and later Read mode |
 | `packages/config` | the TypeScript presets and the one ESLint config |
 | `tests` | guards that hold for the whole repo |
@@ -95,6 +95,7 @@ npm run build
 npm run db:check           # checks the migration files against each other; needs no database
 npm run db:generate        # writes a migration from the schema; needs no database
 npm run db:migrate         # the engineer's: needs DATABASE_MIGRATE_URL
+npm run db:seed            # the engineer's: placeholder price rows; needs DATABASE_URL
 npm run trigger:dev        # the engineer's: needs a Trigger.dev login and TRIGGER_PROJECT_REF
 npx vitest run <path>      # one file or folder
 ```
@@ -132,7 +133,7 @@ None of lint, typecheck, test, `db:check`, or build needs an environment value. 
 - Don't add child accounts, child profiles, or anything that stores data about a child.
 - Don't put ads, tracking, or a checkout where a child can reach it.
 - Don't bring back a package the foundation removed (`tests/vendors.test.ts` lists them).
-- Don't delete anything under `packages/shared/lib/db/`; the settings forbid it. Roadmap item 2 rewrites the schema files in place.
+- Don't delete anything under `packages/shared/lib/db/`; the settings forbid it. Edit in place.
 - Don't call a real provider from a cloud session.
 
 ## Agent skills
@@ -147,6 +148,6 @@ To add or update one: `npx skills add <owner/repo> --skill <name> -a claude-code
 
 - [apps/creator/AGENTS.md](apps/creator/AGENTS.md): the creator app and the Trigger.dev tasks
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): env, sign in clients, email, database, storage
-- [packages/story-engine/AGENTS.md](packages/story-engine/AGENTS.md): the book contract, providers, stages (empty until item 2)
+- [packages/story-engine/AGENTS.md](packages/story-engine/AGENTS.md): the book contract, providers, the book store, the sample book
 - [packages/ui/AGENTS.md](packages/ui/AGENTS.md): the tokens, the components, the GSAP wrapper
 - [packages/config/AGENTS.md](packages/config/AGENTS.md): the TypeScript presets and the ESLint config

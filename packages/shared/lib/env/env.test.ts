@@ -88,4 +88,55 @@ describe("the env readers", () => {
 
     expect(env.clientEnv()).toBe(first);
   });
+
+  const r2 = {
+    R2_ACCOUNT_ID: "account",
+    R2_ACCESS_KEY_ID: "key-id",
+    R2_SECRET_ACCESS_KEY: "very-secret",
+    R2_BUCKET_NAME: "swistory-dev",
+  };
+
+  it("reads the storage values as a group", async () => {
+    for (const [name, value] of Object.entries(r2)) vi.stubEnv(name, value);
+    const env = await load();
+
+    expect(env.storageEnv()).toEqual(r2);
+  });
+
+  it("no storage value set is null, so the memory store runs", async () => {
+    for (const name of Object.keys(r2)) vi.stubEnv(name, "");
+    const env = await load();
+
+    expect(env.storageEnv()).toBeNull();
+  });
+
+  it("some storage values set is an error naming the missing ones, never a quiet fall back", async () => {
+    for (const [name, value] of Object.entries(r2)) vi.stubEnv(name, value);
+    vi.stubEnv("R2_BUCKET_NAME", "");
+    vi.stubEnv("R2_ACCOUNT_ID", "");
+    const env = await load();
+
+    expect(() => env.storageEnv()).toThrow(
+      "Missing or invalid environment variables: R2_ACCOUNT_ID, R2_BUCKET_NAME. See .env.example.",
+    );
+    expect(() => env.storageEnv()).not.toThrow(/very-secret/);
+  });
+
+  it("reads the eight provider values, each optional", async () => {
+    for (const name of [
+      "PROVIDER_STORY_PLAN",
+      "PROVIDER_STORY",
+      "PROVIDER_REWRITE",
+      "PROVIDER_FAITHFULNESS",
+      "PROVIDER_PICTURE_CHECK",
+      "PROVIDER_VOICE",
+      "PROVIDER_SCREEN",
+    ]) {
+      vi.stubEnv(name, "");
+    }
+    vi.stubEnv("PROVIDER_PICTURE", "mock:fail");
+    const env = await load();
+
+    expect(env.providerEnv()).toEqual({ PROVIDER_PICTURE: "mock:fail" });
+  });
 });

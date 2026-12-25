@@ -2,33 +2,55 @@
 
 ## Overview
 
-Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the job stages, the prompts, the Bible lookup, and the downloads.
+Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, and later the job stages, the prompts, the Bible lookup, and the downloads.
 
-After the foundation (roadmap item 1) it is an empty package: a manifest and `src/index.ts`, which exports nothing. Roadmap item 2 fills it with the contract, the providers, the mocks, and the sample book.
+The design is `docs/superpowers/specs/2026-12-24-book-contract-design.md`.
 
 ## Who owns what
 
-From `docs/superpowers/roadmap.md`. Folders are created by the item that owns them, beside `src/`. The tsconfig already typechecks every folder, and `@swistory/story-engine/<folder>` already resolves to `<folder>/index.ts`, so an item needs no change to the manifest.
+From `docs/superpowers/roadmap.md`. Folders are created by the item that owns them, beside `src/`. `@swistory/story-engine/<folder>` resolves to `<folder>/index.ts`, so an item needs no change to the manifest.
 
-| Folder | Item |
-|---|---|
-| contract, providers, mocks, sample | 2 |
-| `bible/` | 5 |
-| `stages/` | 6 |
-| `export/` | 7 |
-| `providers/anthropic*`, `prompts/` | 10 |
-| `providers/fal-image*`, `styles/` | 11 |
-| `providers/fal-voice*` | 12 |
+| Folder | Holds | Item |
+|---|---|---|
+| `contract/` | The book as Zod schemas and types, the age bands, a draft, a book as a screen sees it (`BookView`), every provider method's input and output | 2, fixed |
+| `providers/` | The adapter interfaces, the registry, `recordedCall`, `readMadeFile`, the mocks | 2 |
+| `store/` | The only code that turns rows into a book and back | 2 |
+| `sample/` | The sample book, its files, `makeSampleBook` | 2 |
+| `bible/` | | 5 |
+| `stages/` | | 6 |
+| `export/` | | 7 |
+| `providers/anthropic*`, `prompts/` | | 10 |
+| `providers/fal-image*`, `styles/` | | 11 |
+| `providers/fal-voice*` | | 12 |
+
+`contract` and `sample/book` are plain data and Zod: safe in a browser bundle. `providers`, `store`, and `sample` are for the server.
 
 ## Conventions
 
-- One interface per capability (story plan, story, rewrite, faithfulness check, picture, picture safety check, voice, screen). App code and the stages depend on the interface.
-- The registry reads `PROVIDER_<CAPABILITY>=<provider>:<model>`. Unset means the mock adapter: sample files, no spend.
-- Only an adapter's own file imports its vendor's package.
-- Every provider call is logged with its cost.
-- Bible verses come from the lookup, never from a model.
+- The contract is fixed. An item that needs it changed stops and says so.
+- A screen takes a `BookView`: `toBookView(book, urlFor)` for a real book, `withSampleFiles` for the sample. It never builds an address from a file key.
+- A child is shown only a book from `getApprovedBook` or `listApprovedBooks`.
+- `PROVIDER_<CAPABILITY>=<provider>:<model>` picks an adapter. Unset means the mock: sample files, no spend. A bad value is an error, never a quiet mock.
+- A new adapter is its own file plus one line in the `PROVIDERS` table of `providers/build-adapter.ts`. Only that file imports its vendor's package.
+- An approval takes what the adult was shown: `approvePage(db, page.id, page)`, `approveCover(db, book.id, book)`, `approveAll(db, book.id, book)`. Pass what the screen had, never a fresh read, or the check means nothing. A `changed` error means show it again.
+- A transaction that locks more than one row takes the account, then the book, then the job. Any other order can deadlock with a delete.
+- Every provider call goes through `recordedCall`, which writes its `provider_calls` row and its cost.
+- What a provider makes has a short-lived address. Read it with `readMadeFile`, put the bytes in the file store under `bookFileKey(...)`, and save the FileRef.
+- A store write that replaces a file returns the files no longer used; the caller removes them after the write.
+- Store functions do not ask who is calling. An app reads the book with `getBook(db, id, { ownerId })` first.
+- Bible verses come from the lookup, never from a model, and no verse words are stored on a book.
 
 ## Gotchas
 
-- `@anthropic-ai/sdk` is already a dependency here, at SwiVerse's version, for item 10. Nothing imports it yet.
+- An edit the store calls a change clears that page's or the cover's approval and moves an approved book back to `in_review`. Never write to these tables around the store.
+- `saveNarration` takes the words the voice read. If the page has changed since, the narration is saved as stale.
+- The sample's files are found by looking up from the working folder. A deployment that serves them has to carry `packages/story-engine/sample/files` along (`outputFileTracingIncludes` on Vercel, additional files on Trigger.dev). Keep the `turbopackIgnore` comments in `sample/sample-files.ts`: without them a build traces the whole repo.
+- The sample narration is a real recording (made once, 2026-12-25). Its word timings are in `sample/book/narration.json`; a change to a page's words needs that page recorded again.
+- `@anthropic-ai/sdk` is already a dependency here for item 10. Nothing imports it yet.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.
+
+## Commands
+
+```bash
+npx vitest run packages/story-engine        # from the repo root
+```

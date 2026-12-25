@@ -6,8 +6,6 @@ const ALLOWED = [
   /^packages\/shared\/lib\/env\//,
   // Config files run outside the app, before there is an env module to ask.
   /(^|\/)[\w.-]+\.config\.(ts|mts|mjs)$/,
-  // Kept as it was by the foundation; replaced when the first item stores a file.
-  /^packages\/shared\/lib\/storage\/r2\.ts$/,
 ];
 
 describe("env access", () => {
