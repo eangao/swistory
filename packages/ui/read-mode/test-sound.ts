@@ -35,6 +35,7 @@ export class FakeAudio extends EventTarget {
     this.#startOver();
   }
 
+  /** Rejected by the test for a browser that refuses: `audio.play.mockRejectedValueOnce(...)`. */
   play = vi.fn((): Promise<void> => {
     this.paused = false;
     return new Promise((resolve, reject) => {
@@ -42,10 +43,11 @@ export class FakeAudio extends EventTarget {
     });
   });
 
-  /** The event comes later, as in a browser. */
+  /** The event comes later, as in a browser, and a play that has not sounded yet is cut short. */
   pause = vi.fn((): void => {
     if (this.paused) return;
     this.paused = true;
+    this.#cutPlaysShort();
     queueMicrotask(() => this.dispatchEvent(new Event("pause")));
   });
 
@@ -55,7 +57,33 @@ export class FakeAudio extends EventTarget {
     if (name === "src") this.#src = "";
   }
 
+  /** The sound is heard. */
+  sound(): void {
+    this.plays.forEach((play) => play.resolve());
+    this.dispatchEvent(new Event("playing"));
+  }
+
+  /** The sound reaches its end: a browser sends "pause" first, then "ended". */
+  end(): void {
+    this.ended = true;
+    this.paused = true;
+    this.dispatchEvent(new Event("pause"));
+    this.dispatchEvent(new Event("ended"));
+  }
+
+  /** The source does not load, or breaks on the way. */
+  breakDown(): void {
+    this.error = { code: 2 };
+    this.dispatchEvent(new Event("error"));
+  }
+
+  /** A play that is settled already stays as it is. */
+  #cutPlaysShort(): void {
+    this.plays.forEach((play) => play.reject(new DOMException("play was cut short", "AbortError")));
+  }
+
   #startOver(): void {
+    this.#cutPlaysShort();
     this.currentTime = 0;
     this.paused = true;
     this.ended = false;

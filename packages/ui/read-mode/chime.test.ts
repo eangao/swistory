@@ -84,6 +84,29 @@ it("wakes a context the browser holds back, and no other", () => {
   expect(FakeAudioContext.made[1]!.resume).toHaveBeenCalledTimes(1);
 });
 
+it("rings once, not all at once, for the taps made before the sound wakes", () => {
+  FakeAudioContext.firstState = "suspended";
+  const chime = createChime();
+  chime.ring();
+  const [context] = FakeAudioContext.made;
+  const perRing = context!.oscillators.length;
+  chime.ring();
+  chime.ring();
+  expect(context!.oscillators).toHaveLength(perRing);
+  // Each tap is a press, and any of them may be the one that wakes it.
+  expect(context!.resume).toHaveBeenCalledTimes(3);
+
+  context!.state = "running";
+  chime.ring();
+  expect(context!.oscillators).toHaveLength(perRing * 2);
+
+  // Held back again later: what waited before has long sounded.
+  context!.state = "suspended";
+  context!.currentTime = 9;
+  chime.ring();
+  expect(context!.oscillators).toHaveLength(perRing * 3);
+});
+
 it("stays quiet where there is no AudioContext, or one that throws", () => {
   vi.stubGlobal("AudioContext", undefined);
   const chime = createChime();

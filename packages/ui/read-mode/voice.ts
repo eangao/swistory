@@ -39,8 +39,8 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
   const waitForSound = () => {
     stopWaiting();
     soundWait = setTimeout(() => {
-      fail();
       audio.pause();
+      fail();
     }, NO_SOUND_MS);
   };
 
@@ -58,11 +58,13 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
     if (take !== null) events.onFailed(take);
   }
 
-  const load = (url: string) => {
+  const load = (url: string, place: number) => {
     loadedUrl = url;
     broken = false;
     audio.src = url;
+    audio.currentTime = place;
   };
+  const isBroken = () => broken || audio.error !== null;
 
   // An event can be left over from the take before, so each one also asks the element if it holds.
   const on = (type: string, handle: () => void) =>
@@ -91,8 +93,10 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
     unlock(url) {
       stop();
       if (url !== loadedUrl) {
-        load(url);
+        load(url, 0);
         loadedTake = null;
+      } else if (isBroken()) {
+        load(url, audio.currentTime);
       }
       // Cut short on purpose, or refused: either way the play() that follows is what counts.
       audio.play().catch(() => {});
@@ -104,11 +108,11 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
       if (playing === take && !audio.paused) return;
 
       const carriesOn = take === loadedTake && url === loadedUrl;
-      if (url !== loadedUrl || broken || audio.error) {
-        const place = carriesOn ? audio.currentTime : 0;
-        load(url);
-        audio.currentTime = place;
+      if (url !== loadedUrl || isBroken()) {
+        load(url, carriesOn ? audio.currentTime : 0);
       } else if (!carriesOn) {
+        // One that already sounds would send no new "playing" event to end the wait.
+        audio.pause();
         audio.currentTime = 0;
       }
       loadedTake = take;

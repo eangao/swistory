@@ -120,8 +120,16 @@ function pageFace(sheet: HTMLElement, half: string): HTMLElement {
   Object.assign(face.style, { position: "absolute", inset: "0", clipPath: half, backfaceVisibility: "hidden" });
   const copy = sheet.cloneNode(true) as HTMLElement;
   for (const element of [copy, ...copy.querySelectorAll("[id]")]) element.removeAttribute("id");
-  // Drawn with the first frame, not a moment later.
-  for (const image of copy.querySelectorAll("img")) image.decoding = "sync";
+  // A copied star has no one to move it or take it away.
+  for (const star of copy.querySelectorAll("[data-star]")) star.remove();
+  for (const image of copy.querySelectorAll("img")) {
+    // Drawn with the first frame, not a moment later.
+    image.decoding = "sync";
+    // Copied while it was still unseen, it shows itself; one that fails stays unseen.
+    image.addEventListener("load", () => {
+      image.style.opacity = "1";
+    });
+  }
   face.append(copy);
   return face;
 }
@@ -212,6 +220,7 @@ function createStar(at: { x: number; y: number }): SVGSVGElement {
   star.setAttribute("viewBox", "0 0 24 24");
   star.setAttribute("fill", "currentColor");
   star.setAttribute("aria-hidden", "true");
+  star.setAttribute("data-star", "");
   star.setAttribute("class", "pointer-events-none absolute size-6 text-swi-accent");
   star.style.left = `${at.x * 100}%`;
   star.style.top = `${at.y * 100}%`;

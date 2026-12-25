@@ -43,6 +43,7 @@ function expectClean(...elements: HTMLElement[]) {
     expect(element.style.opacity).toBe("");
     expect(element.style.clipPath).toBe("");
     expect(element.style.zIndex).toBe("");
+    expect(element.style.perspective).toBe("");
   }
 }
 
@@ -158,6 +159,40 @@ describe.each([
   });
 });
 
+describe("when the device asks for less motion on the way", () => {
+  it.each([
+    { kind: "fade", landscape: true },
+    { kind: "sheet", landscape: false },
+    { kind: "sheet", landscape: true },
+  ] as const)("a turn still finishes and cancels cleanly ($kind, landscape: $landscape)", ({ kind, landscape }) => {
+    for (const stop of ["finish", "cancel"] as const) {
+      device({ landscape });
+      const { start, from, to, leaf, onDone } = turn({ kind });
+      const played = start();
+      playing()[0]!.progress(0.5);
+      device({ landscape, reducedMotion: true });
+      played[stop]();
+
+      expect(onDone).toHaveBeenCalledTimes(stop === "finish" ? 1 : 0);
+      expectClean(from, to, leaf);
+      expect(leaf.childElementCount).toBe(0);
+      expect(playing()).toHaveLength(0);
+    }
+  });
+
+  it("a drift and a pulse still stop", () => {
+    const [picture, button] = [add(), add("button")];
+    const [stopDrift, stopPulse] = [startDrift(picture, 1), startPulse(button)];
+    playing().forEach((animation) => animation.totalTime(0.5));
+    device({ reducedMotion: true });
+    stopDrift();
+    stopPulse();
+
+    expect(playing()).toHaveLength(0);
+    expect(button.style.transform).toBe("");
+  });
+});
+
 describe("the fade", () => {
   it("starts from the leaving layer alone, and puts nothing in the leaf", () => {
     const { start, from, to, leaf } = turn({ kind: "fade" });
@@ -217,6 +252,7 @@ describe("the fold", () => {
     expect(clip(to)).toBe("");
     expect(back!.style.transform).toBe("rotateY(180deg)");
     expect([to, from, leaf].map((element) => element.style.zIndex)).toEqual(["0", "1", "2"]);
+    expect(leaf.style.perspective).toBe("2200px");
 
     expect(gsap.getProperty(page, "rotationY")).toBe(0);
     playing()[0]!.progress(0.5);
@@ -235,6 +271,30 @@ describe("the fold", () => {
       expect(part(copy, "[data-picture]").style.transform).toBe(DRIFT);
     }
     expect(document.querySelectorAll("#from, #from-words, #to, #to-words")).toHaveLength(4);
+  });
+
+  it("leaves the stars of a tap out of the copies", () => {
+    const { start, from, leaf } = turn();
+    burstStars(part(from, "[data-picture]"), { x: 0.5, y: 0.5 });
+    start();
+
+    expect(leaf.querySelectorAll("section")).toHaveLength(2);
+    expect(leaf.querySelectorAll("svg")).toHaveLength(0);
+    expect(from.querySelectorAll("svg")).toHaveLength(8);
+  });
+
+  it("shows a picture in the copy once it loads, and not before or when it fails", () => {
+    const { start, from, to, leaf } = turn();
+    for (const image of [part(from, "img"), part(to, "img")]) image.className = "opacity-0";
+    start();
+    const [loads, fails] = [...leaf.querySelectorAll("img")];
+    expect(loads!.style.opacity).toBe("");
+
+    loads!.dispatchEvent(new Event("load"));
+    fails!.dispatchEvent(new Event("error"));
+
+    expect(loads!.style.opacity).toBe("1");
+    expect(fails!.style.opacity).toBe("");
   });
 
   it("keeps the words where they were scrolled to", () => {

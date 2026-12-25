@@ -59,6 +59,8 @@ describe("nextReading", () => {
   it("ignores what means nothing at the cover, away from the end, and at the end", () => {
     for (const event of [next, back, pause, readAgain]) same(manual, [], event);
     same(manual, looking, readAgain);
+    same(manual, looking, readMyself);
+    same(manual, listening, readMyself);
     same(manual, atTheEnd, readMyself);
     same(manual, atTheEnd, readToMe);
   });
@@ -102,6 +104,15 @@ describe("nextReading", () => {
 
     expect(play(auto, ...paused)).toMatchObject({ waiting: false, reading: false });
     same(auto, paused, waitDone);
+  });
+
+  it("reads the page again on Read to me after a pause during the wait", () => {
+    expect(play(auto, ...listening, ended(1), pause, readToMe)).toMatchObject({
+      voice: "playing",
+      take: 2,
+      reading: true,
+      waiting: false,
+    });
   });
 
   it("pauses, and carries on with the same take", () => {

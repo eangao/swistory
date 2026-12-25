@@ -16,17 +16,6 @@ const flush = () => vi.advanceTimersByTimeAsync(0);
 
 const rejectWith = (name: string) => new DOMException("play failed", name);
 
-function end(audio: FakeAudio) {
-  audio.ended = true;
-  audio.paused = true;
-  audio.dispatchEvent(new Event("ended"));
-}
-
-function breakSource(audio: FakeAudio) {
-  audio.error = { code: 2 };
-  audio.dispatchEvent(new Event("error"));
-}
-
 const calls = (events: ReturnType<typeof setUp>["events"]) =>
   Object.values(events).flatMap((event) => event.mock.calls);
 
@@ -81,10 +70,26 @@ describe("playing and pausing", () => {
     expect(audio.currentTime).toBe(0);
   });
 
+  it("stops the take before on the same url, so that the new one is waited for until it sounds", async () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.sound();
+    voice.play({ url: URL_1, take: 2 });
+    await flush();
+
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+    expect(audio.paused).toBe(false);
+    expect(calls(events)).toEqual([]);
+
+    audio.sound();
+    vi.advanceTimersByTime(NO_SOUND_MS);
+    expect(calls(events)).toEqual([]);
+  });
+
   it("leaves a take that is already playing alone", () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    audio.dispatchEvent(new Event("playing"));
+    audio.sound();
     voice.play({ url: URL_1, take: 1 });
     vi.advanceTimersByTime(NO_SOUND_MS);
 
@@ -105,18 +110,29 @@ describe("the end of a voice", () => {
   it("is told once, with the take", async () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 4 });
-    end(audio);
+    audio.end();
     audio.dispatchEvent(new Event("ended"));
     await flush();
 
     expect(events.onEnded.mock.calls).toEqual([[4]]);
   });
 
+  it("is the end, not an interruption, though the element pauses first", async () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.sound();
+    audio.end();
+    await flush();
+
+    expect(events.onEnded.mock.calls).toEqual([[1]]);
+    expect(events.onInterrupted).not.toHaveBeenCalled();
+  });
+
   it("is not told after a pause", () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
     voice.pause();
-    end(audio);
+    audio.end();
 
     expect(events.onEnded).not.toHaveBeenCalled();
   });
@@ -136,7 +152,7 @@ describe("a voice that does not play", () => {
   it("is told once when the element errs and the play is rejected", async () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    breakSource(audio);
+    audio.breakDown();
     audio.plays[0]!.reject(rejectWith("NotSupportedError"));
     await flush();
 
@@ -166,8 +182,8 @@ describe("a voice that does not play", () => {
   it("is not told of the take before, when its rejection arrives late", async () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    voice.play({ url: URL_2, take: 2 });
     audio.plays[0]!.reject(rejectWith("NotSupportedError"));
+    voice.play({ url: URL_2, take: 2 });
     await flush();
 
     expect(calls(events)).toEqual([]);
@@ -185,7 +201,7 @@ describe("a voice that does not play", () => {
   it("is loaded again when it is played again", () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    breakSource(audio);
+    audio.breakDown();
     voice.play({ url: URL_1, take: 2 });
 
     expect(audio.srcSet).toEqual([URL_1, URL_1]);
@@ -198,22 +214,22 @@ describe("a voice that does not play", () => {
     voice.play({ url: URL_1, take: 1 });
     audio.currentTime = 2.5;
     voice.pause();
-    breakSource(audio);
+    audio.breakDown();
     expect(events.onFailed).not.toHaveBeenCalled();
 
     voice.play({ url: URL_1, take: 1 });
     expect(audio.srcSet).toEqual([URL_1, URL_1]);
     expect(audio.currentTime).toBe(2.5);
 
-    breakSource(audio);
+    audio.breakDown();
     expect(events.onFailed.mock.calls).toEqual([[1]]);
   });
 
   it("is loaded again when a paused take's play is rejected after the pause", async () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    voice.pause();
     audio.plays[0]!.reject(rejectWith("NotSupportedError"));
+    voice.pause();
     await flush();
     voice.play({ url: URL_1, take: 1 });
 
@@ -234,10 +250,20 @@ describe("a voice that makes no sound", () => {
     expect(audio.paused).toBe(true);
   });
 
+  it("is stopped already when its failure is told", () => {
+    const { audio, events, voice } = setUp();
+    events.onFailed.mockImplementation(() => expect(audio.paused).toBe(true));
+    voice.play({ url: URL_1, take: 1 });
+    vi.advanceTimersByTime(NO_SOUND_MS);
+
+    expect(events.onFailed).toHaveBeenCalledTimes(1);
+    expect(events.onFailed).toHaveReturned();
+  });
+
   it("does not fail once it is sounding", () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    audio.dispatchEvent(new Event("playing"));
+    audio.sound();
     vi.advanceTimersByTime(NO_SOUND_MS * 2);
 
     expect(events.onFailed).not.toHaveBeenCalled();
@@ -246,7 +272,7 @@ describe("a voice that makes no sound", () => {
   it("is waited for again when the sound stalls", () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
-    audio.dispatchEvent(new Event("playing"));
+    audio.sound();
     audio.dispatchEvent(new Event("waiting"));
     vi.advanceTimersByTime(NO_SOUND_MS);
 
@@ -315,7 +341,8 @@ describe("unlock", () => {
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(audio.paused).toBe(true);
 
-    audio.plays[0]!.reject(rejectWith("NotAllowedError"));
+    audio.play.mockRejectedValueOnce(rejectWith("NotAllowedError"));
+    voice.unlock(URL_1);
     await flush();
     vi.advanceTimersByTime(NO_SOUND_MS);
     expect(calls(events)).toEqual([]);
@@ -332,16 +359,62 @@ describe("unlock", () => {
     expect(audio.srcSet).toEqual([URL_1]);
   });
 
+  it("lets the paused take carry on from its place", async () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.sound();
+    audio.currentTime = 2.5;
+    voice.pause();
+    await flush();
+    voice.unlock(URL_1);
+    voice.play({ url: URL_1, take: 1 });
+    await flush();
+
+    expect(audio.currentTime).toBe(2.5);
+    expect(audio.paused).toBe(false);
+    expect(audio.srcSet).toEqual([URL_1]);
+    expect(calls(events)).toEqual([]);
+  });
+
+  it("loads a source that broke again, inside the press, and keeps the place", () => {
+    const { audio, events, voice } = setUp();
+    voice.play({ url: URL_1, take: 1 });
+    audio.currentTime = 2.5;
+    voice.pause();
+    audio.breakDown();
+    voice.unlock(URL_1);
+
+    expect(audio.srcSet).toEqual([URL_1, URL_1]);
+    expect(audio.currentTime).toBe(2.5);
+
+    voice.play({ url: URL_1, take: 1 });
+    expect(audio.srcSet).toEqual([URL_1, URL_1]);
+    expect(audio.currentTime).toBe(2.5);
+    expect(calls(events)).toEqual([]);
+  });
+
+  it("tells nothing of an error before the first play, which loads the source again", async () => {
+    const { audio, events, voice } = setUp();
+    voice.unlock(URL_1);
+    audio.breakDown();
+    await flush();
+    voice.play({ url: URL_1, take: 1 });
+    await flush();
+
+    expect(audio.srcSet).toEqual([URL_1, URL_1]);
+    expect(audio.paused).toBe(false);
+    expect(calls(events)).toEqual([]);
+  });
+
   it("leaves a play that follows working", async () => {
     const { audio, events, voice } = setUp();
     voice.unlock(URL_1);
     voice.play({ url: URL_1, take: 1 });
-    audio.plays[0]!.reject(rejectWith("AbortError"));
     await flush();
 
     expect(audio.paused).toBe(false);
     expect(calls(events)).toEqual([]);
-    end(audio);
+    audio.end();
     expect(events.onEnded.mock.calls).toEqual([[1]]);
   });
 });
@@ -350,15 +423,15 @@ describe("dispose", () => {
   it("pauses, drops the source, and tells nothing after", async () => {
     const { audio, events, voice } = setUp();
     voice.play({ url: URL_1, take: 1 });
+    audio.plays[0]!.reject(rejectWith("NotSupportedError"));
     voice.dispose();
 
     expect(audio.paused).toBe(true);
     expect(audio.src).toBe("");
     expect(audio.load).toHaveBeenCalled();
 
-    audio.plays[0]!.reject(rejectWith("NotSupportedError"));
-    end(audio);
-    breakSource(audio);
+    audio.end();
+    audio.breakDown();
     await flush();
     vi.advanceTimersByTime(NO_SOUND_MS);
     expect(calls(events)).toEqual([]);

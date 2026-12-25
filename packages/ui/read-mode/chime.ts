@@ -18,12 +18,18 @@ const NOTE_SECONDS = 0.5;
 /** Makes its AudioContext on the first ring, inside the press, as a browser asks. */
 export function createChime(): Chime {
   let context: AudioContext | null = null;
+  let lastRingAt: number | null = null;
 
   return {
     ring() {
       try {
         context ??= new AudioContext();
-        if (context.state !== "running") context.resume().catch(() => {});
+        if (context.state !== "running") {
+          context.resume().catch(() => {});
+          // The clock stands still until it wakes: a second ring would sound on top of the first.
+          if (context.currentTime === lastRingAt) return;
+        }
+        lastRingAt = context.currentTime;
 
         for (const { hertz, after } of NOTES) {
           const start = context.currentTime + after;
@@ -45,6 +51,7 @@ export function createChime(): Chime {
     dispose() {
       context?.close().catch(() => {});
       context = null;
+      lastRingAt = null;
     },
   };
 }
