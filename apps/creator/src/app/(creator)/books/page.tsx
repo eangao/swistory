@@ -34,7 +34,7 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
   return (
     <CreatorShell account={account}>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 font-display text-4xl leading-tight font-bold">My books</h1>
+        <h1 className="flex-1 font-display whitespace-nowrap text-4xl leading-tight font-bold">My books</h1>
         {/* With no books yet, the one below is the only one. */}
         {books.length > 0 && (
           <Link href="/create" className={makeButton}>
