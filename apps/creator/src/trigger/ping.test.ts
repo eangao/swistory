@@ -1,5 +1,12 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { BuildContext, BuildExtension } from "@trigger.dev/build";
 import config from "../../trigger.config";
 import { ping, pingTask } from "./ping";
+
+type BuildManifest = Parameters<NonNullable<BuildExtension["onBuildComplete"]>>[1];
 
 describe("ping", () => {
   it("answers with the time it ran", () => {
@@ -46,8 +53,20 @@ describe("trigger.config", () => {
     expect(config.build?.extensions?.map((extension) => extension.name)).toContain("ffmpeg");
   });
 
-  it("carries the sample book's files to the worker, for the mocks", () => {
-    expect(config.build?.extensions?.map((extension) => extension.name)).toContain("additionalFiles");
+  it("carries the sample book's files into the build folder, for the mocks", async () => {
+    const outputPath = await mkdtemp(join(tmpdir(), "swistory-build-"));
+    try {
+      const files = config.build?.extensions?.find(({ name }) => name === "sample-files");
+      const workingDir = fileURLToPath(new URL("../..", import.meta.url));
+      // Only what the extension reads.
+      await files?.onBuildComplete?.({ workingDir } as BuildContext, { outputPath } as BuildManifest);
+
+      const carried = await readdir(join(outputPath, "packages/story-engine/sample/files"));
+      expect(carried).toEqual(await readdir(join(workingDir, "../../packages/story-engine/sample/files")));
+      expect(carried).toContain("cover.png");
+    } finally {
+      await rm(outputPath, { recursive: true });
+    }
   });
 
   it("works from the build folder in dev, as a deployment does, so the files are found the same way", () => {

@@ -51,7 +51,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 
 - An edit the store calls a change clears that page's or the cover's approval and moves an approved book back to `in_review`. Never write to these tables around the store.
 - `saveNarration` takes the words the voice read. If the page has changed since, the narration is saved as stale.
-- The sample's files are found by looking up from the working folder. A deployment that serves them has to carry `packages/story-engine/sample/files` along (`outputFileTracingIncludes` on Vercel, additional files on Trigger.dev). Keep the `turbopackIgnore` comments in `sample/sample-files.ts`: without them a build traces the whole repo.
+- The sample's files are found by looking up from the working folder. A deployment that serves them has to carry `packages/story-engine/sample/files` along (`outputFileTracingIncludes` on Vercel, the `sample-files` step in `trigger.config.ts` on Trigger.dev). Keep the `turbopackIgnore` comments in `sample/sample-files.ts`: without them a build traces the whole repo.
 - The sample narration is a real recording (made once, 2026-12-25). Its word timings are in `sample/book/narration.json`; a change to a page's words needs that page recorded again.
 - `@anthropic-ai/sdk` is already a dependency here for item 10. Nothing imports it yet.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.

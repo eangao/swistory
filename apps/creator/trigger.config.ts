@@ -1,5 +1,21 @@
-import { additionalFiles, ffmpeg } from "@trigger.dev/build/extensions/core";
+import { cp } from "node:fs/promises";
+import { join } from "node:path";
+import type { BuildExtension } from "@trigger.dev/build";
+import { ffmpeg } from "@trigger.dev/build/extensions/core";
 import { defineConfig } from "@trigger.dev/sdk";
+
+const SAMPLE_FILES = "packages/story-engine/sample/files";
+
+/**
+ * Puts the sample book's files in the build folder. Trigger.dev's own `additionalFiles` puts them
+ * outside it on Windows, where it does not take the leading `..` off a path.
+ */
+const sampleFiles: BuildExtension = {
+  name: "sample-files",
+  async onBuildComplete({ workingDir }, { outputPath }) {
+    await cp(join(workingDir, "../..", SAMPLE_FILES), join(outputPath, SAMPLE_FILES), { recursive: true });
+  },
+};
 
 export default defineConfig({
   // From the Trigger.dev dashboard (Project settings). Not a secret. The placeholder stands in
@@ -15,7 +31,7 @@ export default defineConfig({
   build: {
     // Sets FFMPEG_PATH and FFPROBE_PATH on the worker, for the voice and the story video.
     // The mocks read the sample book's files.
-    extensions: [ffmpeg(), additionalFiles({ files: ["../../packages/story-engine/sample/files/**"] })],
+    extensions: [ffmpeg(), sampleFiles],
   },
   retries: {
     enabledInDev: true,
