@@ -2,7 +2,7 @@
   "name": "swistory",
   "version": "0.1.0",
   "private": true,
-  "description": "swiStory monorepo: story books for children, made by grown-ups on creator.swistories.com and read on swistories.com.",
+  "description": "swiStories monorepo: story books for children, made by grown-ups on creator.swistories.com and read on swistories.com.",
   "workspaces": [
     "apps/*",
     "packages/*",

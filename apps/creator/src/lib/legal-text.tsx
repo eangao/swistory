@@ -5,7 +5,7 @@ import { BUSINESS_NAME, CONTACT_ADDRESS } from "@swistory/shared/legal";
 
 export type LegalSection = { title: string; body: string };
 
-const business = () => BUSINESS_NAME ?? "swiStory";
+const business = () => BUSINESS_NAME ?? "swiStories";
 
 /** The business's name where a sentence ends on it: "Inc." brings its own full stop. */
 const businessAtEnd = () => `${business().replace(/\.$/, "")}.`;
@@ -13,16 +13,16 @@ const businessAtEnd = () => `${business().replace(/\.$/, "")}.`;
 const contactLine = () =>
   CONTACT_ADDRESS
     ? `Write to us at ${CONTACT_ADDRESS}.`
-    : "A contact address will be here before swiStory opens to the public.";
+    : "A contact address will be here before swiStories opens to the public.";
 
 export const termsSections = (): LegalSection[] => [
   {
     title: "Who we are",
-    body: `swiStory is a service for making story books for children: Bible stories and character-building stories with Christian values. These terms are the agreement between you and ${businessAtEnd()}`,
+    body: `swiStories is a service for making story books for children: Bible stories and character-building stories with Christian values. These terms are the agreement between you and ${businessAtEnd()}`,
   },
   {
     title: "For grown-ups",
-    body: "You must be 18 or older to sign in. Children do not sign in, and you must not make an account for a child or type facts about a child into swiStory.",
+    body: "You must be 18 or older to sign in. Children do not sign in, and you must not make an account for a child or type facts about a child into swiStories.",
   },
   {
     title: "Your account",
@@ -38,7 +38,7 @@ export const termsSections = (): LegalSection[] => [
   },
   {
     title: "What you may not do",
-    body: "Do not use swiStory to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. Do not put words from a Bible version or a book into your story book unless you have the right to use them. We may refuse an idea, remove a book, or close an account that breaks these terms.",
+    body: "Do not use swiStories to make anything unlawful, hateful, sexual, or harmful to a child, to copy someone else's work, or to get around the checks we run. Do not put words from a Bible version or a book into your story book unless you have the right to use them. We may refuse an idea, remove a book, or close an account that breaks these terms.",
   },
   {
     title: "Credits and payment",
@@ -61,11 +61,11 @@ export const termsSections = (): LegalSection[] => [
 export const privacySections = (): LegalSection[] => [
   {
     title: "Who holds your data",
-    body: `${business()}, which runs swiStory. ${contactLine()}`,
+    body: `${business()}, which runs swiStories. ${contactLine()}`,
   },
   {
     title: "Children",
-    body: "swiStory is used by grown-ups. A child has no account, and we do not ask for, or keep, a child's name, age, photo, or anything a child types. The age range on a book describes the book, not a child.",
+    body: "swiStories is used by grown-ups. A child has no account, and we do not ask for, or keep, a child's name, age, photo, or anything a child types. The age range on a book describes the book, not a child.",
   },
   {
     title: "What we keep",

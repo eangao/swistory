@@ -34,7 +34,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 14 | swistories.com, first version | 4 | 3, 4 | To do |
 | 15 | The real round and Release 1 | 5 | 1 to 14 | To do |
 | 16 | Story video and Watch | 6 | 15 | To do |
-| 17 | swiStory's own library | 6 | 15 | To do |
+| 17 | swiStories' own library | 6 | 15 | To do |
 | 18 | Creators publish free books | 7 | 17 | To do |
 | 19 | Membership and creator earnings | 8 | 18 | To do |
 
@@ -196,7 +196,7 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 **Owns:** `apps/creator/` (sign in, shell, landing, My books, Settings, the sample and the creator's Read page, and a placeholder page each for Create and a book), `packages/shared/lib/auth/`, `packages/shared/lib/legal/`, and its own lines in the env module, `.env.example`, and `packages/ui/components/` (the design, section 4).
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
 **Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; an account deleted and its rows and files seen gone; every shell page at desktop and 360 wide; the stand-in on the reading pages swapped for Read mode if item 4 is merged.
-**Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStory and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
+**Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStories and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
 **Design:** `specs/2026-12-24-creator-shell-design.md`. **Plan:** `plans/2026-12-24-creator-shell.md`. **Handoff:** `plans/2026-12-24-creator-shell-handoff.md`.
 
 ### 4. Read mode
@@ -300,17 +300,17 @@ The first version joins the book's own pictures with slow movement and the read-
 
 **Terminal:** render the sample book's video with ffmpeg on this computer and on the dev worker; the engineer watches it wide, tall, and square, with the words on and off, and listens for the voice in step; the thumbnail; Watch on a real phone.
 
-### 17. swiStory's own library (wave 6)
+### 17. swiStories' own library (wave 6)
 
-The public shelves on swistories.com, a free shelf that needs no sign in, and the tools for the engineer to put swiStory's own books there. Runs beside item 16: it owns `apps/reader/`, item 16 owns the video stages and the creator's share screens.
+The public shelves on swistories.com, a free shelf that needs no sign in, and the tools for the engineer to put swiStories' own books there. Runs beside item 16: it owns `apps/reader/`, item 16 owns the video stages and the creator's share screens.
 
 **Terminal:** put two books on the free shelf with the engineer's tools; open the shelves signed out, on a phone; a book taken off a shelf is gone at once.
 
 ### 18. Creators publish free books (wave 7)
 
-Publish from the creator, the review queue, reports, takedown, a page per creator, and swiStory picks.
+Publish from the creator, the review queue, reports, takedown, a page per creator, and swiStories picks.
 
-**Terminal:** with two accounts on dev, publish a book from one, review and approve it as swiStory, see it on swistories.com signed out; refuse one with a reason; report a book and take it down; edit a published book and see it leave the shelf until reviewed again.
+**Terminal:** with two accounts on dev, publish a book from one, review and approve it as swiStories, see it on swistories.com signed out; refuse one with a reason; report a book and take it down; edit a published book and see it leave the shelf until reviewed again.
 
 ### 19. Membership and creator earnings (wave 8)
 

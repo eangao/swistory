@@ -28,7 +28,7 @@ describe("the header", () => {
   it("has the wordmark, which goes to My books, above the page", () => {
     show();
 
-    expect(header().getByRole("link", { name: "swiStory" })).toHaveAttribute("href", "/books");
+    expect(header().getByRole("link", { name: "swiStories" })).toHaveAttribute("href", "/books");
     expect(within(screen.getByRole("main")).getByRole("heading", { name: "Inside" })).toBeInTheDocument();
   });
 

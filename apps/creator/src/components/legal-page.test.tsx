@@ -26,8 +26,8 @@ beforeEach(() => {
   Object.assign(legal, { draft: true, business: null, contact: null });
 });
 
-const DRAFT = "This is a draft. It will be reviewed before swiStory opens to the public.";
-const NO_CONTACT = "A contact address will be here before swiStory opens to the public.";
+const DRAFT = "This is a draft. It will be reviewed before swiStories opens to the public.";
+const NO_CONTACT = "A contact address will be here before swiStories opens to the public.";
 
 const text = () => screen.getByRole("main").textContent;
 
@@ -52,7 +52,7 @@ describe.each([
   [
     "Privacy notice",
     PrivacyPage,
-    "Effective December 24, 2026",
+    "Effective December 25, 2026",
     [
       "Who holds your data",
       "Children",
@@ -98,7 +98,7 @@ describe.each([
   it("links home", () => {
     render(<Page />);
 
-    expect(within(screen.getByRole("banner")).getByRole("link", { name: "swiStory" })).toHaveAttribute("href", "/");
+    expect(within(screen.getByRole("banner")).getByRole("link", { name: "swiStories" })).toHaveAttribute("href", "/");
   });
 });
 
@@ -112,13 +112,13 @@ it("the terms forbid words from a Bible version or a book without the right to u
 });
 
 describe("the blanks", () => {
-  it("say swiStory, and that an address will come, while unknown", () => {
+  it("say swiStories, and that an address will come, while unknown", () => {
     render(<TermsPage />);
-    expect(text()).toContain("These terms are the agreement between you and swiStory.");
+    expect(text()).toContain("These terms are the agreement between you and swiStories.");
     cleanup();
 
     render(<PrivacyPage />);
-    expect(text()).toContain(`swiStory, which runs swiStory. ${NO_CONTACT}`);
+    expect(text()).toContain(`swiStories, which runs swiStories. ${NO_CONTACT}`);
   });
 
   it("show the real name and address once set", () => {
@@ -130,7 +130,7 @@ describe("the blanks", () => {
     cleanup();
 
     render(<PrivacyPage />);
-    expect(text()).toContain("Example Books Inc., which runs swiStory. Write to us at hello@example.com.");
+    expect(text()).toContain("Example Books Inc., which runs swiStories. Write to us at hello@example.com.");
     expect(text()).not.toContain(NO_CONTACT);
   });
 });

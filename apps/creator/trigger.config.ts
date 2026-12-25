@@ -3,7 +3,7 @@ import { defineConfig } from "@trigger.dev/sdk";
 
 export default defineConfig({
   // From the Trigger.dev dashboard (Project settings). Not a secret. The placeholder stands in
-  // until the engineer creates swiStory's own project; `trigger dev` needs the real one.
+  // until the engineer creates swiStories' own project; `trigger dev` needs the real one.
   project: process.env.TRIGGER_PROJECT_REF || "proj_placeholder",
   dirs: ["./src/trigger"],
   maxDuration: 3600,

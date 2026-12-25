@@ -23,7 +23,7 @@ const links = (scope: ReturnType<typeof banner>) =>
   scope.getAllByRole("link").map((each) => [each.textContent, each.getAttribute("href")]);
 
 describe("the landing page", () => {
-  it("says what swiStory is, with the two ways on", async () => {
+  it("says what swiStories is, with the two ways on", async () => {
     await show();
 
     expect(
@@ -51,7 +51,7 @@ describe("the landing page", () => {
     await show();
 
     expect(links(banner())).toEqual([
-      ["swiStory", "/"],
+      ["swiStories", "/"],
       ["Sign in", "/sign-in"],
       ["Make a story", "/create"],
     ]);
@@ -62,7 +62,7 @@ describe("the landing page", () => {
     await show();
 
     expect(links(banner())).toEqual([
-      ["swiStory", "/"],
+      ["swiStories", "/"],
       ["My books", "/books"],
     ]);
   });

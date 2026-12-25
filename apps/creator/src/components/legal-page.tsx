@@ -18,7 +18,7 @@ export function LegalPage({
       {/* max-w-2xl keeps a line at a length that is comfortable to read. */}
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 py-8 sm:py-12">
         {LEGAL_DRAFT && (
-          <Alert tone="notice">This is a draft. It will be reviewed before swiStory opens to the public.</Alert>
+          <Alert tone="notice">This is a draft. It will be reviewed before swiStories opens to the public.</Alert>
         )}
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-4xl leading-tight font-bold">{title}</h1>

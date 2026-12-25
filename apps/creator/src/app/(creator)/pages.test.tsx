@@ -48,7 +48,7 @@ describe("the signed in pages", () => {
     render(await Page());
 
     const main = within(screen.getByRole("main"));
-    expect(main.getByText("This part of swiStory is being built.")).toBeInTheDocument();
+    expect(main.getByText("This part of swiStories is being built.")).toBeInTheDocument();
     const back = main.getByRole("link", { name: "Back to My books" });
     expect(back).toHaveAttribute("href", "/books");
     // The base button's clear border would otherwise hide the outline button's.

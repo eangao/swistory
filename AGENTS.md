@@ -1,4 +1,4 @@
-# swiStory
+# swiStories
 
 Story books for children, of two kinds only: Bible stories and character-building stories with Christian values. Two apps, one product: grown-ups make and check a book on creator.swistories.com (`apps/creator`), and a child reads it on swistories.com (`apps/reader`, not built yet).
 
@@ -8,7 +8,7 @@ This is the product repo (`eangao/swistory`, default branch `dev`). It is public
 
 | Need | Path |
 |---|---|
-| What swiStory is, what stays, what goes | `docs/superpowers/specs/2026-12-24-new-direction-design.md` |
+| What swiStories is, what stays, what goes | `docs/superpowers/specs/2026-12-24-new-direction-design.md` |
 | The build order, what each item owns, the rules for parallel sessions | `docs/superpowers/roadmap.md` |
 | The look and the 19 screens | `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`; `UI-SPEC.md` says what each screen does) |
 | What the foundation set up, and why | `docs/superpowers/specs/2026-12-24-foundation-design.md` |

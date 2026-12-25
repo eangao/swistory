@@ -1,4 +1,4 @@
-# swiStory, the new direction: story books for children, in two apps
+# swiStories, the new direction: story books for children, in two apps
 
 Written 2026-12-24. This is the umbrella design. It sets the direction, what stays, what goes, and the order of the projects. Each project in section 9 gets its own design and plan before it is built.
 
@@ -6,9 +6,9 @@ Lines marked **(my call)** were chosen by the agent and not discussed with the e
 
 ## 1. Why
 
-The engineer changed what swiStory is. It was a general tool that turns a prompt into an illustrated story. It becomes a product for children's story books of two kinds only: Bible stories and character-building stories with Christian values. He wrote the new product as eight documents and a mock of 19 screens, now in `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`). Those documents are source material. Where this design differs from them, this design wins (section 7 lists the differences).
+The engineer changed what swiStories is. It was a general tool that turns a prompt into an illustrated story. It becomes a product for children's story books of two kinds only: Bible stories and character-building stories with Christian values. He wrote the new product as eight documents and a mock of 19 screens, now in `docs/superpowers/specs/2026-12-24-story-book-mock/` (open `mock/index.html`). Those documents are source material. Where this design differs from them, this design wins (section 7 lists the differences).
 
-He also wants swiStory built on the same tech stack as SwiVerse (`D:\Project\swiverse`), which already solved sign in, background jobs, credits, payments, storage, voices, and video joining.
+He also wants swiStories built on the same tech stack as SwiVerse (`D:\Project\swiverse`), which already solved sign in, background jobs, credits, payments, storage, voices, and video joining.
 
 ## 2. What it is
 
@@ -27,14 +27,14 @@ Where a child reads and watches (swistories.com): each story has two buttons, Re
 
 ## 3. Decided by the engineer
 
-- **Stay in this repo.** Rebuild swiStory here on SwiVerse's stack and copy the proven parts across. Not a fork of SwiVerse, and not a feature inside SwiVerse.
+- **Stay in this repo.** Rebuild swiStories here on SwiVerse's stack and copy the proven parts across. Not a fork of SwiVerse, and not a feature inside SwiVerse.
 - **Two apps.** The creator at creator.swistories.com (not `app.swistories.com`), the children's site on the main domain. The children's site links to the creator so parents can make their own.
-- **The name stays swiStory. The look is the mock's:** its deep blue and yellow, its rounded fonts (Baloo 2 for headings, Nunito for body), its radii. They become the values of the `--swi-*` tokens.
+- **The name stays swiStories. The look is the mock's:** its deep blue and yellow, its rounded fonts (Baloo 2 for headings, Nunito for body), its radii. They become the values of the `--swi-*` tokens.
 - **Each app has its own sign in and its own payment, and each has a free part.**
 - **A parent's own books are read on swistories.com**, on an "Our books" shelf, free.
 - **Creators can publish books and videos to the public library on swistories.com.** The creator marks a book Free or Members.
 - **One family membership** opens every Members book. Creators earn a share by how much their books are read. A Members book shows its cover and first pages as a free sample. There is no price per book.
-- **Build order:** the creator with the Our books shelf and the private link, then swiStory's own library with a free shelf, then creators publishing free books with review, then membership and creator earnings.
+- **Build order:** the creator with the Our books shelf and the private link, then swiStories' own library with a free shelf, then creators publishing free books with review, then membership and creator earnings.
 
 ## 4. Goals, non-goals, anti-goals
 
@@ -103,7 +103,7 @@ Taken from SwiVerse as working code, adapted: the sign in and consent flow, the 
 
 Accounts and hosting **(my calls)**:
 
-- swiStory gets its own Supabase projects (dev and prod), Trigger.dev project, R2 buckets, fal key, Resend key, and PayMongo keys. Nothing is shared with SwiVerse, so the two sets of accounts never mix. The engineer creates them; project 1 is built and tested on the mock adapters and needs none of them except a dev database.
+- swiStories gets its own Supabase projects (dev and prod), Trigger.dev project, R2 buckets, fal key, Resend key, and PayMongo keys. Nothing is shared with SwiVerse, so the two sets of accounts never mix. The engineer creates them; project 1 is built and tested on the mock adapters and needs none of them except a dev database.
 - Hosting is Vercel, as SwiVerse: one Vercel project per app from this one repo. The creator's project and the creator.swistories.com address are set up in project 2; the reader's in project 10.
 - Until project 9 (the ledger and the monthly cap) is live, real provider keys are set only on the engineer's machine and in Trigger.dev's dev environment. Every deployment runs on the mock adapters. So projects 5 to 8 can spend real money only in the engineer's own hands.
 
@@ -142,7 +142,7 @@ Changes from looking at the mock:
 - **One account, two sign in pages (the engineer's yes, 2026-12-24).** Both apps use the same Supabase Auth project, so a parent's books follow them. Each address keeps its own session: signing in on swistories.com does not sign the device in to the creator. That is what lets a parent leave a child's tablet signed in.
 - **Only grown-ups sign in.** The free shelf needs no sign in.
 - **A grown-up gate on swistories.com** stands in front of sign in, membership, payment, and the link to the creator.
-- **Who can see a book:** only me, anyone with the private link, or the public library (Free or Members). The private link can be switched off. A book enters the public library only after swiStory reviews it.
+- **Who can see a book:** only me, anyone with the private link, or the public library (Free or Members). The private link can be switched off. A book enters the public library only after swiStories reviews it.
 - **Two products, one payment system (my call).** Picture credits and video credits on the creator, never converted into each other; the membership on swistories.com. One PayMongo account and one orders table.
 - **Reading and watching your own books is free.**
 - **Depictions.** God the Father is never drawn **(my call)**. How Jesus is drawn is a setting, as in the mock.
@@ -164,7 +164,7 @@ The build order, the split into items that cloud sessions can build side by side
 9. **Picture credits and payment.** The ledger, the free first book under a monthly cap, PayMongo, the Credits page.
 10. **swistories.com, first version.** Our books, linking a child's device, the private link, the grown-up gate, Read.
 11. **Story video and Watch.** Video credits. The first version joins the book's own pictures with slow movement and the read-aloud voice **(my call)**; generated video comes after, as a dearer choice, because it is the costliest and least predictable part.
-12. **swiStory's own library** with a free shelf.
+12. **swiStories' own library** with a free shelf.
 13. **Creators publish free books**, with the review queue, reports, takedown, and a page per creator.
 14. **Membership and creator earnings.**
 

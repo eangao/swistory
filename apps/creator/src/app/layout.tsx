@@ -23,8 +23,8 @@ const nunito = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "swiStory",
-    template: "%s · swiStory",
+    default: "swiStories",
+    template: "%s · swiStories",
   },
   description:
     "Bible stories and character-building stories with pictures, read-along narration and video. You check every page before your child sees it.",
