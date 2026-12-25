@@ -44,7 +44,11 @@ describe("the signed in pages", () => {
 
     const main = within(screen.getByRole("main"));
     expect(main.getByText("This part of swiStory is being built.")).toBeInTheDocument();
-    expect(main.getByRole("link", { name: "Back to My books" })).toHaveAttribute("href", "/books");
+    const back = main.getByRole("link", { name: "Back to My books" });
+    expect(back).toHaveAttribute("href", "/books");
+    // The base button's clear border would otherwise hide the outline button's.
+    expect(back).toHaveClass("border-swi-primary");
+    expect(back).not.toHaveClass("border-transparent");
   });
 
   it("says it is loading while the database answers", () => {

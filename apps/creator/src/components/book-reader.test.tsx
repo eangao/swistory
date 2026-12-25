@@ -33,6 +33,17 @@ describe("the stand-in reader", () => {
     expect(container.textContent).not.toMatch(/Bible/);
   });
 
+  it("gives its back links a focus outline that shows on the blue page, at a child's size", async () => {
+    await show({});
+
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).toHaveClass("focus-visible:outline-swi-accent", "min-h-(--swi-touch-read)");
+      expect(link).not.toHaveClass("focus-visible:outline-swi-primary");
+      // The button's own height would otherwise compete with the reading one.
+      expect(link).not.toHaveClass("min-h-13");
+    }
+  });
+
   it("leaves the reference off the cover when the cover says so, and keeps it at the end", async () => {
     await show({ cover: { ...sampleBook.cover, showReference: false } });
 

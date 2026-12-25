@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@swistory/ui/components/button";
+import { cn } from "@swistory/ui/lib/utils";
 import { CreatorShell } from "@/components/creator-shell";
 import { requireAccount } from "@/server/gate";
 
@@ -13,7 +14,7 @@ export default async function BookPage() {
     <CreatorShell account={account}>
       <h1 className="font-display text-4xl leading-tight font-bold">Your book</h1>
       <p className="text-lg text-swi-ink-muted">This part of swiStory is being built.</p>
-      <Link href="/books" className={buttonVariants({ variant: "outline", className: "self-start" })}>
+      <Link href="/books" className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
         Back to My books
       </Link>
     </CreatorShell>

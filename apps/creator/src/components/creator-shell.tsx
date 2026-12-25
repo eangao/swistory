@@ -39,12 +39,17 @@ export function CreatorShell({
         <Link href="/books" className="inline-flex min-h-swi-touch items-center font-display text-2xl font-bold text-swi-primary">
           swiStory
         </Link>
-        {isSampleMode(providerEnv()) && <Badge tone="accent">Sample mode</Badge>}
+        {/* On a phone it takes a row of its own: beside the name it pushes the balances and menu down. */}
+        {isSampleMode(providerEnv()) && (
+          <div className="order-last w-full sm:order-none sm:w-auto">
+            <Badge tone="accent">Sample mode</Badge>
+          </div>
+        )}
         {/* A phone, and a tablet held upright, give the steps a row of their own. */}
         {step && <Steps step={step} className="order-last w-full lg:order-none lg:w-auto lg:flex-1" />}
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
           {!step && (
-            <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+            <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
               <Link href="/books" className={buttonVariants({ variant: "ghost", size: "sm" })}>
                 My books
               </Link>

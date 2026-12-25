@@ -107,6 +107,14 @@ describe("the header", () => {
     expect(header().getByText("Sample mode")).toBeInTheDocument();
   });
 
+  // jsdom has no layout; these are the classes the widths in a real browser rest on.
+  it("gives the badge its own row on a phone, so the name, balances, and menu keep one", () => {
+    show();
+
+    expect(header().getByText("Sample mode").parentElement).toHaveClass("order-last", "w-full", "sm:order-none", "sm:w-auto");
+    expect(header().getByRole("navigation", { name: "Main" })).toHaveClass("hidden", "md:flex");
+  });
+
   it("drops the badge once one provider is real", () => {
     providers = { PROVIDER_VOICE: "fal:some-voice" };
     show();

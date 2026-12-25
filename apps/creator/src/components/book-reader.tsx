@@ -4,6 +4,7 @@ import type { AccountSettings } from "@swistory/shared/db/account-settings";
 import type { BookView } from "@swistory/story-engine/contract";
 import { buttonVariants } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
+import { cn } from "@swistory/ui/lib/utils";
 
 // A plain stand-in until Read mode exists (roadmap item 4): no movement, no voice, no tap. Both
 // reading pages show a book through this and nothing else, so the swap is one place per page.
@@ -36,12 +37,12 @@ export function BookReader({
   const back = (
     <Link
       href={backHref}
-      className={buttonVariants({
-        variant: "outline",
-        size: "lg",
-        // The usual focus outline is the colour of this background.
-        className: "min-h-swi-touch-read self-start focus-visible:outline-swi-accent",
-      })}
+      // cn, not buttonVariants' className, which only joins: the usual focus outline is the colour
+      // of this background and would win.
+      className={cn(
+        buttonVariants({ variant: "outline", size: "lg" }),
+        "min-h-(--swi-touch-read) self-start focus-visible:outline-swi-accent",
+      )}
     >
       {backHref === "/" ? "Home" : "My books"}
     </Link>
