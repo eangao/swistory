@@ -27,6 +27,9 @@ export const SHEET_PARTS = "flex size-full flex-col p-2.5 landscape:flex-row lan
  */
 export const SHEET_PICTURE =
   "w-[min(100%,55cqh*4/3)] shrink-0 self-center landscape:mt-[18px] landscape:w-[min(60.4cqw,(100cqh-106px)*4/3)] landscape:self-start landscape:[@media(max-height:500px)]:mt-2 landscape:[@media(max-height:500px)]:w-[min(60.4cqw,(100cqh-66px)*4/3)]";
-/** The words beside or below the picture. Only they scroll; what is in them is centred when it fits, with `my-auto`. */
+/**
+ * The words beside or below the picture. Only they scroll; what is in them is centred when it fits, with `my-auto`.
+ * The touch classes are the stage's again: a browser asks the box that scrolls, and would take a swipe for itself.
+ */
 export const SHEET_WORDS =
-  "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-2 py-3 landscape:px-8 landscape:py-6 landscape:[@media(max-height:500px)]:px-5 landscape:[@media(max-height:500px)]:py-3";
+  "relative flex min-h-0 min-w-0 flex-1 flex-col touch-pan-y touch-pinch-zoom overflow-y-auto px-2 py-3 landscape:px-8 landscape:py-6 landscape:[@media(max-height:500px)]:px-5 landscape:[@media(max-height:500px)]:py-3";

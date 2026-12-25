@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { gsap } from "../lib/gsap";
-import { bounce, burstStars, fadeIn, playTurn, startDrift, startPulse, type TurnParts } from "./movement";
+import { bounce, burstStars, fadeIn, playTurn, startDrift, startPulse, stopMovement, type TurnParts } from "./movement";
 
 const DRIFT = "translate(3px, 0px) scale(1.03)";
 
@@ -67,7 +67,7 @@ function turn(parts: Partial<Pick<TurnParts, "kind" | "forward">> = {}) {
 describe("with reduced motion", () => {
   it("moves nothing, and a turn is done at once", () => {
     device({ reducedMotion: true });
-    const calls = (["timeline", "to", "fromTo", "from", "set", "killTweensOf"] as const).map((name) =>
+    const calls = (["timeline", "to", "fromTo", "from", "set", "killTweensOf", "getTweensOf"] as const).map((name) =>
       vi.spyOn(gsap, name),
     );
     const element = add();
@@ -87,6 +87,7 @@ describe("with reduced motion", () => {
     bounce(element);
     burstStars(element, { x: 0.5, y: 0.5 });
     fadeIn(element);
+    stopMovement(document.body);
 
     expect(element.childElementCount).toBe(0);
     for (const call of calls) expect(call).not.toHaveBeenCalled();
@@ -437,5 +438,20 @@ describe("the fade in", () => {
 
     letItEnd();
     expect(image.style.opacity).toBe("");
+  });
+});
+
+describe("stopping everything", () => {
+  it("stops what moves inside an element, and nothing outside it", () => {
+    const [inside, outside] = [add(), add()];
+    const image = document.createElement("img");
+    inside.append(image);
+    bounce(image);
+    burstStars(inside, { x: 0.5, y: 0.5 });
+    fadeIn(outside);
+    stopMovement(inside);
+
+    expect(playing()).toHaveLength(1);
+    expect(gsap.getTweensOf(outside)).toHaveLength(1);
   });
 });

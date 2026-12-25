@@ -244,3 +244,10 @@ export function fadeIn(element: HTMLElement): void {
     },
   );
 }
+
+/** Stops what is still moving inside an element that is about to go: a bounce, the stars, a fade. */
+export function stopMovement(within: HTMLElement): void {
+  if (shouldSkipAnimations()) return;
+
+  for (const tween of gsap.getTweensOf([...within.querySelectorAll("*")])) tween.kill();
+}

@@ -122,7 +122,7 @@ export function createVoice(events: VoiceEvents, audio: HTMLAudioElement = new A
       const current = ++attempt;
       audio.play().catch((error: unknown) => {
         if (current !== attempt) return;
-        const name = error instanceof Error ? error.name : "";
+        const name = error instanceof DOMException ? error.name : "";
         if (name === "AbortError") return;
         if (name !== "NotAllowedError") return fail();
         const refused = stop();
