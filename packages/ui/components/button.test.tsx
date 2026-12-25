@@ -21,6 +21,13 @@ describe("Button", () => {
     expect(button).toHaveClass("bg-swi-primary", "text-swi-primary-fg", "rounded-swi-pill", "min-h-swi-touch");
   });
 
+  // outline-none also sets the outline's style to none, so the ring has to name a style again.
+  it("draws its focus outline", () => {
+    render(<Button>Go</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass("focus-visible:outline-solid", "focus-visible:outline-2");
+  });
+
   it.each([
     ["outline", "border-swi-primary"],
     ["ghost", "text-swi-primary"],

@@ -15,7 +15,7 @@ function MenuTrigger({ className, ...props }: Styled<MenuPrimitive.Trigger.Props
   return (
     <MenuPrimitive.Trigger
       data-slot="menu-trigger"
-      className={cn(buttonVariants({ variant: "ghost" }), "focus-visible:outline-solid", className)}
+      className={cn(buttonVariants({ variant: "ghost" }), className)}
       {...props}
     />
   );
