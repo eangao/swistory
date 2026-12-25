@@ -3,9 +3,13 @@ import {
   clientEnvSchema,
   dbEnvSchema,
   emailEnvSchema,
+  providerEnvSchema,
+  storageEnvSchema,
   type ClientEnv,
   type DbEnv,
   type EmailEnv,
+  type ProviderEnv,
+  type StorageEnv,
 } from "./schema";
 
 // The only place env values are read (tests/env-access.test.ts). Each group is parsed on first
@@ -37,6 +41,30 @@ export const emailEnv: () => EmailEnv = once(() =>
   }),
 );
 
+/** Null when none of the group is set. Some but not all is an error naming the rest. */
+export const storageEnv: () => StorageEnv | null = once(() => {
+  const source = {
+    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_BUCKET_NAME: process.env.R2_BUCKET_NAME,
+  };
+  return Object.values(source).some(Boolean) ? parseEnv(storageEnvSchema, source) : null;
+});
+
+export const providerEnv: () => ProviderEnv = once(() =>
+  parseEnv(providerEnvSchema, {
+    PROVIDER_STORY_PLAN: process.env.PROVIDER_STORY_PLAN,
+    PROVIDER_STORY: process.env.PROVIDER_STORY,
+    PROVIDER_REWRITE: process.env.PROVIDER_REWRITE,
+    PROVIDER_FAITHFULNESS: process.env.PROVIDER_FAITHFULNESS,
+    PROVIDER_PICTURE: process.env.PROVIDER_PICTURE,
+    PROVIDER_PICTURE_CHECK: process.env.PROVIDER_PICTURE_CHECK,
+    PROVIDER_VOICE: process.env.PROVIDER_VOICE,
+    PROVIDER_SCREEN: process.env.PROVIDER_SCREEN,
+  }),
+);
+
 export { parseEnv } from "./parse";
-export { clientEnvSchema, dbEnvSchema, emailEnvSchema } from "./schema";
-export type { ClientEnv, DbEnv, EmailEnv } from "./schema";
+export { clientEnvSchema, dbEnvSchema, emailEnvSchema, providerEnvSchema, storageEnvSchema } from "./schema";
+export type { ClientEnv, DbEnv, EmailEnv, ProviderEnv, StorageEnv } from "./schema";

@@ -1,3 +1,3 @@
-// Roadmap item 2 fills this package: the book contract, the provider interfaces with their mock
-// adapters, and the sample book. Nothing is exported until then.
-export {};
+// The package's front door is the book contract. Everything else is imported from its folder:
+// @swistory/story-engine/providers, /sample, /sample/book, /store.
+export * from "../contract";

@@ -19,7 +19,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | # | Item | Wave | Needs | Status |
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
-| 2 | The book contract, the schema, and the sample book | 1 | 1 | Design ready (`specs/2026-12-24-book-contract-design.md`) |
+| 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
 | 3 | Sign in and the creator shell | 2 | 2 | Design ready (`specs/2026-12-24-creator-shell-design.md`) |
 | 4 | Read mode | 2 | 2 | To do |
 | 5 | The Bible lookup | 2 | 2 | To do |
@@ -44,15 +44,17 @@ Release 1 is items 1 to 15: a parent makes a book on creator.swistory.com and th
 
 ### Before the stages: the design, in the terminal
 
-The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design and merges that branch into `dev`. The item's row then reads Design ready and names the design doc.
+The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design, the item's row on that branch reads Design ready and names the design doc, and the session pushes the branch. It opens no PR.
 
-No cloud session starts on an item whose design is not in `dev`. Designs for several items can be written ahead, one at a time.
+The design does not have to be in `dev` first (the engineer's call, 2026-12-25): a cloud session reads a pushed branch, and every PR and every merge runs `ci`, which costs money. The cloud session starts its `feat/<topic>` branch from the design branch, so the design reaches `dev` inside the item's own PR. What must still be in `dev` are the items the **Needs** column names. Designs for several items can be written ahead, one at a time.
+
+A small docs change, such as marking an item Done, gets no PR of its own either: it is pushed on the next item's design branch and travels with that item **(my call)**.
 
 ### Stage 1, the cloud session: build it
 
 The cloud session has no keys, no database, no browser on the real app, and no ears or eyes for pictures and sound. It does everything that needs none of those.
 
-1. Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
+1. Start `feat/<topic>` from the pushed `docs/<topic>-design` branch and bring in `dev` (`git merge origin/dev`). Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
 2. Build test first, on the mock providers and the sample book.
 3. Run the checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed.
 4. Write the handoff file, `docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`:
@@ -84,7 +86,7 @@ The terminal session never spends real money without the engineer's yes in that 
 
 These keep sessions from breaking each other. Both stages follow them.
 
-1. **One item, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. No session pushes to `dev` or `main`, and no session merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. No session pushes to `dev` or `main`, and no session merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** Real providers run only in a terminal session, on the engineer's yes, and for the full run in item 15.
 4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR.
@@ -123,9 +125,10 @@ the builder, make the call, mark it "(my call)" in the plan, and list
 those calls in the handoff file. If the design cannot be built as written,
 stop and say so in the handoff file.
 
-Stay inside what item <N> owns. Use mock providers only. Branch from dev as
-feat/<topic>. When the checks are green, write the handoff file, push the
-branch, and stop. Do not open a PR and do not merge: a terminal session
+Stay inside what item <N> owns. Use mock providers only. The design is on the
+pushed branch docs/<topic>-design, not in dev: fetch it, start feat/<topic>
+from it, and merge origin/dev in, before you read anything. When the checks
+are green, write the handoff file, push the branch, and stop. Do not open a PR and do not merge: a terminal session
 finishes the item.
 ```
 
@@ -180,7 +183,7 @@ The one item every parallel item depends on. It fixes the shapes so that several
 **Owns:** `packages/shared/lib/db/`, `packages/story-engine/` (contract, providers, mocks, sample, store), and, because it runs alone, `packages/shared/lib/storage/`, `packages/shared/lib/env/`, and `.env.example` (the design, section 4).
 **Done when:** a test makes the sample book through the mock adapters and reads it back in the book's shape; the migration applies cleanly to an empty database.
 **Terminal:** apply the first migration to the dev database and read the tables back; run the sample book through the mock adapters into the real dev database; make the sample narration in a real voice on the engineer's yes (the cloud stage ships a silent placeholder), open the sample pictures and play the narration, the engineer checking that the timings fit the voice; row level security checked on dev if the item adds policies.
-**Design:** `specs/2026-12-24-book-contract-design.md`.
+**Design:** `specs/2026-12-24-book-contract-design.md`. **Plan:** `plans/2026-12-24-book-contract.md`. **Handoff:** `plans/2026-12-24-book-contract-handoff.md`.
 
 ## Wave 2: five items side by side
 

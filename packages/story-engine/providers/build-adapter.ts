@@ -1,0 +1,21 @@
+import type { Capability } from "../contract";
+import type { Adapter } from "./adapter";
+import { createMock, isMockModel } from "./mock";
+
+type Builders = { [C in Capability]?: (model: string) => Adapter<C> };
+
+/**
+ * Every provider the app has, by the name used in PROVIDER_<CAPABILITY>. Roadmap items 10, 11, and
+ * 12 each add their own lines here, and this is the only file they share:
+ *
+ *   acme: { picture: (model) => createAcmePicture(model) },
+ */
+const PROVIDERS: Record<string, Builders> = {};
+
+/** The adapter for a setting, or null when the app has no such provider, model, or pairing. */
+export function buildAdapter<C extends Capability>(capability: C, provider: string, model: string): Adapter<C> | null {
+  if (provider === "mock") return isMockModel(model) ? createMock(capability, model) : null;
+  const builders = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : undefined;
+  const build: Builders[C] | undefined = builders?.[capability];
+  return build ? build(model) : null;
+}

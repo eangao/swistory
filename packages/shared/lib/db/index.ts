@@ -1,10 +1,11 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { dbEnv } from '../env';
-import * as schema from './schema';
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { dbEnv } from "../env";
+import * as schema from "./schema";
 
 /**
- * The one way to read or write Postgres. Roadmap item 2 rewrites this folder with the new schema.
+ * The one way to read or write Postgres.
  *
  * - Connects to Supabase through the pooler in transaction mode (port 6543), which does not
  *   support prepared statements, so `prepare: false`.
@@ -14,14 +15,20 @@ import * as schema from './schema';
  */
 function connect(url: string) {
   const client = postgres(url, { prepare: false, max: 10 });
-  return drizzle(client, { schema, casing: 'snake_case' });
+  return drizzle(client, { schema, casing: "snake_case" });
 }
 
-export type Db = ReturnType<typeof connect>;
+type Connected = ReturnType<typeof connect>;
 
-let dbSingleton: Db | undefined;
+/**
+ * What a function that queries takes: the app's database, a transaction, or a test's
+ * (@swistory/shared/db/testing).
+ */
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-export function getDb(): Db {
+let dbSingleton: Connected | undefined;
+
+export function getDb(): Connected {
   if (!dbSingleton) {
     dbSingleton = connect(dbEnv().DATABASE_URL);
   }
