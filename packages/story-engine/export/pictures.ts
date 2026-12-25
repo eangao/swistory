@@ -6,7 +6,7 @@ import { DownloadError } from "./errors";
 
 export const PNG = "image/png";
 
-/** A picture for print is no wider or taller than this, and no bigger in bytes, so a book stays easy to send. */
+/** A picture for print is no wider or taller than this, and aims to be no bigger in bytes, so a book is easy to send. */
 const MOST_PIXELS = 2048;
 const MOST_BYTES = 1_500_000;
 const QUALITIES = [90, 85, 80, 70, 60];
@@ -29,15 +29,30 @@ function wholePng(bytes: Buffer): boolean {
   return false;
 }
 
-/** The end marker is last. Some tools pad a file with zeros after it. */
+/**
+ * An end marker follows the picture data. The header's segments are stepped over by their lengths, so the
+ * end of a thumbnail inside one does not count. Bytes after the end are harmless.
+ */
 function wholeJpeg(bytes: Buffer): boolean {
-  let end = bytes.length;
-  while (bytes[end - 1] === 0) end -= 1;
-  return bytes[end - 2] === 0xff && bytes[end - 1] === 0xd9;
+  // After the start marker, a segment is: FF, its kind, its length (the two length bytes included), data.
+  let at = 2;
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    const kind = bytes[at + 1]!;
+    // More FF before a marker is padding, and a few markers stand alone, with no length.
+    if (kind === 0xff) at += 1;
+    else if (kind === 0x01 || (kind >= 0xd0 && kind <= 0xd7)) at += 2;
+    else {
+      const next = at + 2 + bytes.readUInt16BE(at + 2);
+      // FF DA starts the picture data.
+      if (kind === 0xda) return bytes.indexOf(Buffer.from([0xff, 0xd9]), next) !== -1;
+      at = next;
+    }
+  }
+  return false;
 }
 
-/** As long as its header says: the length counts everything after its own eight bytes. */
-const wholeWebp = (bytes: Buffer) => bytes.length >= 12 && bytes.readUInt32LE(4) + 8 === bytes.length;
+/** At least as long as its header says: the length counts everything after its own eight bytes. */
+const wholeWebp = (bytes: Buffer) => bytes.length >= 12 && bytes.readUInt32LE(4) + 8 <= bytes.length;
 
 /**
  * The kind is told by the first bytes, not by the type written beside the file.

@@ -21,6 +21,26 @@ function drawing(width = 80, height = 60): Canvas {
   return canvas;
 }
 
+/** White, with a solid black block in the middle. */
+function block(): Canvas {
+  const canvas = createCanvas(80, 60);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "white";
+  context.fillRect(0, 0, 80, 60);
+  context.fillStyle = "black";
+  context.fillRect(20, 15, 40, 30);
+  return canvas;
+}
+
+/** The red of the pixel in the middle of a picture file: near 0 in the black block. */
+async function middleOf(bytes: Uint8Array): Promise<number> {
+  const image = await loadImage(Buffer.from(bytes));
+  const canvas = createCanvas(image.width, image.height);
+  const context = canvas.getContext("2d");
+  context.drawImage(image, 0, 0);
+  return context.getImageData(image.width >> 1, image.height >> 1, 1, 1).data[0]!;
+}
+
 const half = (bytes: Uint8Array) => bytes.subarray(0, bytes.length >> 1);
 
 /** The PNG with one byte changed in the middle of its picture data. */
@@ -99,13 +119,29 @@ describe("readPicture", () => {
     expect(await openPicture(png, "page 3")).toMatchObject({ isPng: true, width: 80, height: 60 });
   });
 
-  it("takes a JPEG with zeros after its end", async () => {
-    const jpeg = Buffer.concat([await drawing().encode("jpeg", 90), Buffer.alloc(16)]);
-    expect(await openPicture(jpeg, "page 3")).toMatchObject({ width: 80, height: 60 });
+  it.each(["png", "jpeg", "webp"] as const)("opens a whole %s with more bytes after its end", async (format) => {
+    const encoded = format === "png" ? await drawing().encode("png") : await drawing().encode(format, 90);
+    const longer = Buffer.concat([encoded, Buffer.alloc(100, 7)]);
+    expect(await openPicture(longer, "page 3")).toMatchObject({ width: 80, height: 60 });
+  });
+
+  it("is not fooled by an end marker in a JPEG's header, such as a thumbnail's", async () => {
+    const jpeg = await drawing().encode("jpeg", 90);
+    // An APP1 segment of eight bytes, its length included, right after the start marker.
+    const app1 = Buffer.from([0xff, 0xe1, 0x00, 0x06, 0xff, 0xd8, 0xff, 0xd9]);
+    const whole = Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)]);
+    expect(await openPicture(whole, "page 3")).toMatchObject({ width: 80, height: 60 });
+    const error = await caught(openPicture(half(whole), "page 3"));
+    expect(error).toMatchObject({ code: "unreadable_file" });
   });
 });
 
 describe("toPng", () => {
+  it.each(["jpeg", "webp"] as const)("keeps what is in a %s", async (format) => {
+    const picture = await openPicture(await block().encode(format, 90), "page 3");
+    expect(await middleOf(await toPng(picture))).toBeLessThan(10);
+  });
+
   it("gives a PNG back byte for byte", async () => {
     const stored = await drawing().encode("png");
     const png = await toPng(await readPicture(await storeWith(stored), file, "page 3"));
@@ -121,6 +157,10 @@ describe("toPrintJpeg", () => {
     expect(big).toMatchObject({ width: 2048, height: 1024 });
     expect(await openPicture(big.bytes, "page 3")).toMatchObject({ isPng: false, width: 2048, height: 1024 });
     expect(await printed(drawing(100, 50))).toMatchObject({ width: 100, height: 50 });
+  });
+
+  it("keeps what is in the picture", async () => {
+    expect(await middleOf((await printed(block())).bytes)).toBeLessThan(10);
   });
 
   it("puts a see-through picture on white", async () => {
