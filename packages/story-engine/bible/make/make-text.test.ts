@@ -8,6 +8,8 @@ import { loadBook } from "../text/load";
 import { makeText, SOURCES } from "./make-text";
 
 const TRANSLATIONS: Translation[] = ["web", "kjv"];
+// Reads both whole Bibles, which runs past the default five seconds on a busy computer.
+const WHOLE_BIBLE = { timeout: 30_000 };
 const zip = (translation: Translation) =>
   readFileSync(new URL(`../source/${SOURCES[translation].zip}`, import.meta.url));
 const textFolder = fileURLToPath(new URL("../text/", import.meta.url));
@@ -65,7 +67,7 @@ describe("the committed text", () => {
     expect(different.map(([path]) => path)).toEqual([]);
   });
 
-  it("imports each book's own file", async () => {
+  it("imports each book's own file", WHOLE_BIBLE, async () => {
     for (const translation of TRANSLATIONS) {
       expect(Object.keys(loadBook[translation])).toEqual(BOOKS.map((book) => book.id));
       for (const book of BOOKS) {

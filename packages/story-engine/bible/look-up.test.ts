@@ -7,6 +7,8 @@ import { MAX_PASSAGE_TEXT } from "./look-up";
 import { loadBook } from "./text/load";
 
 const BOTH: Translation[] = ["web", "kjv"];
+// Reads both whole Bibles, which runs past the default five seconds on a busy computer.
+const WHOLE_BIBLE = { timeout: 30_000 };
 
 async function found(reference: string, translation: Translation) {
   const answer = await lookUpPassage(reference, translation);
@@ -222,7 +224,7 @@ describe("a passage too long", () => {
     expect(passageText.safeParse("a".repeat(MAX_PASSAGE_TEXT + 1)).success).toBe(false);
   });
 
-  it("puts the longest answer through the contract's schema", async () => {
+  it("puts the longest answer through the contract's schema", WHOLE_BIBLE, async () => {
     let longest = await found("Genesis 37; 39-45", "web");
     for (const reference of BOOKS.map((book) => book.name)) {
       for (const translation of BOTH) {

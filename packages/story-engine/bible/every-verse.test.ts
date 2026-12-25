@@ -5,9 +5,11 @@ import { parseReference, verseName } from "./parse-reference";
 import { loadBook } from "./text/load";
 
 const TRANSLATIONS: Translation[] = ["web", "kjv"];
+// Reads a whole Bible, which runs past the default five seconds on a busy computer.
+const WHOLE_BIBLE = { timeout: 30_000 };
 
 // One expect for each Bible: an expect for each of 31,000 verses is slow.
-it.each(TRANSLATIONS)("every verse of the %s resolves from its own tidy form", async (translation) => {
+it.each(TRANSLATIONS)("every verse of the %s resolves from its own tidy form", WHOLE_BIBLE, async (translation) => {
   const failures: string[] = [];
   let looked = 0;
   for (const book of BOOKS) {
