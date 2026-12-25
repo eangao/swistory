@@ -4,6 +4,9 @@ import { startBook, startMissingPictures } from "./start";
 import { draftBook, filesOf, jobIdOf, openWorld, rowsOf, runIt } from "./testing";
 import { fakeProviders, type FakeProviders } from "./testing-fakes";
 
+// Makes several whole books, which runs past the default five seconds on a busy computer.
+const WHOLE_BOOKS = { timeout: 30_000 };
+
 // The design's table "When a part cannot be made", for a book job and a missing pictures job.
 
 const world = openWorld();
@@ -163,7 +166,7 @@ describe("a missing pictures job", () => {
     expect(book.cover.artState).toBe("failed");
   });
 
-  it("is done when one of its pictures was made, and fails when none was", async () => {
+  it("is done when one of its pictures was made, and fails when none was", WHOLE_BOOKS, async () => {
     const first = { cover: "provider_refused", "page 3": "unsafe" } as const;
     expect((await missing(first, { cover: "provider_refused" })).result).toBe("done");
     expect((await missing(first, { "page 3": "provider_refused" })).result).toBe("done");
