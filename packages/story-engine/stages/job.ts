@@ -2,8 +2,9 @@ import type { Db } from "@swistory/shared/db";
 import { jobs, jobStages, providerCalls } from "@swistory/shared/db/schema";
 import type { JobKind, JobState, StageKind } from "@swistory/shared/db/values";
 import { and, desc, eq, inArray, max } from "drizzle-orm";
+import { z } from "zod";
 import type { Book } from "../contract";
-import { lockBook, restPictures } from "../store";
+import { getBook, lockBook, restPictures } from "../store";
 import type { JobDeps, TaskName } from "./deps";
 import type { FailureCode } from "./failures";
 import { readProgress, type PartKind, type Progress } from "./progress";
@@ -36,6 +37,21 @@ export async function readJob(db: Db, jobId: string): Promise<JobRow | null> {
 export async function bookJobs(db: Db, bookId: string): Promise<JobRow[]> {
   const rows = await db.select().from(jobs).where(eq(jobs.bookId, bookId)).orderBy(desc(jobs.createdAt), desc(jobs.id));
   return rows.map(toJob);
+}
+
+/**
+ * A book and all its jobs, the newest first, for a screen of its owner. Null when it is not this
+ * account's. The jobs are read before the book, so what is made in between is never missed.
+ */
+export async function readBookAndJobs(
+  db: Db,
+  { accountId, bookId }: { accountId: string; bookId: string },
+): Promise<{ book: Book; jobs: JobRow[] } | null> {
+  // Postgres throws on an id that is not one; it names nothing.
+  if (![accountId, bookId].every((id) => z.uuid().safeParse(id).success)) return null;
+  const found = await bookJobs(db, bookId);
+  const book = await getBook(db, bookId, { ownerId: accountId });
+  return book && { book, jobs: found };
 }
 
 type Work<T> = (tx: Db, job: JobRow, book: Book) => Promise<T>;

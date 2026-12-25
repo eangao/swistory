@@ -171,7 +171,7 @@ export function isPictureFree(book: Book, target: "cover" | number, jobsNewestFi
   return false;
 }
 
-const codeOfPart = (part: Part | undefined): FailureCode | null => {
+export const codeOfPart = (part: Part | undefined): FailureCode | null => {
   if (!part) return null;
   if (part.state === "blocked") return "picture_blocked";
   return part.code ?? "run_failed";
