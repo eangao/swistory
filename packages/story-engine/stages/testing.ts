@@ -55,6 +55,8 @@ export type World = {
  */
 export function openWorld(): World {
   const world = {} as World;
+  // A whole book on a real database runs past the default five seconds on a busy computer.
+  vi.setConfig({ testTimeout: 30_000 });
 
   beforeAll(async () => {
     world.test = await createTestDb();

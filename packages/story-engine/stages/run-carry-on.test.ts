@@ -5,9 +5,6 @@ import { startBook } from "./start";
 import { draftBook, filesOf, jobIdOf, openWorld, rowsOf, runIt } from "./testing";
 import { fakeProviders } from "./testing-fakes";
 
-// Makes several whole books, which runs past the default five seconds on a busy computer.
-const WHOLE_BOOKS = { timeout: 30_000 };
-
 // A book job that was cancelled or failed, and the job that follows it.
 
 const world = openWorld();
@@ -42,7 +39,7 @@ describe("a cancel", () => {
     return { jobId, providers };
   }
 
-  it("while a page is drawn is followed by a carry on that makes nothing again", WHOLE_BOOKS, async () => {
+  it("while a page is drawn is followed by a carry on that makes nothing again", async () => {
     const book = await draftBook(world);
     const { jobId, providers } = await cancelAt(book, "page 4");
     expect((await read(book)).state).toBe("failed");
