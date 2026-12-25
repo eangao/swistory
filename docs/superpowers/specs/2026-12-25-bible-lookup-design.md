@@ -82,6 +82,7 @@ The source is USFM, a text format with backslash marks. These rules were tried o
 - Remove a closing mark (`\nd*`) and leave nothing in its place; remove an opening mark with the one space after it. Putting a space there breaks "LORD," into "LORD ,".
 - Remove the KJV's paragraph signs (`¶`), and the square brackets around "but" in 1 John 2:23, keeping the word **(my call)**. They are print marks, like italics.
 - Join what is left with single spaces. Keep "Selah", the curly quotes, and "LORD" in capitals.
+- Keep the no-break space (U+00A0) that the WEB puts between two closing quotes in John 5:11, Acts 20:35, and Acts 22:21, the only three in either Bible **(my call)**. JavaScript's `\s` matches it, so a plain white space rule would lose it.
 
 Checked counts, which the tests hold: WEB has 31,103 verse numbers, KJV 31,102, each in 66 books and 1,189 chapters.
 
@@ -104,13 +105,13 @@ A verse with a number in either Bible and no words in the one asked for is **abs
 | Verses, with a hyphen or an en dash | `Luke 15:3-7` |
 | One verse, one chapter, several chapters, a whole book | `John 3:16`, `Psalm 23`, `Genesis 6-9`, `Jonah` |
 | Across chapters | `Genesis 6:9-9:17` |
-| More verses of the same chapter | `Luke 15:3-7, 11-32` |
+| More verses of the same chapter, each unbroken run a passage of its own | `Luke 15:3-7, 11-32` |
 | Several passages | `Luke 2:1-20; Matthew 2:1-12` |
 | A later part with no book takes the one before it | `Genesis 37; 39-45` |
 | A book of one chapter, where a number alone is a verse | `Jude 3` is Jude 1:3 |
 
 - **Books** go by their usual English names, their usual short forms (`Gen`, `Lk`, `1 Sam`, `Ps`, `Rev`), `Psalm` or `Psalms`, `Song of Songs`, and a leading number as `1`, `I`, `1st`, or `First`. Upper and lower case and extra spaces do not matter. A short form that could be two books is refused.
-- **A version's name at the end is read and set aside**: `John 3:16 (NIV)` or `John 3:16 NIV` is John 3:16, and the answer says that the NIV was named. The words still come from the translation asked for.
+- **A version's name at the end is read and set aside**: `John 3:16 (NIV)` or `John 3:16 NIV` is John 3:16, and the answer says that the NIV was named. The words still come from the translation asked for. When the name is WEB or KJV, it is set aside and nothing is said **(my call)**: `translation` in the answer is the only label for the words.
 - **Anything else is refused.** No spelling is guessed. `Luke 15:7-3`, `Luke 15:3a`, and `Luke 15:3ff` are refused **(my call)**: the caller asks again.
 - **The tidy form** is one fixed spelling: full book name, `Psalm 23:1` for one psalm, a plain hyphen, `, ` between verses of a chapter, `; ` between passages, `Jude 3` for a book of one chapter. This is what an app stores. The contract allows 120 characters, so a tidy form longer than that is refused as too long.
 
@@ -132,12 +133,12 @@ type PassageAnswer =
       text: string;                 // the words, no verse numbers
       verses: { book: string; chapter: number; verse: number; text: string }[];
       absent: string[];             // verses skipped, such as "Acts 8:37"
-      otherVersion: string | null;  // "NIV" when the reference named one
+      otherVersion: string | null;  // "NIV" when the reference named one; never WEB or KJV
     }
   | { found: false; reason: Reason; otherVersion: string | null };
 ```
 
-`text` joins verses with a space and separate passages with a blank line.
+A **passage** is one unbroken run of verses. `text` joins the verses of a passage with a space, and puts a blank line between passages, so a story writer sees the gap in `Luke 15:3-7, 11-32`. A verse absent from the translation does not break a run.
 
 | Reason | When |
 |---|---|
@@ -147,14 +148,14 @@ type PassageAnswer =
 | `no_such_chapter`, `no_such_verse` | `Luke 30`, `Luke 15:90`, and a range that runs past the end |
 | `absent_here` | Every verse asked for is absent in this translation: `Acts 8:37` in the WEB |
 | `too_long` | More than 50,000 characters, or a tidy form over 120 |
-| `not_a_closing_verse` | From `lookUpClosingVerse` only: more than three verses, or more than one passage |
+| `not_a_closing_verse` | From `lookUpClosingVerse` only: more than three verses, or more than one passage, such as `Proverbs 3:5, 7` |
 
 - **Absent verses.** Inside a longer passage they are skipped and listed in `absent`, so `Acts 8:26-40`, Philip and the Ethiopian, works in the WEB.
-- **The extra books** are known by name only: Tobit, Judith, Wisdom, Sirach (also Ecclesiasticus), Baruch, the Letter of Jeremiah, 1 to 4 Maccabees, 1 and 2 Esdras, the Prayer of Manasseh, Psalm 151, Susanna, Bel and the Dragon, the Prayer of Azariah. Daniel 13 and 14 and Esther 11 to 16 answer the same way **(my call)**: they are real chapters in a Catholic Bible.
+- **The extra books** are known by name only: Tobit, Judith, Wisdom, Sirach (also Ecclesiasticus), Baruch, the Letter of Jeremiah, 1 to 4 Maccabees, 1 and 2 Esdras, the Prayer of Manasseh, Psalm 151, Susanna, Bel and the Dragon, the Prayer of Azariah. The extra parts of Daniel and Esther answer the same way **(my call)**, because they are real places in a Catholic Bible: Daniel 3:31-100, Daniel 13 and 14, Esther 10:4 and after, and Esther 11 to 16. A range that reaches into one of them, such as `Daniel 12-13`, gets this answer too. Daniel 3:1-30 is always read as the 66 books number it.
 - **50,000 characters** is the most the contract lets a passage have (`passageText`). All of Joseph, Genesis 37-50, is about 57,000, so it is refused, and `Genesis 37; 39-45` fits. A test puts the longest answer through the contract's own schema.
 - **A closing verse** is one to three verses next to each other **(my call)**, so that Proverbs 3:5-6 works and the end page still fits. It may be in any of the 66 books.
 - **Errors.** Every bad reference is an answer, never a throw. A throw means the code or its data is broken.
-- **`findOtherVersion`** finds a version named in any text, such as the idea box: the well-known short names in capitals as whole words (NIV, NKJV, ESV, NLT, NASB, CSB, NRSV, RSV, GNT, NAB, NABRE, and the like) and their full names. It never returns WEB or KJV, and `NKJV` is not read as `KJV`. It is a hint for a notice. Nothing is refused because of it.
+- **`findOtherVersion`** finds a version named in any text, such as the idea box: the well-known short names in capitals as whole words (NIV, NKJV, ESV, NLT, NASB, CSB, NRSV, RSV, GNT, NAB, NABRE, and the like) and their full names. It never returns WEB or KJV, and `NKJV` is not read as `KJV`. A full name made of everyday words, such as The Message, is left out, so that an ordinary idea shows no false notice. It is a hint for a notice. Nothing is refused because of it.
 
 Loading: a book's file is imported when it is first asked for, through a form that Next.js, Trigger.dev, and Vitest can each follow without extra settings. No Bible text may load just by importing the module. Reading references and `findOtherVersion` need no Bible text, so they can run in a browser.
 
@@ -165,7 +166,7 @@ The engineer's call: creators must know the restriction. Item 5 has no screen, s
 | Where | Words | Who |
 |---|---|---|
 | Create, under the idea box, when Bible story is chosen | "You can paste a passage from any Bible as an idea. The verses in your book always come from the World English Bible or the King James Version. Most other versions need their publisher's permission." | Item 8 |
-| Create, when `findOtherVersion` finds one in the idea or the reference | "You mentioned the NIV. swiStory does not have permission to show that version. Verses in this book will come from the World English Bible." (with the name found, and the book's own translation) | Item 8 |
+| Create, when `findOtherVersion` finds one in the idea or the reference | "You mentioned the NIV. swiStory does not offer that version. Verses in this book will come from the World English Bible." (with the name found, and the book's own translation). It says "does not offer", not "has no permission", because a few of the versions found are free to use. | Item 8 |
 | Settings, Bible verses, after its present line | "Other versions need their publisher's permission, so they are not offered here." | Item 3 |
 | Terms, "What you may not do" | "Do not put words from a Bible version or a book into your story book unless you have the right to use them." | Item 3 |
 | Review, beside a page's words when they are edited | "Please use your own words here. Most Bible versions need their publisher's permission." | Item 9 |
@@ -181,7 +182,7 @@ Item 8 also needs words for the refusals. For `not_in_our_bibles`: "This book is
 ## 11. Tests and checks
 
 - **The words match the source.** A test runs the script's own code on the committed zips in memory and compares it with the committed files, by content and not by line ends (Windows checkouts differ). The zips' fingerprints are checked too.
-- **The script itself is right.** Since that test would repeat a mistake in the script, a set of verses is written out by hand in the tests: for each translation at least Genesis 1:1, Psalm 3:1, Psalm 23:1, Luke 15:4, John 3:16, 1 John 2:23, and 3 John 1:14. Then the counts in section 6, no backslash, bar, or `¶` anywhere, no space before punctuation, and no verse without words except the five.
+- **The script itself is right.** Since that test would repeat a mistake in the script, a set of verses is written out by hand in the tests: for each translation at least Genesis 1:1, Psalm 3:1, Psalm 23:1, Luke 15:4, John 3:16, 1 John 2:23, and 3 John 1:14. Then the counts in section 6, no backslash, bar, or `¶` anywhere, no space before punctuation (the three no-break spaces are the only ones allowed before a closing quote), and no verse without words except the five.
 - **The test table.** `Luke 15:3-7`, `Genesis 6-9`, `1 Samuel 17`, `Ephesians 4:25`, `Mark 4:35-41`, `Matthew 21:1-11`, `Psalm 23:1`, and the sample book's and the honesty story's own references resolve in both translations.
 - **Every row** of the tables in sections 7 and 8, both translations where it matters, and every place in section 6 where the two differ.
 - **Every verse in both Bibles** resolves from its own tidy form, and the tidy form reads back as itself.
@@ -194,7 +195,7 @@ Then lint, typecheck, test, and build. No `db:check`: the schema does not change
 A short stage, with no browser walk of its own:
 
 1. The engineer reads five passages from the lookup against a printed Bible, at least two in each translation.
-2. **It loads in a real build.** No app calls the lookup yet, so a throwaway page in the creator app, not committed, shows a verse from `next build` and `next start`, and a throwaway task does the same on the Trigger.dev dev worker. Note the size it adds to each, and that no Bible text is in what a browser downloads.
+2. **It loads in a real build.** No app calls the lookup yet, so a throwaway page in the creator app, not committed, shows a verse from `next build` and `next start`, and a throwaway task does the same on the Trigger.dev dev worker. If item 3 is not in `dev`, the creator app first needs `@swistory/story-engine` as a dependency and in `transpilePackages`, also not committed. Note the size it adds to each, and that no Bible text is in what a browser downloads.
 3. The licence words of both Bibles are in the repo.
 4. If item 3 is not merged, remind the engineer of its two lines (section 9).
 5. The PR says that the Catholic books question is answered: the 66 books only.
@@ -216,5 +217,7 @@ For the engineer to check while reading. Each is marked **(my call)** where it a
 
 1. The KJV's paragraph signs and one pair of square brackets are removed (section 6).
 2. `15:3a`, `15:3ff`, and backwards ranges are refused, not guessed (section 7).
-3. Daniel 13 and 14 and Esther 11 to 16 answer like the extra books (section 8).
+3. The extra parts of Daniel and Esther answer like the extra books (section 8).
 4. A closing verse is one to three verses (section 8).
+5. Three no-break spaces in the WEB are kept (section 6).
+6. A reference that names WEB or KJV gets no notice; the answer's own label says which Bible the words are from (section 7).
