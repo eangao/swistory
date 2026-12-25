@@ -129,7 +129,7 @@ describe("the code step", () => {
     expect(verifyEmailCode).toHaveBeenCalledWith({ email: EMAIL, code: "123456", next: "/settings" });
     expect(await screen.findByRole("alert")).toHaveTextContent("That code is wrong or has expired.");
     expect(code()).toHaveAttribute("aria-invalid", "true");
-    expect(code()).toHaveAccessibleDescription("That code is wrong or has expired.");
+    expect(code()).toHaveAccessibleDescription(`${SENT} That code is wrong or has expired.`);
   });
 
   it("shows too many tries without blaming the code", async () => {
@@ -204,6 +204,63 @@ describe("the code step", () => {
     expect(resend()).toBeEnabled();
   });
 
+  it("moves to the code field, which is described by where the code went", async () => {
+    form();
+    expect(email()).not.toHaveFocus();
+
+    await toCodeStep();
+
+    expect(code()).toHaveFocus();
+    expect(code()).toHaveAccessibleDescription(SENT);
+  });
+
+  it("puts focus back in the email field on Use a different email", async () => {
+    form();
+    await toCodeStep();
+
+    await userEvent.click(screen.getByRole("button", { name: "Use a different email" }));
+
+    expect(email()).toHaveFocus();
+  });
+
+  it("holds Use a different email while a new code is on its way", async () => {
+    vi.useFakeTimers();
+    form();
+    await toCodeStepNow();
+    await wait(60);
+    let arrive: (result: unknown) => void = () => {};
+    requestEmailCode.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    const other = () => screen.getByRole("button", { name: "Use a different email" });
+
+    await act(async () => void fireEvent.click(resend()));
+    expect(other()).toBeDisabled();
+
+    await act(async () => arrive({ status: "code_sent", email: EMAIL }));
+    expect(other()).toBeEnabled();
+  });
+
+  it("announces each new code, and not the first, emptying the code field", async () => {
+    vi.useFakeTimers();
+    form();
+    await toCodeStepNow();
+    const news = screen.getByRole("status");
+    expect(news).toBeEmptyDOMElement();
+
+    for (let round = 0; round < 2; round++) {
+      await wait(60);
+      fireEvent.change(code(), { target: { value: "111111" } });
+      let arrive: (result: unknown) => void = () => {};
+      requestEmailCode.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+      await act(async () => void fireEvent.click(resend()));
+      // Emptied first, or the same words a second time would say nothing.
+      expect(news).toBeEmptyDOMElement();
+
+      await act(async () => arrive({ status: "code_sent", email: EMAIL }));
+      expect(news).toHaveTextContent(SENT);
+      expect(code()).toHaveValue("");
+    }
+  });
+
   it("goes back on Use a different email, with the address kept", async () => {
     form();
     await toCodeStep();
@@ -238,6 +295,37 @@ describe("the captcha", () => {
     expect(scripts()).toHaveLength(0);
     expect(screen.queryByText(CHECKING)).toBeNull();
     expect(send()).toBeEnabled();
+  });
+
+  it("keeps one status region, which the waiting words are put into and taken from", () => {
+    form("site-key");
+    const region = screen.getByRole("status");
+    expect(region).toHaveTextContent(CHECKING);
+
+    load();
+    act(() => widget.callback("token-1"));
+    expect(region).toBeInTheDocument();
+    expect(region).toBeEmptyDOMElement();
+
+    act(() => widget["expired-callback"]());
+    expect(region).toHaveTextContent(CHECKING);
+  });
+
+  it("says so when the script cannot load, and asks for it again on the next visit", () => {
+    form("site-key");
+    const first = scripts()[0]!;
+
+    act(() => void first.dispatchEvent(new Event("error")));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not check that you are human. Try again.");
+    expect(screen.queryByText(CHECKING)).toBeNull();
+    expect(send()).toBeDisabled();
+
+    cleanup();
+    form("site-key");
+    expect(scripts()).toHaveLength(1);
+    expect(scripts()[0]).not.toBe(first);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("holds the send button until a token arrives, and again when it expires or errors", () => {

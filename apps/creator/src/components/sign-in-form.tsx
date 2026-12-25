@@ -56,6 +56,11 @@ export function SignInForm({
   const [sent, setSent] = useState<{ email: string; at: number } | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [token, setToken] = useState("");
+  const [captchaBroken, setCaptchaBroken] = useState(false);
+  // What the screen reader is told after "Resend code", which otherwise changes nothing it reads.
+  const [resent, setResent] = useState(false);
+  // The email field takes focus when somebody comes back to it, not when the page opens.
+  const [cameBack, setCameBack] = useState(false);
   const [sends, setSends] = useState(0);
   const [sending, startSending] = useTransition();
   const [verifying, startVerifying] = useTransition();
@@ -66,6 +71,9 @@ export function SignInForm({
   function send(address: string) {
     if (cannotSend) return;
     setFailed(null);
+    // Emptied first, or the same words a second time would say nothing.
+    setResent(false);
+    const again = sent !== null;
     const at = Date.now();
     startSending(async () => {
       const result = await requestEmailCode({ email: address, captchaToken: token || undefined });
@@ -75,6 +83,7 @@ export function SignInForm({
       if (result.status === "error") return setFailed({ code: result.code, at: "send" });
       setCode("");
       setSent({ email: result.email, at });
+      setResent(again);
     });
   }
 
@@ -97,8 +106,11 @@ export function SignInForm({
   function startOver() {
     setSent(null);
     setFailed(null);
+    setResent(false);
+    setCameBack(true);
   }
 
+  const sentTo = sent && `We sent a 6 digit code to ${sent.email}. It works for 10 minutes.`;
   const message = failed && SIGN_IN_ERRORS[failed.code];
   const emailError = failed?.code === "invalid_email" ? message : null;
   const codeError = failed?.code === "code_invalid" ? message : null;
@@ -107,11 +119,20 @@ export function SignInForm({
 
   const captcha = (
     <>
-      {siteKey !== null && <Captcha siteKey={siteKey} resetKey={sends} onToken={setToken} />}
-      {checking && (
-        <p role="status" className="text-sm text-swi-ink-muted">
-          Checking your browser before we send a code…
-        </p>
+      {siteKey !== null && (
+        <>
+          <Captcha
+            siteKey={siteKey}
+            resetKey={sends}
+            onToken={setToken}
+            onLoadError={() => setCaptchaBroken(true)}
+          />
+          {/* Always there, so a screen reader hears what is put into it. Empty, it takes no room. */}
+          <p role="status" className="text-sm text-swi-ink-muted empty:sr-only">
+            {checking && !captchaBroken ? "Checking your browser before we send a code…" : null}
+          </p>
+          {captchaBroken && <Alert>{SIGN_IN_ERRORS.captcha_failed}</Alert>}
+        </>
       )}
     </>
   );
@@ -136,6 +157,7 @@ export function SignInForm({
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
+                autoFocus={cameBack}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 aria-describedby={describedBy}
@@ -150,10 +172,7 @@ export function SignInForm({
         </form>
       ) : (
         <form key="code" noValidate onSubmit={submitCode} className="flex flex-col gap-4">
-          <p className="wrap-anywhere">
-            We sent a 6 digit code to {sent.email}. It works for 10 minutes.
-          </p>
-          <Field label="Code" error={codeError}>
+          <Field label="Code" hint={<span className="wrap-anywhere">{sentTo}</span>} error={codeError}>
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
@@ -174,7 +193,11 @@ export function SignInForm({
           {otherError("verify")}
           <ResendButton sentAt={sent.at} disabled={cannotSend} onClick={() => send(sent.email)} />
           {otherError("send")}
-          <Button variant="ghost" onClick={startOver}>
+          <p role="status" className="sr-only">
+            {resent ? sentTo : null}
+          </p>
+          {/* Held during a send, whose answer would bring this step back. */}
+          <Button variant="ghost" disabled={sending} onClick={startOver}>
             Use a different email
           </Button>
         </form>

@@ -8,7 +8,7 @@ import { startGoogleSignIn } from "@swistory/shared/auth/google";
 import { turnstileSiteKey } from "@swistory/shared/env";
 import type { SignInErrorCode } from "@/lib/sign-in-messages";
 import { goTo } from "./go-to";
-import { safeNext } from "./safe-next";
+import { HOME, safeNext, withNext } from "./safe-next";
 import { siteOrigin } from "./site-origin";
 
 // Signed out entry points: no gate, so each checks what it is handed.
@@ -55,9 +55,13 @@ export async function verifyEmailCode(input: { email: string; code: string; next
 }
 
 export async function signInWithGoogle(form: FormData): Promise<never> {
-  const next = encodeURIComponent(safeNext(form.get("next")));
-  const started = await startGoogleSignIn({ redirectTo: `${siteOrigin()}/auth/callback?next=${next}` });
-  if (!started) goTo("/sign-in?error=google_failed");
+  const next = safeNext(form.get("next"));
+  const started = await startGoogleSignIn({
+    redirectTo: `${siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
+  });
+  if (!started) {
+    goTo(next === HOME ? "/sign-in?error=google_failed" : `${withNext("/sign-in", next)}&error=google_failed`);
+  }
 
   // Google's address, not a path of this app, so not goTo.
   redirect(started.url as Route);

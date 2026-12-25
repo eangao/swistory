@@ -120,9 +120,14 @@ describe("signInWithGoogle", () => {
     });
   });
 
-  it("comes back to sign in when Google cannot be started", async () => {
+  it.each([
+    ["/settings", "/sign-in?next=%2Fsettings&error=google_failed"],
+    ["/books", "/sign-in?error=google_failed"],
+    ["//evil.com", "/sign-in?error=google_failed"],
+    [undefined, "/sign-in?error=google_failed"],
+  ])("comes back to sign in from %j when Google cannot be started", async (next, path) => {
     startGoogleSignIn.mockResolvedValue(null);
 
-    expect(await redirectFrom(() => signInWithGoogle(form("/settings")))).toBe("/sign-in?error=google_failed");
+    expect(await redirectFrom(() => signInWithGoogle(form(next)))).toBe(path);
   });
 });

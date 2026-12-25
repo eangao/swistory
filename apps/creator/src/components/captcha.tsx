@@ -39,24 +39,28 @@ function widgetScript(): HTMLScriptElement {
   return document.head.appendChild(script);
 }
 
-/** `onToken("")` says there is no token to send. A new `resetKey` asks for a new one. */
+/** `onToken("")` says there is no token to send, `onLoadError` that none can come. A new `resetKey` asks for a new one. */
 export function Captcha({
   siteKey,
   resetKey,
   onToken,
+  onLoadError,
 }: {
   siteKey: string;
   resetKey: number;
   onToken: (token: string) => void;
+  onLoadError: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string>(null);
   const lastReset = useRef(resetKey);
   const report = useRef(onToken);
+  const reportLoadError = useRef(onLoadError);
 
   useEffect(() => {
     report.current = onToken;
-  }, [onToken]);
+    reportLoadError.current = onLoadError;
+  }, [onToken, onLoadError]);
 
   useEffect(() => {
     const render = () => {
@@ -71,12 +75,16 @@ export function Captcha({
       });
     };
 
+    const fail = () => reportLoadError.current();
     const script = window.turnstile ? null : widgetScript();
-    if (script) script.addEventListener("load", render);
-    else render();
+    if (script) {
+      script.addEventListener("load", render);
+      script.addEventListener("error", fail);
+    } else render();
 
     return () => {
       script?.removeEventListener("load", render);
+      script?.removeEventListener("error", fail);
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
