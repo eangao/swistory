@@ -14,8 +14,8 @@ export const MAX_REFERENCE = 120;
 
 // "1 Sam " and "15:3": a name is an optional number, a letter, and everything up to the next digit.
 const NAME_THEN_NUMBERS = /^((?:[1-4](?:st|nd|rd|th)? ?)?\p{L}[^0-9]*)(.*)$/u;
-// What a book that does not exist can be made of. Anything else is not a name at all.
-const PLAIN_NAME = /^(?:[1-4](?:st|nd|rd|th)? ?)?[\p{L}' .]+$/u;
+// One word, with or without a number in front: the only name we say no book has.
+const ONE_WORD_NAME = /^(?:[1-4](?:st|nd|rd|th)? ?)?\p{L}+\.?$/u;
 // Six digits at most, so a huge number is never read as 1e+30.
 const RANGE = /^(\d{1,6})(?::(\d{1,6}))?(?:-(\d{1,6})(?::(\d{1,6}))?)?$/;
 
@@ -71,16 +71,13 @@ function readNumbers(written: string, book: BibleBook): Passage[] | null {
 }
 
 /**
- * Whether to say there is no such book: only for a name and numbers that read as a reference, and
- * never when a real book is among the name's words, as in "Tobit chapter 4" or "See John 3:16".
+ * Whether to say there is no such book: only for a name of one word, and numbers that read as a
+ * reference. Longer words may hold a real book, as in "Tobit chapter 4" or "See John 3:16", and a
+ * real book is never called made up.
  */
 function namesNoBook(name: string, numbers: string): boolean {
   // Any book of many chapters will do: it only asks whether these are the numbers of a reference.
-  if (!PLAIN_NAME.test(name) || readNumbers(numbers, bookById("GEN")) === null) return false;
-  // A number and one word, such as "3 Samuel", is a book's name and not a phrase holding one.
-  if (/^[1-4](?:st|nd|rd|th)? ?\S+$/.test(name)) return true;
-  const words = name.split(" ");
-  return words.length === 1 || !words.some((word) => word.length > 2 && findBook(word).kind !== "unknown");
+  return ONE_WORD_NAME.test(name) && readNumbers(numbers, bookById("GEN")) !== null;
 }
 
 /** The passages of one part between semicolons, or why it has none. */

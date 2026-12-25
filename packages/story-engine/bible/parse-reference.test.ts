@@ -212,7 +212,22 @@ describe("parseReference", () => {
     expect(reason(written)).toBe("unreadable");
   });
 
-  it.each(["Dragons 3:1", "3 Samuel 1", "1 Macabees 1", "Red Dragons 3:1-4, 6", "Dragons 3–4"])(
+  it.each([
+    "Lk chapter 15",
+    "See Lk 15",
+    "1 Jn chapter 4",
+    "1 Mc chapter 2",
+    "Ben Sira chapter 3",
+    "Prayer of Manasseh verse 1",
+    "John's Gospel 3",
+    "John’s 3",
+    "Tobit's story 4",
+    "Red Dragons 3:1",
+  ])("calls %j unreadable: only a name of one word can be no book", (written) => {
+    expect(reason(written)).toBe("unreadable");
+  });
+
+  it.each(["Dragons 3:1", "3 Samuel 1", "1 Macabees 1", "Dragons 3:1-4, 6", "Dragons 3–4"])(
     "still names no book for %j",
     (written) => {
       expect(reason(written)).toBe("no_such_book");
@@ -225,7 +240,7 @@ describe("parseReference", () => {
 
   it("answers a name of very many words fast", () => {
     const start = performance.now();
-    expect(reason(`${"a ".repeat(100_000)}3:1`)).toBe("no_such_book");
+    expect(reason(`${"a ".repeat(100_000)}3:1`)).toBe("unreadable");
     expect(performance.now() - start).toBeLessThan(1000);
   });
 
