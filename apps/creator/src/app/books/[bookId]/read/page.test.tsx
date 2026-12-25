@@ -6,14 +6,21 @@ import { createMemoryStore } from "@swistory/shared/storage";
 import type { Book } from "@swistory/story-engine/contract";
 import { makeSampleBook } from "@swistory/story-engine/sample";
 import { approveAll, ensureAccount } from "@swistory/story-engine/store";
+import userEvent from "@testing-library/user-event";
 import { eq } from "drizzle-orm";
 import { openTestDb, testDb } from "@/testing/db";
 import { redirectFrom } from "@/testing/navigation";
+import { quietSound } from "@/testing/quiet-sound";
 import Loading from "./loading";
 import ReadPage from "./page";
 
 const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
+const urlFor = vi.fn<(key: string, options: { expiresInSeconds: number }) => Promise<string>>(async (key) => `/files/${key}`);
+vi.mock("@/server/book-files", async (original) => ({
+  ...(await original<typeof import("@/server/book-files")>()),
+  bookFiles: () => ({ urlFor }),
+}));
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 vi.mock("next/navigation", () => import("@/testing/navigation"));
 
@@ -38,23 +45,59 @@ beforeAll(async () => {
   inReview = await make();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 beforeEach(() => {
+  quietSound();
   requireAccount.mockReset().mockResolvedValue(owner);
 });
 
+const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 const open = (bookId: string) => ReadPage({ params: Promise.resolve({ bookId }) });
 
 describe("reading a book", () => {
-  it("shows the owner their approved book, with a way back to My books", async () => {
-    const { container } = render(await open(approved.id));
+  it("opens the owner's approved book at its cover, with a way back to My books", async () => {
+    render(await open(approved.id));
 
     expect(screen.getByRole("heading", { level: 1, name: approved.title })).toBeInTheDocument();
-    for (const page of approved.pages) expect(screen.getByText(page.text)).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("href", "/books");
-    expect(screen.getAllByRole("img")).toHaveLength(approved.pages.length + 1);
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/books");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-    for (const page of approved.pages) expect(container.innerHTML).not.toContain(page.illustrationPrompt);
+  });
+
+  it("offers more books at the end", async () => {
+    render(await open(approved.id));
+    await press("I will read it myself");
+    for (const page of approved.pages) {
+      expect(document.querySelector("[data-scrolls] p")).toHaveTextContent(page.text);
+      await press("Next");
+    }
+
+    expect(screen.getByRole("link", { name: "More books" })).toHaveAttribute("href", "/books");
+  });
+
+  it("reads with the owner's settings", async () => {
+    const settings = { movement: false, tapSounds: false, autoPageTurn: true };
+    requireAccount.mockResolvedValue({ ...owner, settings });
+
+    expect((await open(approved.id)).props.settings).toEqual(settings);
+  });
+
+  it("hands the browser the trimmed book only", async () => {
+    const { book } = (await open(approved.id)).props;
+
+    expect(book).not.toHaveProperty("ownerId");
+    expect(book).not.toHaveProperty("idea");
+    expect(JSON.stringify(book)).not.toContain(owner.id);
+  });
+
+  it("signs the files for 12 hours, so a tablet left open over a nap still reads", async () => {
+    urlFor.mockClear();
+    await open(approved.id);
+
+    expect(urlFor).toHaveBeenCalled();
+    for (const [, options] of urlFor.mock.calls) expect(options).toEqual({ expiresInSeconds: 12 * 60 * 60 });
   });
 
   it("refuses another grown-up's book", async () => {

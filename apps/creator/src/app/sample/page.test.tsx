@@ -1,50 +1,51 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { sampleBook } from "@swistory/story-engine/sample/book";
+import { quietSound } from "@/testing/quiet-sound";
 import SamplePage from "./page";
 
-afterEach(cleanup);
+beforeEach(quietSound);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("the sample book's page", () => {
-  it("shows the whole book with no session, and no creator header", async () => {
+  it("opens at the cover with no session, no creator header, and the way back to the landing page", async () => {
     render(await SamplePage());
 
     expect(screen.getByRole("heading", { level: 1, name: sampleBook.title })).toBeInTheDocument();
-    for (const page of sampleBook.pages) expect(screen.getByText(page.text)).toBeInTheDocument();
-    expect(screen.getAllByText(/Luke 15:3-7/)).toHaveLength(2);
-    const questions = within(screen.getByRole("list", { name: "Talk about it" })).getAllByRole("listitem");
-    expect(questions.map((item) => item.textContent)).toEqual(sampleBook.questions);
-    expect(screen.getByRole("heading", { name: "The End" })).toBeInTheDocument();
+    expect(screen.getByText(/Luke 15:3-7/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Read to me" })).toBeInTheDocument();
+    expect(document.querySelector('img[src="/sample-files/cover.png"]')).toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   });
 
-  it("serves every picture from the sample file route, named by its page", async () => {
+  it("reads to the end, each picture from the sample file route, with no other books to offer", async () => {
     render(await SamplePage());
+    await press("I will read it myself");
 
-    const pictures = screen.getAllByRole("img");
-    expect(pictures.map((each) => each.getAttribute("src"))).toEqual([
-      "/sample-files/cover.png",
-      ...sampleBook.pages.map((page) => `/sample-files/page-${page.pageNumber}.png`),
-    ]);
-    expect(pictures.map((each) => each.getAttribute("alt"))).toEqual([
-      `Cover of ${sampleBook.title}`,
-      ...sampleBook.pages.map((page) => `Picture for page ${page.pageNumber}`),
-    ]);
-  });
-
-  it("never shows a drawing prompt", async () => {
-    const { container } = render(await SamplePage());
-
-    for (const each of [sampleBook.cover, ...sampleBook.pages]) {
-      expect(container.innerHTML).not.toContain(each.illustrationPrompt);
+    for (const page of sampleBook.pages) {
+      expect(document.querySelector("[data-scrolls] p")).toHaveTextContent(page.text);
+      expect(document.querySelector(`img[src="/sample-files/page-${page.pageNumber}.png"]`)).toBeInTheDocument();
+      await press("Next");
     }
+
+    expect(screen.getByRole("heading", { name: "The End" })).toBeInTheDocument();
+    const questions = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(questions.map((item) => item.textContent)).toEqual(sampleBook.questions);
+    expect(screen.queryByRole("link", { name: "More books" })).not.toBeInTheDocument();
   });
 
-  it("goes back to the landing page", async () => {
-    render(await SamplePage());
+  it("hands the browser the trimmed book only", async () => {
+    const { book } = (await SamplePage()).props;
 
-    const links = screen.getAllByRole("link");
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link).toHaveAttribute("href", "/");
+    expect(book).not.toHaveProperty("ownerId");
+    expect(book).not.toHaveProperty("idea");
+    expect(JSON.stringify(book)).not.toContain(sampleBook.cover.illustrationPrompt);
   });
 });

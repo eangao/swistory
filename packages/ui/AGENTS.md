@@ -2,7 +2,7 @@
 
 ## Overview
 
-The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode lands here in roadmap item 4 (`read-mode/`), as one component used by the creator's preview and by swistories.com; `@swistory/ui/read-mode` already resolves to `read-mode/index.ts`.
+The look both apps share: the theme tokens, the shadcn `base-nova` components, and the GSAP wrapper. Read mode (`read-mode/`) is one component, `ReadMode`, used by the creator's preview and by swistories.com through `@swistory/ui/read-mode`.
 
 ## Key files
 
@@ -16,6 +16,8 @@ The look both apps share: the theme tokens, the shadcn `base-nova` components, a
 | `components/badge.tsx`, `card.tsx`, `alert.tsx`, `menu.tsx` | A state chip, a panel, a message (`danger` interrupts a screen reader, `notice` waits), the drop down menu |
 | `lib/utils.ts` | `cn()` |
 | `lib/gsap.ts` | `gsap` and `shouldSkipAnimations()`; the only file that imports `gsap` |
+| `read-mode/index.ts` | `ReadMode` and `toReadBook`, all an app imports of Read mode |
+| `read-mode/` | `reading.ts` the rules, as a pure function; `voice.ts` the one sound element; `movement.ts` every GSAP call; `read-mode.tsx` and the `use-*.ts` files join them to the screens |
 | `components.json` | shadcn `base-nova` for this package |
 | `fonts/` | Baloo 2 and Nunito as files, with their licences. Each app's root layout loads them with `next/font/local`, so a build fetches nothing. Never `next/font/google`. |
 
@@ -45,6 +47,8 @@ npx vitest run packages/ui            # from the repo root
 
 - Add a shadcn component in the `base-nova` style to `components/`, then restyle it with the token utilities. A cloud session cannot reach the shadcn registry: copy the component from SwiVerse's `src/components/ui/`, change `@/lib/utils` to `../lib/utils`, and replace its colours and radii with `swi` utilities.
 - Consumers import `@swistory/ui/components/<name>`, `@swistory/ui/lib/<name>`, `@swistory/ui/styles/theme.css`. Inside this package import by relative path.
+- An app gives `ReadMode` what `toReadBook(bookView, { voiceId })` returns, made on the server, and never a `BookView`: that would send the parent's idea, story plan, and id to every reader.
+- Read mode cannot ask for new file addresses. The caller signs a real book's for 12 hours when it builds the `BookView`.
 - Components are server components unless they need state, effects, or GSAP.
 - Every component has a test beside it, starting with `/** @vitest-environment jsdom */`.
 - Text on a background must reach 4.5:1. A new pairing is added to `styles/theme.test.ts` first.

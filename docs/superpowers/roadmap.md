@@ -20,8 +20,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 |---|---|---|---|---|
 | 1 | Foundation | 0 | | Done (2026-12-24, #4) |
 | 2 | The book contract, the schema, and the sample book | 1 | 1 | Done (2026-12-25, #8) |
-| 3 | Sign in and the creator shell | 2 | 2 | PR open |
-| 4 | Read mode | 2 | 2 | To do |
+| 3 | Sign in and the creator shell | 2 | 2 | Done (2026-12-25, #9) |
+| 4 | Read mode | 2 | 2 | PR open |
 | 5 | The Bible lookup | 2 | 2 | To do |
 | 6 | The making job | 2 | 2 | To do |
 | 7 | Downloads | 2 | 2 | To do |
@@ -197,7 +197,7 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 **Done when:** a new visitor signs in on the dev project and lands on an empty My books; a signed out visit to a creator page goes to sign in.
 **Terminal:** the engineer sets the dev Supabase project's redirect addresses, the Google provider, and the email code template; a real sign in by email code and by Google; consent recorded in the dev database; sign out; a signed out visit redirected; an account deleted and its rows and files seen gone; every shell page at desktop and 360 wide; the stand-in on the reading pages swapped for Read mode if item 4 is merged.
 **Settled in the terminal stage (the engineer, 2026-12-25):** the product is named swiStories, at swistories.com; deleting an account empties the typed text from its `provider_calls` rows and keeps their cost; somebody who refuses new terms can still delete their account (`/consent/delete`); the log is enough for a file that cannot be removed.
-**Left for later:** the reading pages still show the stand-in, since item 4 was not merged. Item 4's terminal stage swaps `apps/creator/src/components/book-reader.tsx` for Read mode.
+**Left for later:** the reading pages shipped with a stand-in, since item 4 was not merged. Item 4's terminal stage swapped it for Read mode.
 **Before Release 1 (the engineer's call, 2026-12-24):** the terms and the privacy notice ship as drafts with two blanks, the name of the business that runs swiStories and the contact address. The engineer fills both and has the drafts reviewed before item 15 ends.
 **Design:** `specs/2026-12-24-creator-shell-design.md`. **Plan:** `plans/2026-12-24-creator-shell.md`. **Handoff:** `plans/2026-12-24-creator-shell-handoff.md`.
 
@@ -205,9 +205,11 @@ Sign in by email code or Google, consent to terms and privacy, the header with t
 
 The reading screen as one shared component, fed by the book's shape: cover, pages, the end with Talk about it, page turn, gentle movement, the tap, Read to me with each word lit, reduced motion, tablet and phone. Built and tested against the sample book. The tap works as item 2's design fixed it (the engineer's call, 2026-12-24): a label always and a spot optional, the whole picture tappable when there is no spot.
 
-**Owns:** `packages/ui/read-mode/`.
+**Owns:** `packages/ui/read-mode/`, and one dependency line in `packages/ui/package.json` (the design, section 4).
 **Done when:** the sample book reads from cover to end on a phone and a tablet width, with the voice and the lit word in step.
-**Terminal:** read the sample book from cover to end at 1024 by 768 and at 360 wide; the engineer listens with Read to me and checks the lit word against the voice; the page turn, the movement, and the tap by touch on a real Android phone; the same with the device's reduce motion setting on.
+**Terminal:** read the sample book from cover to end at 1024 by 768 and at 360 wide; the engineer listens with Read to me and checks the lit word against the voice; the page turn, the movement, and the tap by touch on a real Android phone; the same with the device's reduce motion setting on; if item 3 is merged, its stand-in on the reading pages swapped for Read mode.
+**After Release 1 (the engineer's call, 2026-12-25):** he improves the look and feel of Read mode once version 1 is out.
+**Design:** `specs/2026-12-25-read-mode-design.md`. **Plan:** `plans/2026-12-25-read-mode.md`. **Handoff:** `plans/2026-12-25-read-mode-handoff.md`.
 
 ### 5. The Bible lookup
 

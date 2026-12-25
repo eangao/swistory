@@ -3,8 +3,8 @@ import { accountSettingsSchema } from "@swistory/shared/db/account-settings";
 import { getDb } from "@swistory/shared/db";
 import { toBookView } from "@swistory/story-engine/contract";
 import { getBook } from "@swistory/story-engine/store";
-import { BookReader } from "@/components/book-reader";
-import { ADDRESS_SECONDS, bookFiles } from "@/server/book-files";
+import { ReadMode, toReadBook } from "@swistory/ui/read-mode";
+import { READING_SECONDS, bookFiles } from "@/server/book-files";
 import { requireAccount } from "@/server/gate";
 import { goTo } from "@/server/go-to";
 
@@ -17,7 +17,16 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
   if (!book || book.state !== "approved") goTo("/books");
 
   const files = bookFiles();
-  const view = await toBookView(book, (key) => files.urlFor(key, { expiresInSeconds: ADDRESS_SECONDS }));
+  const view = await toBookView(book, (key) => files.urlFor(key, { expiresInSeconds: READING_SECONDS }));
 
-  return <BookReader book={view} settings={accountSettingsSchema.parse(account.settings)} backHref="/books" />;
+  const { voiceId, movement, tapSounds, autoPageTurn } = accountSettingsSchema.parse(account.settings);
+
+  return (
+    <ReadMode
+      book={toReadBook(view, { voiceId })}
+      settings={{ movement, tapSounds, autoPageTurn }}
+      backHref="/books"
+      moreBooksHref="/books"
+    />
+  );
 }

@@ -13,7 +13,7 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/app/layout.tsx` | The root layout: Baloo 2 and Nunito through `next/font/local` from the files in `packages/ui/fonts`, as the `--font-baloo` and `--font-nunito` variables the theme reads |
 | `src/app/page.tsx` | The landing page, the only page search engines may list. Its sample card reads `sampleBook`. |
 | `src/app/(creator)/` | The signed in pages: My books, Settings, and the two placeholders |
-| `src/app/sample/`, `src/app/sample-files/`, `src/app/books/[bookId]/read/` | The public sample, its files, and the reader for the grown-up's own approved book. Both pages render `src/components/book-reader.tsx`, a stand-in until item 4's Read mode takes its place. |
+| `src/app/sample/`, `src/app/sample-files/`, `src/app/books/[bookId]/read/` | The public sample, its files, and the reader for the grown-up's own approved book. Both pages render `ReadMode` from `@swistory/ui/read-mode` and hand it only what `toReadBook` returns, never a `BookView`. A real book's files are signed for `READING_SECONDS` (12 hours), because Read mode cannot ask for new addresses. The sample file route serves parts of a file, which Safari needs to play sound. |
 | `src/proxy.ts` | Next 16's name for middleware. Renews the sign in, and sends a signed out visit to `/sign-in?next=...` unless the path is in `src/server/public-paths.ts`. |
 | `src/server/gate.ts` | `requireAccount()` (signed in and agreed to the current terms) and `getAccount()` (signed in only) |
 | `src/server/safe-next.ts`, `src/server/go-to.ts` | The only way an address from outside becomes a redirect |
