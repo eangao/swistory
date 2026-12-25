@@ -25,7 +25,7 @@ describe("parseEnv", () => {
   });
 
   it("names every bad value once", () => {
-    expect(() => parseEnv(clientEnvSchema, { NEXT_PUBLIC_SITE_URL: "swistory.com" })).toThrow(
+    expect(() => parseEnv(clientEnvSchema, { NEXT_PUBLIC_SITE_URL: "swistories.com" })).toThrow(
       "Missing or invalid environment variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL. See .env.example.",
     );
   });
@@ -84,7 +84,7 @@ describe("the env readers", () => {
     for (const [name, value] of Object.entries(client)) vi.stubEnv(name, value);
     const env = await load();
     const first = env.clientEnv();
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://creator.swistory.com");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://creator.swistories.com");
 
     expect(env.clientEnv()).toBe(first);
   });
@@ -138,5 +138,66 @@ describe("the env readers", () => {
     const env = await load();
 
     expect(env.providerEnv()).toEqual({ PROVIDER_PICTURE: "mock:fail" });
+  });
+});
+
+describe("sign in values", () => {
+  async function load(values: Record<string, string | undefined>) {
+    vi.resetModules();
+    for (const name of [
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_SECRET_KEY",
+      "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+      "VERCEL_ENV",
+      "VERCEL_BRANCH_URL",
+    ]) {
+      vi.stubEnv(name, values[name]);
+    }
+    return import("./index");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const url = "https://test-project.supabase.co";
+  const key = "sb_publishable_test";
+
+  it.each([
+    ["neither is set", undefined, undefined, false],
+    ["only the url is set", url, undefined, false],
+    ["only the key is set", undefined, key, false],
+    ["both are empty", "", "", false],
+    ["both are set", url, key, true],
+  ])("knows whether Supabase is configured when %s", async (_case, urlValue, keyValue, expected) => {
+    const env = await load({
+      NEXT_PUBLIC_SUPABASE_URL: urlValue,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: keyValue,
+    });
+
+    expect(env.supabaseConfigured()).toBe(expected);
+  });
+
+  it.each([undefined, ""])("the secret key and the site key are null when %j", async (value) => {
+    const env = await load({ SUPABASE_SECRET_KEY: value, NEXT_PUBLIC_TURNSTILE_SITE_KEY: value });
+
+    expect(env.supabaseSecretKey()).toBeNull();
+    expect(env.turnstileSiteKey()).toBeNull();
+  });
+
+  it("reads the secret key and the site key", async () => {
+    const env = await load({ SUPABASE_SECRET_KEY: "sb_secret_test", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key" });
+
+    expect(env.supabaseSecretKey()).toBe("sb_secret_test");
+    expect(env.turnstileSiteKey()).toBe("site-key");
+  });
+
+  it("reads what Vercel says about the deployment, when it says anything", async () => {
+    const none = await load({});
+    expect(none.vercelEnv()).toEqual({});
+
+    const preview = await load({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch.vercel.app" });
+    expect(preview.vercelEnv()).toEqual({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch.vercel.app" });
   });
 });

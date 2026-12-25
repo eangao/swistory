@@ -14,7 +14,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 |---|---|---|
 | `contract/` | The book as Zod schemas and types, the age bands, a draft, a book as a screen sees it (`BookView`), every provider method's input and output | 2, fixed |
 | `providers/` | The adapter interfaces, the registry, `recordedCall`, `readMadeFile`, the mocks | 2 |
-| `store/` | The only code that turns rows into a book and back | 2 |
+| `store/` | The only code that turns rows into a book and back. `store/cards.ts` is the short read behind My books. | 2, 3 |
 | `sample/` | The sample book, its files, `makeSampleBook` | 2 |
 | `bible/` | The Bible lookup: a written reference to the words of the WEB or the KJV | 5 |
 | `stages/` | | 6 |

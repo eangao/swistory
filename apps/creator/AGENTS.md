@@ -2,16 +2,28 @@
 
 ## Overview
 
-creator.swistory.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
+creator.swistories.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
 
-After the foundation (roadmap item 1) it has one page, a placeholder in the new look. Items 3, 8, 9, and 13 add the screens; item 6 adds the making job.
+It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` and `/books/[bookId]` are placeholders: items 8 and 9 replace them. Item 6 adds the making job, item 13 the credits.
 
 ## Key files
 
 | File | Owns |
 |---|---|
 | `src/app/layout.tsx` | The root layout: Baloo 2 and Nunito through `next/font/local` from the files in `packages/ui/fonts`, as the `--font-baloo` and `--font-nunito` variables the theme reads |
-| `src/app/page.tsx` | The placeholder page. Item 3 replaces it with the landing page. |
+| `src/app/page.tsx` | The landing page, the only page search engines may list. Its sample card reads `sampleBook`. |
+| `src/app/(creator)/` | The signed in pages: My books, Settings, and the two placeholders |
+| `src/app/sample/`, `src/app/sample-files/`, `src/app/books/[bookId]/read/` | The public sample, its files, and the reader for the grown-up's own approved book. Both pages render `ReadMode` from `@swistory/ui/read-mode` and hand it only what `toReadBook` returns, never a `BookView`. A real book's files are signed for `READING_SECONDS` (12 hours), because Read mode cannot ask for new addresses. The sample file route serves parts of a file, which Safari needs to play sound. |
+| `src/proxy.ts` | Next 16's name for middleware. Renews the sign in, and sends a signed out visit to `/sign-in?next=...` unless the path is in `src/server/public-paths.ts`. |
+| `src/server/gate.ts` | `requireAccount()` (signed in and agreed to the current terms) and `getAccount()` (signed in only) |
+| `src/server/safe-next.ts`, `src/server/go-to.ts` | The only way an address from outside becomes a redirect |
+| `src/server/*-actions.ts` | The server actions, one file per subject |
+| `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, the text in its `provider_calls` rows is emptied before its books go, and the sign in record goes last |
+| `src/app/consent/delete/` | The same delete panel for somebody who has not accepted the current terms, and so cannot open Settings |
+| `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
+| `src/lib/setting-choices.ts` | The voices and the ways to show Jesus. Empty, so Settings hides both sections until items 12 and 11 add their lines. |
+| `src/lib/legal-text.tsx` | The words of the terms and the privacy notice. A change to them needs a new version in `@swistory/shared/legal`, which asks everybody again. |
+| `src/testing/` | Test helpers: a redirect a test can read, a test database behind `getDb()`, and the reader of pages and actions for the gate check |
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |
 | `src/trigger/` | The Trigger.dev tasks. `ping.ts` is the only one so far. |
 | `trigger.config.ts` | Task folder, retries, ffmpeg on the worker; the project comes from `TRIGGER_PROJECT_REF` |
@@ -35,10 +47,18 @@ npx vitest run apps/creator                       # from the repo root
 - Style with the token utilities only (`bg-swi-*`, `text-swi-*`, `border-swi-*`, `rounded-swi-*`, `font-display`). A bare number such as a size may be an arbitrary value; a colour never.
 - Controls are at least `min-h-swi-touch` (44px). Build every screen for a phone first; most parents are on one.
 - A link to a page that does not exist fails typecheck (typed routes). Add the page first.
+- Every page, route method, and server action awaits `requireAccount()` or `getAccount()` itself. The proxy is not enough. `src/server/gate-coverage.test.ts` fails when one does not; a public one goes in its list with a reason.
+- `goTo()` works by throwing. Never call it inside a `try` that catches everything.
+- A database error's message quotes the values of the query. Log only `errorCodes(error)[0]`.
+- React empties a `<form action={...}>` after the action. A form with controlled fields sends from `onSubmit` in `startTransition` (see `src/components/consent-form.tsx`).
+- `buttonVariants({ className })` only joins the classes. To change a button's look on a link, use `cn(buttonVariants({ ... }), "...")`.
 
 ## Gotchas
 
 - The build must work with no env values: do not read env in `next.config.ts`, at module top level, or in anything the root layout imports. Read through `@swistory/shared/env` inside the function that needs the value.
-- There is no proxy yet, so no page is guarded. Item 3 adds `src/proxy.ts` (Next 16's name for middleware) with sign in.
+- With no Supabase values the app runs signed out: the public pages work, and sign in says it is not set up.
+- Every project on `localhost` shares its cookies. With a few Supabase projects signed in, they pass Node's 16 KB header limit and the page fails with a 431 that the app never logs. Start it with `NODE_OPTIONS=--max-http-header-size=65536`. Signing out clears every `sb-` cookie, so it also signs out the other local projects.
+- With no `SUPABASE_SECRET_KEY` deleting an account is switched off and removes nothing.
+- The sample's files are read at run time, so `next.config.ts` names them in `outputFileTracingIncludes`. Moving the route or the files needs that line changed.
 - Trigger.dev finds every file in `src/trigger` except tests. A helper that is not a task still gets bundled for the worker, so keep browser-only code out of that folder.
 - A component test needs `/** @vitest-environment jsdom */` on its first line.

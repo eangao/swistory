@@ -269,7 +269,7 @@ One migration, made with `npm run db:generate`. Every table has `id` (uuid, rand
 | `cost:characters` | `cost` | `picture` | `credits` to change a character's look and draw the book again |
 | `pack:picture:small`, `pack:picture:medium`, `pack:picture:large` | `pack` | `picture` | `credits` in the pack and its price in `amount_centavos` |
 | `allowance:free_book` | `allowance` | `picture` | `credits` granted once for the free first book |
-| `cap:free_monthly` | `cap` | none | `amount_centavos`: the most the free books may cost swiStory in a month |
+| `cap:free_monthly` | `cap` | none | `amount_centavos`: the most the free books may cost swiStories in a month |
 
 `seedPlaceholderPrices` writes one row per code with 1 in each number that row uses, and leaves a row that already exists alone. A later item that needs another code adds it to the constants and the seed; a new row is not a migration. The real numbers are set in the database by the engineer and never enter this repo. How the seed is run as one command is the builder's.
 

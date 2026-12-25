@@ -66,6 +66,7 @@ describe("text on its background is at least 4.5:1", () => {
     ["--swi-warning-ink", "--swi-surface"],
     ["--swi-warning-ink", "--swi-accent-tint"],
     ["--swi-danger", "--swi-surface"],
+    ["--swi-danger", "--swi-ground"],
     ["--swi-primary-fg", "--swi-danger"],
   ])("%s on %s", (text, background) => {
     expect(contrast(tokens[text] ?? "", tokens[background] ?? "")).toBeGreaterThanOrEqual(4.5);

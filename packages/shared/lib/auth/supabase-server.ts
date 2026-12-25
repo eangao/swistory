@@ -5,7 +5,7 @@ import { clientEnv } from "../env";
 
 /**
  * The Supabase Auth client for server components, server actions, and route handlers.
- * This file and supabase-browser.ts are the only ones that import @supabase/ssr.
+ * Only this folder imports @supabase/ssr.
  * Queries go through Drizzle, never through this client.
  */
 export async function createSupabaseServerClient() {

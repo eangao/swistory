@@ -1,5 +1,5 @@
 /* ============================================================================
- * swiStory theme tokens: the one place a colour, font, or radius is written.
+ * swiStories theme tokens: the one place a colour, font, or radius is written.
  *
  * Both apps import this file from their globals.css. Components use the Tailwind
  * utilities the bridge below makes (bg-swi-primary, text-swi-ink, rounded-swi-card,
@@ -7,7 +7,7 @@
  * (docs/superpowers/specs/2026-12-24-story-book-mock); theme.test.ts holds them
  * and proves the text pairs reach 4.5:1.
  *
- * Light only. No SwiVerse colour ever appears on a swiStory surface.
+ * Light only. No SwiVerse colour ever appears on a swiStories surface.
  * ========================================================================== */
 :root {
   /* Surfaces */

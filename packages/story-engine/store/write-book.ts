@@ -95,7 +95,7 @@ export async function setFaithfulness(db: Db, bookId: string, notes: Faithfulnes
   });
 }
 
-/** Nothing sets `public` before the public library (item 18), where swiStory reviews a book first. */
+/** Nothing sets `public` before the public library (item 18), where swiStories reviews a book first. */
 export async function setVisibility(db: Db, bookId: string, visibility: Visibility): Promise<void> {
   const parsed = visibilitySchema.parse(visibility);
   await changeBook(db, bookId, { reopens: false }, (tx) =>

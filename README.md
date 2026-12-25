@@ -1,11 +1,11 @@
-# swiStory
+# swiStories
 
 Story books for children: Bible stories and character-building stories with Christian values.
 
-- **creator.swistory.com** (`apps/creator`): a parent, teacher, or children's ministry leader turns an idea into a story book, and checks every page before a child sees it.
-- **swistory.com** (`apps/reader`, not built yet): a child reads the book, with a grown-up nearby. No account for the child, no ads, no tracking.
+- **creator.swistories.com** (`apps/creator`): a parent, teacher, or children's ministry leader turns an idea into a story book, and checks every page before a child sees it.
+- **swistories.com** (`apps/reader`, not built yet): a child reads the book, with a grown-up nearby. No account for the child, no ads, no tracking.
 
-swiStory is a product of Veloxspire.
+swiStories is a product of Veloxspire.
 
 ## Status
 
