@@ -32,6 +32,7 @@ type CreditCall =
   | { type: "refund"; chargedJobId: string };
 type FakeCredits = Credits & { calls: CreditCall[]; enough: boolean };
 type FakeRuns = Runs & {
+  /** Each pair of jobId and resumes once; the first is `run-1`. */
   started: { task: TaskName; jobId: string; resumes: number }[];
   cancelled: string[];
   /** A run that is not in here is alive. */
@@ -74,8 +75,8 @@ function fakeRuns(): FakeRuns {
     down: false,
     async start(input) {
       if (runs.down) throw new Error("The background runs cannot be reached");
-      runs.started.push(input);
-      return `run-${runs.started.length}`;
+      const same = runs.started.findIndex((run) => run.jobId === input.jobId && run.resumes === input.resumes);
+      return `run-${same === -1 ? runs.started.push(input) : same + 1}`;
     },
     async cancel(runId) {
       if (runs.down) throw new Error("The background runs cannot be reached");

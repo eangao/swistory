@@ -26,7 +26,7 @@ export type RunLook = { state: "alive" } | { state: "ended"; how: "lost" | "fail
 
 /** The background runs. */
 export type Runs = {
-  /** Answers the run's id. */
+  /** Answers the run's id. The same jobId and resumes again start nothing: they answer the first run's id. */
   start(input: { task: TaskName; jobId: string; resumes: number }): Promise<string>;
   cancel(runId: string): Promise<void>;
   look(runId: string): Promise<RunLook>;
