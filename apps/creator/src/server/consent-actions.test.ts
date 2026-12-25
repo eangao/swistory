@@ -13,6 +13,8 @@ vi.mock("@swistory/shared/auth/claims", () => ({ getClaims: () => getClaims() })
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 vi.mock("next/navigation", () => import("@/testing/navigation"));
 vi.mock("next/headers", () => ({ headers: async () => headers }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (path: string) => revalidatePath(path) }));
 vi.mock("@swistory/shared/legal", async (original) => {
   const real = await original<typeof import("@swistory/shared/legal")>();
   return {
@@ -38,7 +40,9 @@ const form = (fields: Record<string, string>) => {
   for (const [name, value] of Object.entries(fields)) data.set(name, value);
   return data;
 };
-const accept = (fields: Record<string, string>) => acceptConsent(null, form(fields));
+// As the page sends it: the version of each document it showed.
+const shown = { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION };
+const accept = (fields: Record<string, string>) => acceptConsent(null, form({ ...shown, ...fields }));
 const both = { terms: "on", privacy: "on" };
 
 const events = () => testDb().db.select().from(consentEvents).where(eq(consentEvents.accountId, id));
@@ -47,6 +51,7 @@ const account = async () => (await testDb().db.select().from(accounts).where(eq(
 beforeEach(async () => {
   headers = new Headers({ "x-swistory-path": "/consent?next=%2Fsettings", "user-agent": "A browser" });
   failure = undefined;
+  revalidatePath.mockReset();
   await makeAccount();
 });
 
@@ -60,6 +65,46 @@ describe("acceptConsent", () => {
     expect(await accept(fields)).toEqual({ error: "Tick both boxes to continue." });
     expect(await events()).toEqual([]);
     expect(await account()).toMatchObject({ termsVersion: null, privacyVersion: null });
+  });
+
+  const changed = { error: "This document has just changed. Please read it again." };
+  const nothingSaved = async () => {
+    expect(await events()).toEqual([]);
+    expect(revalidatePath).toHaveBeenCalledWith("/consent");
+  };
+
+  it.each([
+    ["terms", { ...both, termsVersion: "2000-01-01" }],
+    ["privacy", { ...both, privacyVersion: "2000-01-01" }],
+    ["an unticked box's", { termsVersion: "2000-01-01" }],
+  ])("saves nothing when the %s version differs from the one shown", async (_, fields) => {
+    expect(await accept(fields)).toEqual(changed);
+    await nothingSaved();
+  });
+
+  it.each(["termsVersion", "privacyVersion"])("saves nothing when %s is missing", async (missing) => {
+    const data = form({ ...both, ...shown });
+    data.delete(missing);
+
+    expect(await acceptConsent(null, data)).toEqual(changed);
+    await nothingSaved();
+  });
+
+  it("saves nothing when a document became outstanding after the page loaded", async () => {
+    // Only the terms box was on screen.
+    const data = form({ terms: "on", termsVersion: TERMS_VERSION });
+
+    expect(await acceptConsent(null, data)).toEqual(changed);
+    await nothingSaved();
+  });
+
+  it("needs no version of a document already accepted", async () => {
+    await makeAccount({ privacyVersion: PRIVACY_VERSION, privacyAcceptedAt: new Date() });
+
+    expect(await redirectFrom(() => acceptConsent(null, form({ terms: "on", termsVersion: TERMS_VERSION })))).toBe(
+      "/books",
+    );
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("records both with the browser, and goes on to the page asked for", async () => {

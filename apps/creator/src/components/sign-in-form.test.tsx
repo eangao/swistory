@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { redirect } from "next/navigation";
+import { Boundary } from "@/testing/boundary";
 import { SignInForm } from "./sign-in-form";
 
 const requestEmailCode = vi.fn();
@@ -42,6 +44,13 @@ async function toCodeStep() {
   await userEvent.type(email(), `${EMAIL}{enter}`);
   await screen.findByText(SENT);
 }
+
+// Held, it stays focusable, so it says so through ARIA and not the `disabled` attribute.
+const expectHeld = () => expect(resend()).toHaveAttribute("aria-disabled", "true");
+const expectOpen = () => {
+  expect(resend()).not.toHaveAttribute("aria-disabled", "true");
+  expect(resend()).toBeEnabled();
+};
 
 /** The same, for a test that moves the clock: userEvent waits on real timers. */
 async function toCodeStepNow() {
@@ -96,6 +105,34 @@ describe("the email step", () => {
     expect(send()).toBeEnabled();
   });
 
+  it("keeps the address, and says so, when the send never answers", async () => {
+    requestEmailCode.mockRejectedValue(new TypeError("Failed to fetch"));
+    form();
+
+    await userEvent.type(email(), `${EMAIL}{enter}`);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not send the email. Please try again.");
+    expect(email()).toHaveValue(EMAIL);
+    expect(send()).toBeEnabled();
+  });
+
+  it("leaves a redirect from a send to Next", async () => {
+    requestEmailCode.mockImplementation(async () => redirect("/books"));
+    const caught = vi.fn();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Boundary caught={caught}>
+        <SignInForm next="/books" siteKey={null} inAppBrowser={false} />
+      </Boundary>,
+    );
+
+    await userEvent.type(email(), `${EMAIL}{enter}`);
+
+    await waitFor(() => expect(caught).toHaveBeenCalled());
+    expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    log.mockRestore();
+  });
+
   it("disables its button while the code is on its way", async () => {
     let arrive: (result: unknown) => void = () => {};
     requestEmailCode.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
@@ -117,7 +154,69 @@ describe("the code step", () => {
 
     expect(code()).toHaveAttribute("inputmode", "numeric");
     expect(code()).toHaveAttribute("autocomplete", "one-time-code");
-    expect(code()).toHaveAttribute("maxlength", "6");
+  });
+
+  it.each([
+    [" 123456", "123456"],
+    ["123 456", "123456"],
+    ["1234567", "123456"],
+    ["code: 98-76-54", "987654"],
+  ])("keeps the six digits of a pasted %j", async (pasted, kept) => {
+    form();
+    await toCodeStep();
+
+    await userEvent.paste(pasted);
+
+    expect(code()).toHaveValue(kept);
+  });
+
+  it("keeps Resend focusable while held, and sends nothing when it is pressed", async () => {
+    vi.useFakeTimers();
+    form();
+    await toCodeStepNow();
+    expectHeld();
+
+    resend().focus();
+    await act(async () => void fireEvent.click(resend()));
+    expect(requestEmailCode).toHaveBeenCalledOnce();
+
+    await wait(60);
+    await act(async () => void fireEvent.click(resend()));
+    expect(requestEmailCode).toHaveBeenCalledTimes(2);
+    expectHeld();
+    expect(resend()).not.toHaveAttribute("disabled");
+    expect(resend()).toHaveFocus();
+  });
+
+  it("stays on the step, with the code, when the check never answers", async () => {
+    verifyEmailCode.mockRejectedValue(new TypeError("Failed to fetch"));
+    form();
+    await toCodeStep();
+
+    await userEvent.type(code(), "123456{enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not check the code. Try again.");
+    expect(code()).toHaveValue("123456");
+    expect(code()).not.toHaveAttribute("aria-invalid", "true");
+    expect(signIn()).toBeEnabled();
+  });
+
+  it("leaves the redirect of a correct code to Next", async () => {
+    verifyEmailCode.mockImplementation(async () => redirect("/books"));
+    const caught = vi.fn();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Boundary caught={caught}>
+        <SignInForm next="/books" siteKey={null} inAppBrowser={false} />
+      </Boundary>,
+    );
+    await toCodeStep();
+
+    await userEvent.type(code(), "123456{enter}");
+
+    await waitFor(() => expect(caught).toHaveBeenCalled());
+    expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    log.mockRestore();
   });
 
   it("signs in on Enter, with the return path", async () => {
@@ -163,19 +262,19 @@ describe("the code step", () => {
     form();
     await toCodeStepNow();
 
-    expect(resend()).toBeDisabled();
+    expectHeld();
     expect(resend()).toHaveTextContent("Resend code (60s)");
     await wait(1);
     expect(resend()).toHaveTextContent("Resend code (59s)");
     await wait(58);
-    expect(resend()).toBeDisabled();
+    expectHeld();
     await wait(1);
-    expect(resend()).toBeEnabled();
+    expectOpen();
     expect(resend()).toHaveTextContent(/^Resend code$/);
 
     await act(async () => void fireEvent.click(resend()));
     expect(requestEmailCode).toHaveBeenCalledTimes(2);
-    expect(resend()).toBeDisabled();
+    expectHeld();
     expect(resend()).toHaveTextContent("Resend code (60s)");
   });
 
@@ -187,7 +286,7 @@ describe("the code step", () => {
     vi.setSystemTime(Date.now() + 90_000);
     await wait(1);
 
-    expect(resend()).toBeEnabled();
+    expectOpen();
   });
 
   it("keeps Resend open, and says why, when the new send fails", async () => {
@@ -201,7 +300,7 @@ describe("the code step", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("We could not send the email. Please try again.");
     expect(screen.getByText(SENT)).toBeInTheDocument();
-    expect(resend()).toBeEnabled();
+    expectOpen();
   });
 
   it("moves to the code field, which is described by where the code went", async () => {
@@ -360,9 +459,9 @@ describe("the captcha", () => {
     expect(screen.getByText(CHECKING)).toBeInTheDocument();
 
     await wait(60);
-    expect(resend()).toBeDisabled();
+    expectHeld();
     act(() => widget.callback("token-2"));
-    expect(resend()).toBeEnabled();
+    expectOpen();
 
     await act(async () => void fireEvent.click(resend()));
     expect(requestEmailCode).toHaveBeenLastCalledWith({ email: EMAIL, captchaToken: "token-2" });

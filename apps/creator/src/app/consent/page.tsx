@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { outstandingConsent } from "@swistory/shared/legal";
+import { outstandingConsent, PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
 import { Button } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
 import { ConsentForm } from "@/components/consent-form";
@@ -23,7 +23,11 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
       <main className="mx-auto w-full max-w-115 px-5 py-8 sm:py-14">
         <Card className="flex flex-col gap-4 sm:p-8">
           <h1 className="font-display text-3xl leading-tight font-bold">Before you carry on</h1>
-          <ConsentForm documents={documents} next={next} />
+          <ConsentForm
+            documents={documents}
+            versions={{ terms: TERMS_VERSION, privacy: PRIVACY_VERSION }}
+            next={next}
+          />
           <form action={signOut} className="flex justify-center">
             <Button type="submit" variant="ghost">
               Sign out

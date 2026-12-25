@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
 import { Field } from "@swistory/ui/components/field";
 import { Input } from "@swistory/ui/components/input";
-import { SIGN_IN_ERRORS, type SignInErrorCode } from "@/lib/sign-in-messages";
+import { SIGN_IN_ERRORS } from "@/lib/sign-in-messages";
 import { requestEmailCode, verifyEmailCode } from "@/server/sign-in-actions";
 import { Captcha } from "./captcha";
 import { GoogleButton } from "./google-button";
@@ -32,14 +33,24 @@ function ResendButton({ sentAt, disabled, onClick }: { sentAt: number; disabled:
   const left = useSecondsLeft(sentAt);
 
   return (
-    <Button variant="outline" disabled={disabled || left > 0} onClick={onClick}>
+    // It holds itself on the press, so it stays focusable, or the keyboard would lose its place.
+    <Button
+      variant="outline"
+      className="data-disabled:opacity-50"
+      disabled={disabled || left > 0}
+      focusableWhenDisabled
+      onClick={onClick}
+    >
       {left > 0 ? `Resend code (${left}s)` : "Resend code"}
     </Button>
   );
 }
 
+// `unchecked`: no answer came, so nothing is known about the code.
+const MESSAGES = { ...SIGN_IN_ERRORS, unchecked: "We could not check the code. Try again." };
+
 // `at` is the control the message stands beside.
-type Failure = { code: SignInErrorCode; at: "send" | "verify" };
+type Failure = { code: keyof typeof MESSAGES; at: "send" | "verify" };
 
 export function SignInForm({
   next,
@@ -76,7 +87,14 @@ export function SignInForm({
     const again = sent !== null;
     const at = Date.now();
     startSending(async () => {
-      const result = await requestEmailCode({ email: address, captchaToken: token || undefined });
+      let result: Awaited<ReturnType<typeof requestEmailCode>>;
+      try {
+        result = await requestEmailCode({ email: address, captchaToken: token || undefined });
+      } catch (error) {
+        // A redirect arrives as an error, and is Next's. Anything else is an answer that never came.
+        unstable_rethrow(error);
+        result = { status: "error", code: "send_failed" };
+      }
       // A token works once.
       setSends((count) => count + 1);
       setToken("");
@@ -96,10 +114,15 @@ export function SignInForm({
     event.preventDefault();
     if (!sent || verifying) return;
     setFailed(null);
-    // Success redirects, which arrives here as a thrown error: React's transition hands it to Next.
     startVerifying(async () => {
-      const result = await verifyEmailCode({ email: sent.email, code, next });
-      setFailed({ code: result.code, at: "verify" });
+      try {
+        const result = await verifyEmailCode({ email: sent.email, code, next });
+        setFailed({ code: result.code, at: "verify" });
+      } catch (error) {
+        // Success redirects, which arrives as an error, and is Next's.
+        unstable_rethrow(error);
+        setFailed({ code: "unchecked", at: "verify" });
+      }
     });
   }
 
@@ -111,7 +134,7 @@ export function SignInForm({
   }
 
   const sentTo = sent && `We sent a 6 digit code to ${sent.email}. It works for 10 minutes.`;
-  const message = failed && SIGN_IN_ERRORS[failed.code];
+  const message = failed && MESSAGES[failed.code];
   const emailError = failed?.code === "invalid_email" ? message : null;
   const codeError = failed?.code === "code_invalid" ? message : null;
   const otherError = (at: Failure["at"]) =>
@@ -178,10 +201,10 @@ export function SignInForm({
                 id={id}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 autoFocus
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                // No maxLength: it would cut a pasted " 123456" short before the space is dropped.
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 aria-describedby={describedBy}
                 aria-invalid={invalid}
               />

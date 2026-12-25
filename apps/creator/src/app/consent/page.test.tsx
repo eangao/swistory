@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ConsentForm } from "@/components/consent-form";
+import { Boundary } from "@/testing/boundary";
 import ConsentPage from "./page";
 
 const getAccount = vi.fn();
@@ -8,7 +10,11 @@ const acceptConsent = vi.fn();
 vi.mock("@/server/gate", () => ({ getAccount: () => getAccount() }));
 vi.mock("@/server/consent-actions", () => ({ acceptConsent: (...args: unknown[]) => acceptConsent(...args) }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
-vi.mock("next/navigation", () => import("@/testing/navigation"));
+// The page's own redirect is the readable stand in; the form is given Next's rethrow.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  ...(await import("@/testing/navigation")),
+}));
 
 const { TERMS_VERSION, PRIVACY_VERSION } = await import("@swistory/shared/legal");
 const { redirectFrom } = await import("@/testing/navigation");
@@ -101,8 +107,53 @@ describe("the consent page", () => {
     await userEvent.click(carryOn());
 
     await waitFor(() => expect(acceptConsent).toHaveBeenCalledTimes(2));
-    for (const call of [0, 1]) expect(sent(call)).toEqual({ terms: "on", privacy: "on", next: "/settings" });
+    const fields = { terms: "on", privacy: "on", next: "/settings" };
+    const versions = { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION };
+    for (const call of [0, 1]) expect(sent(call)).toEqual({ ...fields, ...versions });
     expect(terms()).toBeChecked();
     expect(privacy()).toBeChecked();
+  });
+
+  it("says so, and keeps the ticks, when the answer never arrives", async () => {
+    acceptConsent.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(await page());
+    await userEvent.click(terms());
+    await userEvent.click(privacy());
+
+    await userEvent.click(carryOn());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not save your answer. Try again.");
+    expect(terms()).toBeChecked();
+    expect(privacy()).toBeChecked();
+    await waitFor(() => expect(carryOn()).toBeEnabled());
+  });
+
+  it("leaves a redirect to Next", async () => {
+    const { redirect: real } = await vi.importActual<typeof import("next/navigation")>("next/navigation");
+    acceptConsent.mockImplementation(async () => real("/books"));
+    const caught = vi.fn();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<Boundary caught={caught}>{await page()}</Boundary>);
+    await userEvent.click(terms());
+    await userEvent.click(privacy());
+
+    await userEvent.click(carryOn());
+
+    await waitFor(() => expect(caught).toHaveBeenCalled());
+    expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+    log.mockRestore();
+  });
+
+  it("unticks a box whose document changed, so it is read again", async () => {
+    const versions = { terms: "2026-01-01", privacy: "2026-01-01" };
+    const { rerender } = render(<ConsentForm documents={["terms", "privacy"]} versions={versions} next="/books" />);
+    await userEvent.click(terms());
+    await userEvent.click(privacy());
+
+    rerender(<ConsentForm documents={["terms", "privacy"]} versions={{ ...versions, terms: "2026-02-02" }} next="/books" />);
+
+    expect(terms()).not.toBeChecked();
+    expect(privacy()).toBeChecked();
+    expect(carryOn()).toBeDisabled();
   });
 });

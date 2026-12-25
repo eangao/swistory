@@ -1,21 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useState } from "react";
 import type { ConsentDocument } from "@swistory/shared/db/values";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
 import { Checkbox } from "@swistory/ui/components/checkbox";
-import { acceptConsent } from "@/server/consent-actions";
+import { acceptConsent, type ConsentFormState } from "@/server/consent-actions";
 
 const BOXES = {
   terms: { lead: "I am 18 or older and I agree to the ", name: "Terms", href: "/terms" },
   privacy: { lead: "I agree to the ", name: "Privacy Notice", href: "/privacy" },
 } as const;
 
-export function ConsentForm({ documents, next }: { documents: ConsentDocument[]; next: string }) {
-  const [state, action, pending] = useActionState(acceptConsent, null);
-  const [ticked, setTicked] = useState<ConsentDocument[]>([]);
+async function submit(state: ConsentFormState, form: FormData): Promise<ConsentFormState> {
+  try {
+    return await acceptConsent(state, form);
+  } catch (error) {
+    // A redirect arrives as an error, and is Next's. Anything else is an answer that never came.
+    unstable_rethrow(error);
+    return { error: "We could not save your answer. Try again." };
+  }
+}
+
+export function ConsentForm({
+  documents,
+  versions,
+  next,
+}: {
+  documents: ConsentDocument[];
+  versions: Record<ConsentDocument, string>;
+  next: string;
+}) {
+  const [state, action, pending] = useActionState(submit, null);
+  // A tick is for one version of a document, so a changed one is unticked and read again.
+  const [ticked, setTicked] = useState<string[]>([]);
+  const tickFor = (document: ConsentDocument) => `${document}@${versions[document]}`;
 
   return (
     <form
@@ -34,12 +55,14 @@ export function ConsentForm({ documents, next }: { documents: ConsentDocument[];
         return (
           // A browser does not tick the box for a press on a link inside its label.
           <label key={document} className="flex cursor-pointer items-start gap-2">
+            <input type="hidden" name={`${document}Version`} value={versions[document]} />
             <Checkbox
               name={document}
-              checked={ticked.includes(document)}
-              onCheckedChange={(checked) =>
-                setTicked((now) => (checked ? [...now, document] : now.filter((other) => other !== document)))
-              }
+              checked={ticked.includes(tickFor(document))}
+              onCheckedChange={(checked) => {
+                const tick = tickFor(document);
+                setTicked((now) => (checked ? [...now, tick] : now.filter((other) => other !== tick)));
+              }}
             />
             <span className="py-2.5">
               {lead}
@@ -51,7 +74,7 @@ export function ConsentForm({ documents, next }: { documents: ConsentDocument[];
         );
       })}
       {state && <Alert>{state.error}</Alert>}
-      <Button type="submit" size="lg" disabled={pending || ticked.length < documents.length}>
+      <Button type="submit" size="lg" disabled={pending || !documents.every((document) => ticked.includes(tickFor(document)))}>
         Continue
       </Button>
     </form>
