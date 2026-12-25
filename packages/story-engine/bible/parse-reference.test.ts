@@ -71,6 +71,26 @@ const TIDY: [written: string, tidy: string][] = [
   ["Rev 3:20", "Revelation 3:20"],
   ["1 John 2; 3 John", "1 John 2; 3 John"],
   ["Genesis 37; 1 John 4", "Genesis 37; 1 John 4"],
+  ["Luke 15:3\u20107", "Luke 15:3-7"],
+  ["Luke 15:3\u201111", "Luke 15:3-11"],
+  ["Song of Sol 2:1", "Song of Solomon 2:1"],
+  ["Song of Sol. 2:1", "Song of Solomon 2:1"],
+  ["Canticle of Canticles 1", "Song of Solomon 1"],
+  ["1 Jo 3:16", "1 John 3:16"],
+  ["Jam 1:2", "James 1:2"],
+  ["Phl 4:13", "Philippians 4:13"],
+  ["1 S 17", "1 Samuel 17"],
+  ["1 K 3", "1 Kings 3"],
+  ["Acts of the Apostles 2", "Acts 2"],
+  ["Revelations 3", "Revelation 3"],
+  ["Revelation of John 3", "Revelation 3"],
+  ["The Psalms 23", "Psalm 23"],
+  ["Book of Ruth 1", "Ruth 1"],
+  ["The Book of Psalms 23", "Psalm 23"],
+  ["The Gospel of Luke 2", "Luke 2"],
+  ["Gospel according to John 3:16", "John 3:16"],
+  ["The Song of Songs 2:1", "Song of Solomon 2:1"],
+  ["Ezra 3", "Ezra 3"],
   // Real or not is the lookup's to say.
   ["Luke 99:1", "Luke 99:1"],
   ["Luke 0:1", "Luke 0:1"],
@@ -118,6 +138,9 @@ describe("parseReference", () => {
     ["John 3:16 KJV", null],
     ["John 3:16 (WEB)", null],
     ["John 3:16 (King James Version)", null],
+    ["John 3:16 New King James Bible", "NKJV"],
+    ["John 3:16, NIV", "NIV"],
+    ["John 3:16 [NIV]", "NIV"],
   ])("sets the version aside in %j", (written, otherVersion) => {
     expect(read(written)).toMatchObject({ reference: "John 3:16", otherVersion });
   });
@@ -131,6 +154,9 @@ describe("parseReference", () => {
     "Genesis 9:17-6:9",
     "Luke 15:3a",
     "Luke 15:3ff",
+    "Luke 15:3\u20147",
+    "John 3:16 Newer King James Version",
+    "John 3:16 Revised King James Version",
     "Luke 15:",
     "Luke 15:3-",
     "Luke 15:3;",
@@ -206,9 +232,38 @@ describe("parseReference", () => {
     "Additions to Esther",
     "1 Enoch",
     "Jubilees",
+    "Jth",
+    "Wisd of Sol",
+    "The Wisdom of Solomon",
+    "Wisdom of Ben Sira",
+    "Book of Tobit",
+    "Book of Enoch",
+    "Bel and Dragon",
+    "Song of the Three Jews",
+    "Song of Thr",
+    "Pr of Azariah",
+    "Letter of Jer",
+    "Greek Esther",
+    "AddEsth",
+    "Greek Additions to Esther",
   ])("knows %s is not in our Bibles", (name) => {
     expect(reason(name)).toBe("not_in_our_bibles");
     expect(reason(`${name} 1:1`)).toBe("not_in_our_bibles");
+  });
+
+  it.each(["1 Ma 2:1", "1 Mcc 2", "4 Ezra 3", "3 Ezra 1", "IV Ezra 3"])("knows %s is not in our Bibles", (written) => {
+    expect(reason(written)).toBe("not_in_our_bibles");
+  });
+
+  it("leaves 1 Ezra and a misspelling as books that do not exist", () => {
+    expect(reason("1 Ezra 1")).toBe("no_such_book");
+    expect(reason("1 Macabees 1")).toBe("no_such_book");
+  });
+
+  it.each(["New", "Newer", "Revised"])("never reads '%s King James Version' as the KJV", (word) => {
+    const parsed = parseReference(`John 3:16 ${word} King James Version`);
+    if (word === "New") expect(parsed).toMatchObject({ readable: true, otherVersion: "NKJV" });
+    else expect(parsed).toEqual({ readable: false, reason: "unreadable", otherVersion: null });
   });
 
   it("refuses a tidy form longer than the contract allows", () => {
@@ -226,7 +281,7 @@ describe("parseReference", () => {
     expect(MAX_REFERENCE).toBe(MAX_CHARACTERS.reference);
   });
 
-  it.each(["a", "1 ", "Luke 15:3, ", " ", "Luke 1; ", "1", "(", "New "])("answers 200,000 characters of %j fast", (unit) => {
+  it.each(["a", "1 ", "Luke 15:3, ", " ", "Luke 1; ", "1", "(", "New ", "the ", "book of ", "[", ", NIV", " New KJV"])("answers 200,000 characters of %j fast", (unit) => {
     const text = unit.repeat(Math.ceil(200_000 / unit.length));
     for (const ask of [parseReference, findOtherVersion]) {
       const start = performance.now();
@@ -236,7 +291,88 @@ describe("parseReference", () => {
   });
 });
 
+// The SBL abbreviations and the common three letter ones, written out so that a lost or wrong form shows.
+const USUAL: [id: string, ...forms: string[]][] = [
+  ["GEN", "Gen"],
+  ["EXO", "Exod", "Exo"],
+  ["LEV", "Lev"],
+  ["NUM", "Num"],
+  ["DEU", "Deut", "Deu"],
+  ["JOS", "Josh", "Jos"],
+  ["JDG", "Judg", "Jdg"],
+  ["RUT", "Ruth", "Rut"],
+  ["1SA", "1 Sam", "1 Sa"],
+  ["2SA", "2 Sam", "2 Sa"],
+  ["1KI", "1 Kgs", "1 Ki"],
+  ["2KI", "2 Kgs", "2 Ki"],
+  ["1CH", "1 Chr", "1 Ch"],
+  ["2CH", "2 Chr", "2 Ch"],
+  ["EZR", "Ezra", "Ezr"],
+  ["NEH", "Neh"],
+  ["EST", "Esth", "Est"],
+  ["JOB", "Job"],
+  ["PSA", "Ps", "Psa", "Pss"],
+  ["PRO", "Prov", "Pro"],
+  ["ECC", "Eccl", "Ecc"],
+  ["SNG", "Song", "Sng", "SoS"],
+  ["ISA", "Isa"],
+  ["JER", "Jer"],
+  ["LAM", "Lam"],
+  ["EZK", "Ezek", "Ezk"],
+  ["DAN", "Dan"],
+  ["HOS", "Hos"],
+  ["JOL", "Joel", "Jol"],
+  ["AMO", "Amos", "Amo"],
+  ["OBA", "Obad", "Oba"],
+  ["JON", "Jonah", "Jon"],
+  ["MIC", "Mic"],
+  ["NAM", "Nah", "Nam"],
+  ["HAB", "Hab"],
+  ["ZEP", "Zeph", "Zep"],
+  ["HAG", "Hag"],
+  ["ZEC", "Zech", "Zec"],
+  ["MAL", "Mal"],
+  ["MAT", "Matt", "Mat", "Mt"],
+  ["MRK", "Mark", "Mrk", "Mk"],
+  ["LUK", "Luke", "Luk", "Lk"],
+  ["JHN", "John", "Jhn", "Jn"],
+  ["ACT", "Acts", "Act"],
+  ["ROM", "Rom"],
+  ["1CO", "1 Cor", "1 Co"],
+  ["2CO", "2 Cor", "2 Co"],
+  ["GAL", "Gal"],
+  ["EPH", "Eph"],
+  ["PHP", "Phil", "Php"],
+  ["COL", "Col"],
+  ["1TH", "1 Thess", "1 Th"],
+  ["2TH", "2 Thess", "2 Th"],
+  ["1TI", "1 Tim", "1 Ti"],
+  ["2TI", "2 Tim", "2 Ti"],
+  ["TIT", "Titus", "Tit"],
+  ["PHM", "Phlm", "Phm"],
+  ["HEB", "Heb"],
+  ["JAS", "Jas"],
+  ["1PE", "1 Pet", "1 Pe"],
+  ["2PE", "2 Pet", "2 Pe"],
+  ["1JN", "1 John", "1 Jn"],
+  ["2JN", "2 John", "2 Jn"],
+  ["3JN", "3 John", "3 Jn"],
+  ["JUD", "Jude"],
+  ["REV", "Rev"],
+];
+
 describe("findBook", () => {
+  it("lists the usual forms of all 66 books", () => {
+    expect(USUAL.map(([id]) => id)).toEqual(BOOKS.map((book) => book.id));
+  });
+
+  it.each(USUAL)("finds %s by its usual short forms", (id, ...forms) => {
+    for (const form of forms) {
+      expect(findBook(form), form).toMatchObject({ kind: "ours", book: { id } });
+      expect(findBook(form.replace(" ", "")), form).toMatchObject({ kind: "ours", book: { id } });
+    }
+  });
+
   it("finds every book by its name and every short form", () => {
     for (const book of BOOKS) {
       expect(findBook(book.name)).toEqual({ kind: "ours", book });

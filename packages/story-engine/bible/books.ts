@@ -96,7 +96,7 @@ const SHORT_FORMS: Partial<Record<BookId, string[]>> = {
   PSA: ["psalm", "ps", "psa", "pss", "psm"],
   PRO: ["prov", "pro", "prv", "pr"],
   ECC: ["eccles", "eccl", "ecc", "ec", "qoheleth", "qoh"],
-  SNG: ["song of songs", "song", "sos", "sng", "sg", "canticles", "cant"],
+  SNG: ["song of songs", "song of sol", "canticle of canticles", "song", "sos", "sng", "sg", "canticles", "cant"],
   ISA: ["isa", "is"],
   JER: ["jer", "je", "jr"],
   LAM: ["lam", "la"],
@@ -118,30 +118,30 @@ const SHORT_FORMS: Partial<Record<BookId, string[]>> = {
   MRK: ["mrk", "mk", "mr"],
   LUK: ["luk", "lk"],
   JHN: ["jn", "jhn", "joh"],
-  ACT: ["act", "ac"],
+  ACT: ["acts of the apostles", "act", "ac"],
   ROM: ["rom", "ro", "rm"],
   GAL: ["gal", "ga"],
   EPH: ["eph", "ephes"],
-  PHP: ["phil", "php"],
+  PHP: ["phil", "php", "phl"],
   COL: ["col"],
   TIT: ["tit"],
   PHM: ["phlm", "phm", "philem"],
   HEB: ["heb"],
-  JAS: ["jas", "jm"],
+  JAS: ["jas", "jam", "jm"],
   JUD: ["jde"],
-  REV: ["rev", "re", "rv"],
+  REV: ["revelations", "revelation of john", "rev", "re", "rv"],
 };
 
 /** The numbered books, written once with no number. The place in `ids` is the number. */
 const NUMBERED: { ids: BookId[]; forms: string[] }[] = [
-  { ids: ["1SA", "2SA"], forms: ["samuel", "sam", "sa", "sm"] },
-  { ids: ["1KI", "2KI"], forms: ["kings", "kgs", "kin", "ki"] },
+  { ids: ["1SA", "2SA"], forms: ["samuel", "sam", "sa", "sm", "s"] },
+  { ids: ["1KI", "2KI"], forms: ["kings", "kgs", "kin", "ki", "k"] },
   { ids: ["1CH", "2CH"], forms: ["chronicles", "chron", "chr", "ch"] },
   { ids: ["1CO", "2CO"], forms: ["corinthians", "cor", "co"] },
   { ids: ["1TH", "2TH"], forms: ["thessalonians", "thess", "thes", "th"] },
   { ids: ["1TI", "2TI"], forms: ["timothy", "tim", "ti", "tm"] },
   { ids: ["1PE", "2PE"], forms: ["peter", "pet", "pe", "pt"] },
-  { ids: ["1JN", "2JN", "3JN"], forms: ["john", "jn", "jhn", "joh"] },
+  { ids: ["1JN", "2JN", "3JN"], forms: ["john", "jn", "jhn", "joh", "jo"] },
 ];
 
 const isNumbered = (id: BookId) => NUMBERED.some(({ ids }) => ids.includes(id));
@@ -170,22 +170,26 @@ const NUMBERED_NAMES = new Set(NUMBERED.flatMap(({ forms }) => forms));
 const EXTRA = new Set(
   [
     "tobit, tobias, tob, tb",
-    "judith, jdt, jdth",
-    "wisdom, wisdom of solomon, wis, wisd, ws",
-    "sirach, sir, ecclesiasticus, ecclus, ben sira, wisdom of sirach",
+    "judith, jdt, jdth, jth",
+    "wisdom, wisdom of solomon, wis, wisd, wisd of sol, ws",
+    "sirach, sir, ecclesiasticus, ecclus, ben sira, wisdom of sirach, wisdom of ben sira",
     "baruch, bar",
-    "letter of jeremiah, epistle of jeremiah, let jer, ep jer",
-    "maccabees, macc, mac, mc",
+    "letter of jeremiah, letter of jer, epistle of jeremiah, let jer, ep jer",
+    "maccabees, macc, mac, mcc, mc",
     "esdras, esd, esdr",
     "enoch, jubilees, jub",
     "prayer of manasseh, prayer of manasses, pr man, pr of man",
     "susanna, sus",
-    "bel and the dragon, bel",
-    "prayer of azariah, pr azar, pr of azar",
-    "song of the three, song of the three young men, song of the three holy children, song of three, sg three",
-    "additions to daniel, additions to esther, rest of esther, add dan, add esth",
+    "bel and the dragon, bel and dragon, bel",
+    "prayer of azariah, pr azar, pr of azar, pr of azariah",
+    "song of the three, song of the three young men, song of the three holy children, song of the three jews, song of three, song of thr, sg three",
+    "additions to daniel, additions to esther, rest of esther, add dan, add esth, adddan, addesth",
+    "greek daniel, greek esther, greek additions to daniel, greek additions to esther",
   ].flatMap((forms) => forms.split(", ")),
 );
+
+/** Words that may stand before a name: "The", then "Book of" or "Gospel of". */
+const LEADING_WORDS = /^(?:the )?(?:(?:book|gospel) of |gospel according to )?/;
 
 /** A number in front of a name. After a digit the space is optional; a word or "I" needs it. */
 const NUMBER_IN_FRONT = /^(?:(1st|2nd|3rd|4th) |([1-4]) ?|(i|ii|iii|iv|first|second|third|fourth) )(.+)$/;
@@ -207,11 +211,13 @@ const NUMBER_WORDS: Record<string, string> = {
 /** Reads a book's name: any case, spaces already single, one full stop after it allowed. */
 export function findBook(written: string): FoundBook {
   const lower = written.toLowerCase();
-  const form = lower.endsWith(".") ? lower.slice(0, -1) : lower;
+  const form = (lower.endsWith(".") ? lower.slice(0, -1) : lower).replace(LEADING_WORDS, "");
   const [, ordinal, digit, word, rest] = NUMBER_IN_FRONT.exec(form) ?? [];
   const number = digit ?? NUMBER_WORDS[ordinal ?? word ?? ""];
   const name = rest ?? form;
-  if (EXTRA.has(name)) return { kind: "extra" };
+  // "Ma" alone could be two books, and "Ezra" alone is in the 66: the number makes these extra.
+  const extraByNumber = (number && name === "ma") || ((number === "3" || number === "4") && name === "ezra");
+  if (EXTRA.has(name) || extraByNumber) return { kind: "extra" };
   const id = BY_FORM.get(number ? `${number} ${name}` : name);
   if (id) return { kind: "ours", book: bookById(id) };
   // "John" alone is the Gospel, found above; the other numbered names need their number.
