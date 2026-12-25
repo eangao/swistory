@@ -29,4 +29,11 @@ describe("Input", () => {
     expect(screen.getByRole("textbox")).toHaveClass("bg-swi-track");
     expect(screen.getByRole("textbox")).not.toHaveClass("bg-swi-surface");
   });
+
+  // outline-none also sets the outline's style to none, so the ring has to name a style again.
+  it("draws its focus outline", () => {
+    render(<Input aria-label="Field" />);
+
+    expect(screen.getByRole("textbox")).toHaveClass("focus-visible:outline-solid", "focus-visible:outline-2");
+  });
 });

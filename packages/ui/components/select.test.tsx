@@ -35,4 +35,11 @@ describe("Select", () => {
     expect(select).toHaveClass("min-h-swi-touch", "bg-swi-track");
     expect(select).not.toHaveClass("bg-swi-surface");
   });
+
+  // outline-none also sets the outline's style to none, so the ring has to name a style again.
+  it("draws its focus outline", () => {
+    render(<Select aria-label="Field" />);
+
+    expect(screen.getByRole("combobox")).toHaveClass("focus-visible:outline-solid", "focus-visible:outline-2");
+  });
 });

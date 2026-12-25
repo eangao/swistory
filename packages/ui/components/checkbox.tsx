@@ -9,7 +9,7 @@ function Checkbox({ className, ...props }: Omit<CheckboxPrimitive.Root.Props, "c
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "group/checkbox inline-flex size-swi-touch shrink-0 cursor-pointer items-center justify-center rounded-swi-chip outline-none focus-visible:outline-2 focus-visible:outline-swi-primary data-disabled:pointer-events-none data-disabled:opacity-50",
+        "group/checkbox inline-flex size-swi-touch shrink-0 cursor-pointer items-center justify-center rounded-swi-chip outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-swi-primary data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       {...props}

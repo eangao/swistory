@@ -47,6 +47,23 @@ describe("Menu", () => {
     await waitFor(() => expect(screen.getByRole("menuitem", { name: "My books" })).toHaveFocus());
   });
 
+  it("outlines the item the keyboard is on, since the fill alone is too faint to see", async () => {
+    render(<AccountMenu />);
+
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+
+    for (const item of await screen.findAllByRole("menuitem")) {
+      expect(item).toHaveClass(
+        "focus-visible:outline-solid",
+        "focus-visible:outline-2",
+        "focus-visible:-outline-offset-2",
+        "focus-visible:outline-swi-primary",
+        "data-highlighted:bg-swi-track",
+      );
+    }
+  });
+
   it("runs an item once and closes", async () => {
     const onSignOut = vi.fn();
     render(<AccountMenu onSignOut={onSignOut} />);
@@ -76,7 +93,7 @@ describe("Menu", () => {
   it("has a trigger and items a finger can press", async () => {
     render(<AccountMenu />);
     const trigger = screen.getByRole("button", { name: "Account" });
-    expect(trigger).toHaveClass("min-h-swi-touch");
+    expect(trigger).toHaveClass("min-h-swi-touch", "focus-visible:outline-solid");
 
     await userEvent.click(trigger);
 

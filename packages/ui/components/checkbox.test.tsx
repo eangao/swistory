@@ -81,4 +81,11 @@ describe("Checkbox", () => {
 
     expect(control.querySelector("svg")).not.toBeNull();
   });
+
+  // outline-none also sets the outline's style to none, so the ring has to name a style again.
+  it("draws its focus outline", () => {
+    render(<Checkbox aria-label="Field" />);
+
+    expect(screen.getByRole("checkbox")).toHaveClass("focus-visible:outline-solid", "focus-visible:outline-2");
+  });
 });

@@ -3,8 +3,8 @@ import { cn } from "../lib/utils";
 
 type FieldIds = { id: string; describedBy: string | undefined; invalid: boolean };
 
-// A label, a hint, one control, and its error. No "use client": useId works in a server component,
-// which may pass the function child only because Field stays on the server with it.
+// A label, a hint, one control, and its error. A server component can pass the function child only
+// while Field has no "use client"; useId works there too.
 function Field({
   label,
   hint,

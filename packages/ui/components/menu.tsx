@@ -5,7 +5,7 @@ import { buttonVariants } from "./button";
 type Styled<Props> = Omit<Props, "className"> & { className?: string };
 
 const item =
-  "flex min-h-swi-touch cursor-pointer items-center gap-2 rounded-swi-tile px-3 font-bold text-swi-ink no-underline outline-none select-none data-highlighted:bg-swi-track data-disabled:pointer-events-none data-disabled:opacity-50";
+  "flex min-h-swi-touch cursor-pointer items-center gap-2 rounded-swi-tile px-3 font-bold text-swi-ink no-underline outline-none select-none data-highlighted:bg-swi-track focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-swi-primary data-disabled:pointer-events-none data-disabled:opacity-50";
 
 function Menu(props: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root {...props} />;
@@ -15,7 +15,7 @@ function MenuTrigger({ className, ...props }: Styled<MenuPrimitive.Trigger.Props
   return (
     <MenuPrimitive.Trigger
       data-slot="menu-trigger"
-      className={cn(buttonVariants({ variant: "ghost" }), className)}
+      className={cn(buttonVariants({ variant: "ghost" }), "focus-visible:outline-solid", className)}
       {...props}
     />
   );
