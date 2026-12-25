@@ -1,8 +1,12 @@
-import { ageLabel, KIND_LABELS } from "./labels";
+import { ageLabel, KIND_LABELS, TRANSLATION_LABELS } from "./labels";
 
 describe("the labels", () => {
   it("names each kind of story", () => {
     expect(KIND_LABELS).toEqual({ bible: "Bible story", character: "Character-building" });
+  });
+
+  it("names each translation", () => {
+    expect(TRANSLATION_LABELS).toEqual({ web: "World English Bible", kjv: "King James Version" });
   });
 
   it.each([

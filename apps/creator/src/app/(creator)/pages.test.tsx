@@ -9,6 +9,8 @@ import SettingsPage from "./settings/page";
 const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
+vi.mock("@/server/settings-actions", () => ({ saveSetting: vi.fn() }));
+vi.mock("@/server/delete-account-actions", () => ({ deleteAccount: vi.fn(), signInAgain: vi.fn() }));
 vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}), storageEnv: () => null }));
 // My books' own test reads a database; here it only has to stand in the frame.
 vi.mock("@swistory/shared/db", () => ({ getDb: () => ({}) }));
@@ -16,7 +18,7 @@ vi.mock("@swistory/story-engine/store", () => ({ listBookCards: async () => [] }
 
 afterEach(cleanup);
 beforeEach(() => {
-  requireAccount.mockReset().mockResolvedValue({ pictureCredits: 3, videoCredits: 0 });
+  requireAccount.mockReset().mockResolvedValue({ email: "parent@example.com", settings: {}, pictureCredits: 3, videoCredits: 0 });
 });
 
 const PAGES = [

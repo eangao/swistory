@@ -25,11 +25,15 @@ const NO_GATE: string[] = [
   "app/sample-files/[...key]/route.ts",
 ];
 
-/** May call getAccount in place of requireAccount: only the consent page, its action, and signing out. */
+/**
+ * May call getAccount in place of requireAccount: only the consent page, its action, and signing out
+ * (`signInAgain` signs out on the way to a new sign in).
+ */
 const NO_CONSENT_NEEDED: string[] = [
   "app/consent/page.tsx",
   "server/consent-actions.ts#acceptConsent",
   "server/session-actions.ts#signOut",
+  "server/delete-account-actions.ts#signInAgain",
 ];
 
 const src = fileURLToPath(new URL("..", import.meta.url));
