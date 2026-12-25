@@ -291,6 +291,24 @@ describe("the next book job", () => {
     expect(names(nextBookJob(book, past([done("story"), character]), voice)!.parts)).toEqual(["story"]);
   });
 
+  it.each([
+    ["blocked", part("character", 1, "blocked", "picture_blocked")],
+    ["refused", part("character", 1, "failed", "provider_refused")],
+  ])("carries on with the saved story after a cancel, though a character was %s", (_name, character) => {
+    const book: Book = {
+      ...failed,
+      characters: whole.characters.map((c) => ({ ...c, reference: null, referenceState: "waiting" })),
+    };
+    const last = past(
+      [...storyDone, character, newPart("character", 2)],
+      { state: "cancelled", failureCode: null },
+      { picturesStarted: true, chargedJobId: charged },
+    );
+    const next = nextBookJob(book, last, voice)!;
+    expect(next).toMatchObject({ action: "carry_on", priceCode: null, chargedJobId: charged });
+    expect(names(next.parts)).toEqual(["character:1", "character:2", "page:2"]);
+  });
+
   it("writes the new story still, when the job that was to write it ended before saving it", () => {
     for (const state of ["waiting", "making", "failed"] as const) {
       const last = past([part("story", null, state), newPart("check")], { state: "cancelled", failureCode: null });
@@ -412,6 +430,12 @@ describe("a free new picture", () => {
   it("is charged once a newer job drew it", () => {
     const newer = past([done("page", 2)], { kind: "page_picture", state: "done" });
     expect(isPictureFree(whole, 2, [newer, undrawn])).toBe(false);
+  });
+
+  it.each(["failed", "cancelled"] as const)("is charged for what a %s characters job left alone", (state) => {
+    const left = characters(state, [part("page", 2, "failed", "provider_down"), part("cover", null, "blocked")]);
+    expect(isPictureFree(whole, 2, [left])).toBe(false);
+    expect(isPictureFree(whole, "cover", [left])).toBe(false);
   });
 
   it("looks past a cancelled characters job to the finished one", () => {

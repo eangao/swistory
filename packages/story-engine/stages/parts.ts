@@ -97,11 +97,13 @@ export function nextBookJob(book: Book, last: PastJob | null, voiceId: string): 
   // Trying again cannot find a passage that is not there.
   if (book.state !== "failed" || last?.failureCode === "passage_missing") return null;
 
-  const parts = last && needsNewStory(last) ? storyParts(book) : partsLeft(book, voiceId);
+  // A cancel loses nothing made, so a carry on makes only what is not there.
   if (last?.state === "cancelled" && last.progress.picturesStarted) {
+    const parts = partsLeft(book, voiceId);
     const { chargedJobId } = last.progress;
     return { action: "carry_on", parts, priceCode: null, chargedJobId, picturesStarted: true, changes: [] };
   }
+  const parts = last && needsNewStory(last) ? storyParts(book) : partsLeft(book, voiceId);
   const priceCode = parts.length > 0 ? bookPrice(book.pageCount) : null;
   return { action: "try_again", parts, priceCode, chargedJobId: null, picturesStarted: false, changes: [] };
 }
