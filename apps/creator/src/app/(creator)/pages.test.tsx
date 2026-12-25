@@ -9,7 +9,10 @@ import SettingsPage from "./settings/page";
 const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
-vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}) }));
+vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}), storageEnv: () => null }));
+// My books' own test reads a database; here it only has to stand in the frame.
+vi.mock("@swistory/shared/db", () => ({ getDb: () => ({}) }));
+vi.mock("@swistory/story-engine/store", () => ({ listBookCards: async () => [] }));
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -17,7 +20,7 @@ beforeEach(() => {
 });
 
 const PAGES = [
-  ["/books", "My books", BooksPage],
+  ["/books", "My books", () => BooksPage({ searchParams: Promise.resolve({}) })],
   ["/settings", "Settings", SettingsPage],
   ["/create", "Make a new story", CreatePage],
   ["/books/[bookId]", "Your book", BookPage],

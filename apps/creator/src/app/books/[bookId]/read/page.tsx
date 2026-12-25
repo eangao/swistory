@@ -4,14 +4,11 @@ import { getDb } from "@swistory/shared/db";
 import { toBookView } from "@swistory/story-engine/contract";
 import { getBook } from "@swistory/story-engine/store";
 import { BookReader } from "@/components/book-reader";
-import { bookFiles } from "@/server/book-files";
+import { ADDRESS_SECONDS, bookFiles } from "@/server/book-files";
 import { requireAccount } from "@/server/gate";
 import { goTo } from "@/server/go-to";
 
 export const metadata: Metadata = { title: "Read" };
-
-// Long enough to read a book through; the addresses are made again on every visit.
-const ADDRESS_SECONDS = 60 * 60;
 
 export default async function ReadPage({ params }: { params: Promise<{ bookId: string }> }) {
   const account = await requireAccount();
