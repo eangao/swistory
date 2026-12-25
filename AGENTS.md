@@ -49,7 +49,7 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 
 - Build approach: Tracer Bullet, each feature is built end to end through every layer.
 - Flow: `brainstorming`, then a design doc in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, then `writing-plans` to `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`, then build test first (`test-driven-development`) on a feature branch or worktree, then `requesting-code-review`, `verification-before-completion`, and `finishing-a-development-branch`.
-- Git: branch from `dev` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`). Agents may commit and push feature branches and open PRs into `dev`. The engineer decides every merge: never push to `dev` or `main`, force push, or merge a PR. A plain `git push` while on `dev` counts as pushing to `dev`.
+- Git: branch from `dev`, or for a roadmap item from its pushed design branch (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`). Agents may commit and push feature branches and open PRs into `dev`. The engineer decides every merge: never push to `dev` or `main`, force push, or merge a PR. A plain `git push` while on `dev` counts as pushing to `dev`.
 - Finishing a branch: show the superpowers option menu and wait for the engineer's pick. A session started from one of the roadmap's two prompts ends as its stage says, below.
 - Always commit as `Elmar A. Angao <elmarcera@gmail.com>`. A fresh clone needs it set: `git config user.name` and `git config user.email`.
 - Commit scope names the topic, for example `feat(read-mode): ...`.
@@ -61,7 +61,7 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 
 From `docs/superpowers/roadmap.md`, which is the authority and has the full steps and the prompt that starts each stage.
 
-Before the stages, the design: a terminal session brainstorms the item with the engineer and writes its design doc on a `docs/<topic>-design` branch, and the engineer merges it into `dev`. No cloud session starts on an item whose design is not in `dev`.
+Before the stages, the design: a terminal session brainstorms the item with the engineer and writes its design doc on a `docs/<topic>-design` branch, and pushes it with no PR. The cloud session starts from that pushed branch, so the design reaches `dev` inside the item's own PR and `ci` runs once for both. The items it needs must be in `dev`.
 
 1. **The cloud session builds it.** It has no keys, no database, and no browser on the real app. It reads the item's design doc, writes the plan from it, builds test first on the mock providers, runs the checks, writes the handoff file (`docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`), and pushes the branch. The cloud session does not open a PR and does not merge.
 2. **The terminal session finishes it.** On the engineer's computer, with `apps/creator/.env.local`, the dev database, and a browser, it brings in `dev`, runs `npm install`, applies any migration to dev on the engineer's yes, runs the checks again, walks the item in a browser at desktop width and at 360 wide, does the item's Terminal list, fixes what it finds, and finalizes the changelog line, the roadmap row, and the context files. Then the terminal session opens the PR into `dev` and watches `ci`. The engineer merges.
@@ -72,7 +72,7 @@ The terminal session never spends real money without the engineer's yes in that 
 
 From the roadmap. Both stages follow them.
 
-1. **One item, one session, one branch, one PR.** The branch is `feat/<item-topic>` from the newest `dev`. The session never pushes to `dev` or `main` and never merges.
+1. **One item, one session, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. The session never pushes to `dev` or `main` and never merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book. Real providers run only in a terminal session, on the engineer's yes.
 4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR. Migrations reach dev and prod only on the engineer's yes.
