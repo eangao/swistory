@@ -10,6 +10,7 @@
     "./auth/claims": "./lib/auth/claims.ts",
     "./auth/email-code": "./lib/auth/email-code.ts",
     "./auth/google": "./lib/auth/google.ts",
+    "./auth/log-failure": "./lib/auth/log-failure.ts",
     "./auth/end-session": "./lib/auth/end-session.ts",
     "./auth/refresh-session": "./lib/auth/refresh-session.ts",
     "./auth/admin": "./lib/auth/admin.ts",

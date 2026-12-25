@@ -12,6 +12,12 @@ const NO_GATE: string[] = [
   "app/page.tsx",
   // Ends a session whose account is gone, which the gate itself sends here.
   "app/auth/ended/route.ts",
+  // The ways in, for somebody with no session yet.
+  "app/auth/callback/route.ts",
+  "app/sign-in/page.tsx",
+  "server/sign-in-actions.ts#requestEmailCode",
+  "server/sign-in-actions.ts#verifyEmailCode",
+  "server/sign-in-actions.ts#signInWithGoogle",
   "app/privacy/page.tsx",
   "app/terms/page.tsx",
 ];
