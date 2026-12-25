@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The book contract (roadmap item 2): the book's shape, the tables for all of Release 1, the provider boundary with a mock for each capability, the file store and the book store, and a sample book with placeholder pictures and a silent placeholder narration.
+- The book contract (roadmap item 2): the book's shape, the tables for all of Release 1, the provider boundary with a mock for each capability, the file store and the book store, and a sample book with placeholder pictures and a real read-aloud narration timed word by word.
 - The design for the book contract, the tables, the provider boundary, and the sample book (roadmap item 2). Every item's design is now written in a terminal session with the engineer before a cloud session builds it.
 - The foundation for the new direction: the repo now runs on Supabase Auth, Trigger.dev, shadcn, Resend, Vitest, and real ESLint, with the old vendors and stubs removed, the mock's colours and fonts as the theme, and a placeholder page on the creator app.
 - The roadmap now builds every item in two stages: a cloud session builds it, then a terminal session finishes it and opens the pull request.

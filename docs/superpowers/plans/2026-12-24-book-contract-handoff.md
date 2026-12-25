@@ -81,6 +81,14 @@ Run on Node 24 in the cloud session:
 - A provider call that was charged for but gave an answer that does not parse keeps its estimate and no cost. A spending cap should count the estimate then.
 - A misspelled name such as `PROVIDER_PICTURES` is not noticed, and the mock runs. A misspelled value is an error.
 
+## What the terminal session did (2026-12-25)
+
+- Applied the migration to dev (not prod) and read back 14 tables, each with row level security on and no policy. The public key is refused on the three tables tried. The 12 price rows are in; a second seed changed nothing.
+- Put, read, and removed a file in the dev R2 bucket. An address with no signature is refused.
+- Recorded the six pages in one voice for about 0.05 USD. The files and timings replace the silent ones.
+- Made the sample book in dev through the mocks, read it back in the book's shape, and read all 15 files back from R2. It took 44 seconds from the engineer's computer, nearly all of it one call after another to dev and R2.
+- Fixed one thing: on Windows the tests ran past their time limit, since each file started a fresh database. `lib/db/testing-setup.ts` now migrates one per run and each file loads a copy. This adds a line to `vitest.config.mts`.
+
 ## Terminal list
 
 1. Apply the migration to dev on the engineer's yes (`npm run db:migrate`), and read the 14 tables back. Check that row level security is on for each.
