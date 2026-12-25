@@ -28,6 +28,37 @@ describe("breakLines", () => {
     expect(breakLines("ab", 0.5, measure)).toEqual({ lines: ["a", "b"], brokeWord: true });
   });
 
+  it("cuts a long word at the last letter that fits, without measuring its way there letter by letter", () => {
+    // A word that never repeats, always the same. Letters of many widths, some pairs closer together.
+    let seed = 7;
+    const word = Array.from({ length: 1500 }, () => {
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+      return String.fromCharCode(97 + ((seed >> 16) % 26));
+    }).join("");
+    const widthOf = (text: string) =>
+      [...text].reduce((width, letter, at) => {
+        const code = letter.charCodeAt(0);
+        const closer = at > 0 && (code + text.charCodeAt(at - 1)) % 5 === 0 ? 0.1 : 0;
+        return width + 0.3 + (code % 7) / 10 - closer;
+      }, 0);
+    let measured = 0;
+    const { lines, brokeWord } = breakLines(word, 40, (text) => {
+      measured += 1;
+      return widthOf(text);
+    });
+
+    expect(brokeWord).toBe(true);
+    expect(lines.join("")).toBe(word);
+    expect(lines.length).toBeGreaterThan(15);
+    lines.forEach((line, at) => {
+      expect(widthOf(line)).toBeLessThanOrEqual(40);
+      const next = lines[at + 1];
+      if (next) expect(widthOf(line + next[0])).toBeGreaterThan(40);
+    });
+    // One by one it is once for each of the 1500 letters.
+    expect(measured).toBeLessThan(500);
+  });
+
   it("gives no lines for no words", () => {
     expect(breakLines("", 5, measure)).toEqual({ lines: [], brokeWord: false });
   });
@@ -77,6 +108,24 @@ describe("firstThatFits", () => {
       (size) => size >= 14,
     );
     expect(firstThatFits(20, layOut, 14).size).toBe(20 * 0.96 ** 2);
+  });
+
+  it("lays out no size twice", () => {
+    const sizes: number[] = [];
+    const layOut = fitting(
+      (size) => size < 5,
+      () => true,
+    );
+    firstThatFits(
+      20,
+      (size) => {
+        sizes.push(size);
+        return layOut(size);
+      },
+      14,
+    );
+    expect(sizes.at(-1)).toBeLessThan(5);
+    expect(new Set(sizes).size).toBe(sizes.length);
   });
 
   it("goes below the readable size when nothing else fits", () => {

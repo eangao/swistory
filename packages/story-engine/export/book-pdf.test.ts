@@ -152,7 +152,7 @@ describe("the words of a page", () => {
   });
 
   it("stay inside the margin also when a line starts with a letter that leans out", async () => {
-    const ink = await inkBox((await read(withWords("jump\njump\njump"))).pages[1]!);
+    const ink = await inkBox((await read(withWords("jump\n\u2044jump\n\u0301jump"))).pages[1]!);
     expect(ink.left).toBeGreaterThan(MARGIN - 0.25);
   });
 
@@ -167,7 +167,12 @@ describe("the words of a page", () => {
 describe("the largest the contract allows", () => {
   // 90 words of 15 or 16 letters: 1411 letters and 89 spaces.
   const longWords = Array.from({ length: 90 }, (_, index) => "Wondrousmultitudes".slice(0, index < 61 ? 16 : 15)).join(" ");
-  const oneWord = "Hallelujah".repeat(150);
+  // Nothing in it repeats, so that no width is known from before.
+  let seed = 7;
+  const oneWord = Array.from({ length: 1500 }, () => {
+    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+    return String.fromCharCode(97 + ((seed >> 16) % 26));
+  }).join("");
   const alone = Array.from({ length: 90 }, (_, index) => "abcdefghij"[index % 10]).join("\n\n");
   const reference = `Luke 15:3-7${"; Song of Solomon 1:1-17".repeat(5)}`.slice(0, 120);
   const question = "Why did the shepherd leave the ninety-nine other sheep behind on the hills and go out all alone? "

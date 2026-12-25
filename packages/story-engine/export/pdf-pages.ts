@@ -75,13 +75,26 @@ function stack(doc: Pdf, blocks: Block[], scale: number): Placed & { brokeWord: 
   return { lines, height, brokeWord };
 }
 
+/** A little under the height the blocks need at scale 1 if their words filled every line. It grows with the scale squared. */
+function leastHeight(doc: Pdf, blocks: Block[]): number {
+  const heights = blocks.map(({ text, font, size }) => {
+    const measure = measureIn(doc, font, size);
+    const width = text.split(/[ \n]/).reduce((sum, word) => sum + measure(word), 0);
+    return (width / WIDTH) * size * LINE_HEIGHT;
+  });
+  return 0.9 * heights.reduce((sum, height) => sum + height, 0);
+}
+
 /** All the blocks at the largest scale that fits this height. `wordsSize` is the size that has to stay readable. */
 function fit(doc: Pdf, blocks: Block[], height: number, wordsSize: number): Placed {
+  const least = leastHeight(doc, blocks);
   const layOut = (scale: number) => {
+    // Breaking a very long word is slow, so it is not done at the many sizes that are far too large.
+    if (least * scale ** 2 > height) return { fits: false, brokeWord: false, result: { lines: [], height: 0 } };
     const placed = stack(doc, blocks, scale);
     return { fits: placed.height <= height, brokeWord: placed.brokeWord, result: placed };
   };
-  return firstThatFits(1, layOut, READABLE / wordsSize).result;
+  return firstThatFits<Placed>(1, layOut, READABLE / wordsSize).result;
 }
 
 function drawLines(doc: Pdf, lines: PlacedLine[], top: number) {

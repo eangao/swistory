@@ -2,18 +2,27 @@
 
 export type Measure = (text: string) => number;
 
-/** A word cut into pieces that each fit, at least one letter to a piece. A letter keeps its marks. */
+/**
+ * A word cut into pieces that each fit, at least one letter to a piece. A letter keeps its marks.
+ * Measuring a piece again for every letter added to it takes seconds for a page that is one long word. So the
+ * widths of single letters say about where the cut is, and the piece itself is measured only around there.
+ */
 function cutWord(word: string, width: number, measure: Measure): string[] {
+  const letters = word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
+  const widths = new Map(letters.map((letter) => [letter, 0]));
+  for (const letter of widths.keys()) widths.set(letter, measure(letter));
+
   const pieces: string[] = [];
-  let piece = "";
-  for (const letter of word.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []) {
-    if (piece && measure(piece + letter) > width) {
-      pieces.push(piece);
-      piece = "";
-    }
-    piece += letter;
+  for (let from = 0; from < letters.length; ) {
+    const pieceTo = (end: number) => letters.slice(from, end).join("");
+    let to = from;
+    for (let sum = 0; to < letters.length && sum <= width; to += 1) sum += widths.get(letters[to]!)!;
+    // Letters next to each other can stand closer or wider than alone.
+    while (to > from + 1 && measure(pieceTo(to)) > width) to -= 1;
+    while (to < letters.length && measure(pieceTo(to + 1)) <= width) to += 1;
+    pieces.push(pieceTo(to));
+    from = to;
   }
-  pieces.push(piece);
   return pieces;
 }
 
@@ -77,16 +86,14 @@ export function firstThatFits<T>(
   layOut: (size: number) => { fits: boolean; brokeWord: boolean; result: T },
   readable: number,
 ): { size: number; result: T } {
-  const sizeAt = (step: number) => start * 0.96 ** step;
+  let withBrokenWord: { size: number; result: T } | null = null;
 
-  for (let step = 0; sizeAt(step) >= readable; step += 1) {
-    const size = sizeAt(step);
-    const { fits, brokeWord, result } = layOut(size);
-    if (fits && !brokeWord) return { size, result };
-  }
   for (let step = 0; ; step += 1) {
-    const size = sizeAt(step);
-    const { fits, result } = layOut(size);
-    if (fits) return { size, result };
+    const size = start * 0.96 ** step;
+    if (withBrokenWord && size < readable) return withBrokenWord;
+    const { fits, brokeWord, result } = layOut(size);
+    if (!fits) continue;
+    if (!brokeWord || size < readable) return { size, result };
+    withBrokenWord ??= { size, result };
   }
 }
