@@ -1,5 +1,8 @@
 import type { Db } from "@swistory/shared/db";
 import type { PriceCode } from "@swistory/shared/db/prices";
+import type { FileStore } from "@swistory/shared/storage";
+import type { Capability } from "../contract";
+import type { Adapter } from "../providers";
 
 // What the stages are given instead of reaching for it: the app plugs in the real ones, a test its own.
 
@@ -38,3 +41,10 @@ export type Log = (event: string, fields: Record<string, string | number | boole
 export type JobDeps = { db: Db; credits: Credits; log: Log; now: () => Date };
 /** `runs` is null when background runs are not switched on. */
 export type StartDeps = JobDeps & { runs: Runs | null };
+/** What making the parts of a job needs. */
+export type RunDeps = JobDeps & {
+  files: FileStore;
+  adapter: <C extends Capability>(capability: C) => Adapter<C>;
+  /** Must end at once when the signal is aborted, by returning or by throwing. */
+  wait: (ms: number, signal?: AbortSignal) => Promise<void>;
+};
