@@ -20,6 +20,9 @@ const NO_GATE: string[] = [
   "server/sign-in-actions.ts#signInWithGoogle",
   "app/privacy/page.tsx",
   "app/terms/page.tsx",
+  // The public sample book and its files, which are in the repo.
+  "app/sample/page.tsx",
+  "app/sample-files/[...key]/route.ts",
 ];
 
 /** May call getAccount in place of requireAccount: only the consent page, its action, and signing out. */
