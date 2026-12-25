@@ -1,15 +1,19 @@
 import { parseEnv } from "./parse";
 import {
+  authAdminEnvSchema,
+  captchaEnvSchema,
   clientEnvSchema,
   dbEnvSchema,
   emailEnvSchema,
   providerEnvSchema,
   storageEnvSchema,
+  vercelEnvSchema,
   type ClientEnv,
   type DbEnv,
   type EmailEnv,
   type ProviderEnv,
   type StorageEnv,
+  type VercelEnv,
 } from "./schema";
 
 // The only place env values are read (tests/env-access.test.ts). Each group is parsed on first
@@ -27,6 +31,31 @@ export const clientEnv: () => ClientEnv = once(() =>
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  }),
+);
+
+/** Whether sign in can work at all. It never throws, so a page can ask before it needs a value. */
+export const supabaseConfigured: () => boolean = once(() =>
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+);
+
+export const supabaseSecretKey: () => string | null = once(
+  () =>
+    parseEnv(authAdminEnvSchema, { SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY })
+      .SUPABASE_SECRET_KEY ?? null,
+);
+
+export const turnstileSiteKey: () => string | null = once(
+  () =>
+    parseEnv(captchaEnvSchema, {
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+    }).NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null,
+);
+
+export const vercelEnv: () => VercelEnv = once(() =>
+  parseEnv(vercelEnvSchema, {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
   }),
 );
 
@@ -66,5 +95,14 @@ export const providerEnv: () => ProviderEnv = once(() =>
 );
 
 export { parseEnv } from "./parse";
-export { clientEnvSchema, dbEnvSchema, emailEnvSchema, providerEnvSchema, storageEnvSchema } from "./schema";
-export type { ClientEnv, DbEnv, EmailEnv, ProviderEnv, StorageEnv } from "./schema";
+export {
+  authAdminEnvSchema,
+  captchaEnvSchema,
+  clientEnvSchema,
+  dbEnvSchema,
+  emailEnvSchema,
+  providerEnvSchema,
+  storageEnvSchema,
+  vercelEnvSchema,
+} from "./schema";
+export type { ClientEnv, DbEnv, EmailEnv, ProviderEnv, StorageEnv, VercelEnv } from "./schema";

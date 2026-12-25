@@ -140,3 +140,64 @@ describe("the env readers", () => {
     expect(env.providerEnv()).toEqual({ PROVIDER_PICTURE: "mock:fail" });
   });
 });
+
+describe("sign in values", () => {
+  async function load(values: Record<string, string | undefined>) {
+    vi.resetModules();
+    for (const name of [
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_SECRET_KEY",
+      "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+      "VERCEL_ENV",
+      "VERCEL_BRANCH_URL",
+    ]) {
+      vi.stubEnv(name, values[name]);
+    }
+    return import("./index");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const url = "https://test-project.supabase.co";
+  const key = "sb_publishable_test";
+
+  it.each([
+    ["neither is set", undefined, undefined, false],
+    ["only the url is set", url, undefined, false],
+    ["only the key is set", undefined, key, false],
+    ["both are empty", "", "", false],
+    ["both are set", url, key, true],
+  ])("knows whether Supabase is configured when %s", async (_case, urlValue, keyValue, expected) => {
+    const env = await load({
+      NEXT_PUBLIC_SUPABASE_URL: urlValue,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: keyValue,
+    });
+
+    expect(env.supabaseConfigured()).toBe(expected);
+  });
+
+  it.each([undefined, ""])("the secret key and the site key are null when %j", async (value) => {
+    const env = await load({ SUPABASE_SECRET_KEY: value, NEXT_PUBLIC_TURNSTILE_SITE_KEY: value });
+
+    expect(env.supabaseSecretKey()).toBeNull();
+    expect(env.turnstileSiteKey()).toBeNull();
+  });
+
+  it("reads the secret key and the site key", async () => {
+    const env = await load({ SUPABASE_SECRET_KEY: "sb_secret_test", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key" });
+
+    expect(env.supabaseSecretKey()).toBe("sb_secret_test");
+    expect(env.turnstileSiteKey()).toBe("site-key");
+  });
+
+  it("reads what Vercel says about the deployment, when it says anything", async () => {
+    const none = await load({});
+    expect(none.vercelEnv()).toEqual({});
+
+    const preview = await load({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch.vercel.app" });
+    expect(preview.vercelEnv()).toEqual({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch.vercel.app" });
+  });
+});
