@@ -37,6 +37,9 @@ async function middleOf(bytes: Uint8Array): Promise<number> {
   const image = await loadImage(Buffer.from(bytes));
   const canvas = createCanvas(image.width, image.height);
   const context = canvas.getContext("2d");
+  // On white, so that a picture with nothing in it does not read as black.
+  context.fillStyle = "white";
+  context.fillRect(0, 0, image.width, image.height);
   context.drawImage(image, 0, 0);
   return context.getImageData(image.width >> 1, image.height >> 1, 1, 1).data[0]!;
 }
