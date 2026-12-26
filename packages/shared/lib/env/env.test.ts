@@ -201,3 +201,25 @@ describe("sign in values", () => {
     expect(preview.vercelEnv()).toEqual({ VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "branch.vercel.app" });
   });
 });
+
+describe("background runs", () => {
+  async function load(value: string | undefined) {
+    vi.resetModules();
+    vi.stubEnv("TRIGGER_SECRET_KEY", value);
+    return import("./index");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["set", "test-key", true],
+    ["unset", undefined, false],
+    ["empty", "", false],
+  ])("are switched on or off by the key: %s", async (_case, value, expected) => {
+    const env = await load(value);
+
+    expect(env.triggerConfigured()).toBe(expected);
+  });
+});

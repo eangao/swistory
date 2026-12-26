@@ -37,7 +37,7 @@ Where the direction design or the roadmap differ from this file, they win.
 | `apps/creator` | creator.swistories.com and the Trigger.dev tasks (`apps/creator/src/trigger`) |
 | `apps/reader` | swistories.com. No manifest until roadmap item 14. |
 | `packages/shared` | env values, the Supabase Auth clients, email, the database schema and client, storage; later the ledger and payments |
-| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book, the Bible lookup; later the job stages, the prompts |
+| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book, the Bible lookup, the job stages; later the prompts |
 | `packages/ui` | the tokens, the shared components, and later Read mode |
 | `packages/config` | the TypeScript presets and the one ESLint config |
 | `tests` | guards that hold for the whole repo |
@@ -97,6 +97,7 @@ npm run db:generate        # writes a migration from the schema; needs no databa
 npm run db:migrate         # the engineer's: needs DATABASE_MIGRATE_URL
 npm run db:seed            # the engineer's: placeholder price rows; needs DATABASE_URL
 npm run trigger:dev        # the engineer's: needs a Trigger.dev login and TRIGGER_PROJECT_REF
+npm run making -- <command> # the engineer's: tries the making job; needs DATABASE_URL, TRIGGER_SECRET_KEY, and the worker
 npx vitest run <path>      # one file or folder
 ```
 

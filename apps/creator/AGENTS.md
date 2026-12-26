@@ -4,7 +4,7 @@
 
 creator.swistories.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
 
-It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` and `/books/[bookId]` are placeholders: items 8 and 9 replace them. Item 6 adds the making job, item 13 the credits.
+It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` and `/books/[bookId]` are placeholders: items 8 and 9 replace them. It has the making job's tasks and the functions the screens will call; item 13 adds the credits.
 
 ## Key files
 
@@ -18,6 +18,7 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/server/gate.ts` | `requireAccount()` (signed in and agreed to the current terms) and `getAccount()` (signed in only) |
 | `src/server/safe-next.ts`, `src/server/go-to.ts` | The only way an address from outside becomes a redirect |
 | `src/server/*-actions.ts` | The server actions, one file per subject |
+| `src/server/making.ts` | The making job as the screens call it: the starts, `cancelMaking`, `getMaking`, `getOpenParts`. Each checks that the book is the account's; who is asking is the page's or the action's to check. |
 | `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, the text in its `provider_calls` rows is emptied before its books go, and the sign in record goes last |
 | `src/app/consent/delete/` | The same delete panel for somebody who has not accepted the current terms, and so cannot open Settings |
 | `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
@@ -25,8 +26,9 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/lib/legal-text.tsx` | The words of the terms and the privacy notice. A change to them needs a new version in `@swistory/shared/legal`, which asks everybody again. |
 | `src/testing/` | Test helpers: a redirect a test can read, a test database behind `getDb()`, and the reader of pages and actions for the gate check |
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |
-| `src/trigger/` | The Trigger.dev tasks. `ping.ts` is the only one so far. |
-| `trigger.config.ts` | Task folder, retries, ffmpeg on the worker; the project comes from `TRIGGER_PROJECT_REF` |
+| `src/trigger/` | The Trigger.dev tasks: `make-book.ts`, `make-part.ts`, `sweep-jobs.ts` (every 5 minutes), and `ping.ts`. Beside them, `worker.ts` is what the worker gives the stages, and `runs.ts` starts, cancels, and looks at runs, for the tasks and for the app. |
+| `src/scripts/making.ts` | `npm run making`: tries the making job before it has a screen |
+| `trigger.config.ts` | Task folder, retries, ffmpeg and the sample's files on the worker; the project comes from `TRIGGER_PROJECT_REF`. The worker's process is kept between runs, so nothing of one run may be kept at module level. |
 | `next.config.ts` | Typed routes, `transpilePackages`, Turbopack pinned to the monorepo root. Reads no env value. |
 | `components.json` | shadcn `base-nova`, pointing at `@swistory/ui` |
 
@@ -37,6 +39,7 @@ npm run dev --workspace @swistory/creator         # next dev on :3000
 npm run build --workspace @swistory/creator
 npm run typecheck --workspace @swistory/creator   # next typegen, then tsc
 npx vitest run apps/creator                       # from the repo root
+npm run making -- <command>                       # from the repo root; no command lists them
 ```
 
 ## Conventions
@@ -61,4 +64,6 @@ npx vitest run apps/creator                       # from the repo root
 - With no `SUPABASE_SECRET_KEY` deleting an account is switched off and removes nothing.
 - The sample's files are read at run time, so `next.config.ts` names them in `outputFileTracingIncludes`. Moving the route or the files needs that line changed.
 - Trigger.dev finds every file in `src/trigger` except tests. A helper that is not a task still gets bundled for the worker, so keep browser-only code out of that folder.
+- No file in `src/trigger` may import `server-only`, itself or through another: the worker does not run with the `react-server` condition, so it throws there.
+- With no `TRIGGER_SECRET_KEY` (`triggerConfigured()`), every start is refused with `not_switched_on`.
 - A component test needs `/** @vitest-environment jsdom */` on its first line.
