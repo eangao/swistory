@@ -243,7 +243,7 @@ From an approved book: one PDF of the whole book (the cover, every page, the end
 **Done when:** the sample book's PDF opens with the cover, every page, the end page, and embedded fonts, and the cover and each page's picture come out as a PNG each.
 **Terminal:** no browser walk, since it has no screen. Open the PDF in a viewer and on a phone, and print one page and the cover at real size, the engineer judging them; the cover with the title at the top and at the bottom; make the PDF from pictures in the dev R2 bucket with the real keys; stream it from a real build of the creator app.
 **Seen in the terminal stage (2026-12-26):** every file was opened and looked at on a computer, both kinds of story and the title at the top and at the bottom. The PDF was made from pictures in the dev bucket (about 4 seconds from this computer, most of it reading the pictures one after the other), and streamed from a real build of the creator app in 1 to 2 seconds. That build needs `serverExternalPackages: ["pdfkit", "@napi-rs/canvas"]` in the creator's `next.config`; item 9 adds it with its route. The shade behind the cover's title was made softer (the engineer, 2026-12-26).
-**Still for the engineer:** print the cover and one page at real size on A4, and open the PDF on a phone.
+**Not done on paper or on a real phone:** the engineer left the call to the agent (2026-12-26), who drew the pages at 360 wide and in black ink only, measured the 12 mm margins, and found nothing to change. Item 15 prints a PDF with real pictures; open it on a phone there too.
 **Design:** `specs/2026-12-25-downloads-design.md`. **Plan:** `plans/2026-12-25-downloads.md`. **Handoff:** `plans/2026-12-25-downloads-handoff.md`.
 
 ## Wave 3: five items side by side
