@@ -415,6 +415,14 @@ describe("the file", () => {
     expect(language).toBe("en");
   });
 
+  it("draws every letter by itself, so any reader finds and speaks whole words", async () => {
+    const words = "The little waffle fell off the fifth floor. Find it!";
+    const { bytes } = await makeBookPdf({ ...withWords(words), questions: [words] }, sampleFiles());
+    // One drawn sign that stands for two letters, such as a joined "fl".
+    expect(openedPdf(bytes)).not.toMatch(/<[0-9a-f]{4}(?: [0-9a-f]{4})+>/);
+    expect(wordsOf((await readPdf(bytes)).pages[1]!)).toBe(`${words} 1`);
+  });
+
   it("holds nothing private", async () => {
     const book = bookWith({ idea: "A secret idea", storyPlan: "A secret plan" });
     const { bytes } = await makeBookPdf(book, sampleFiles());

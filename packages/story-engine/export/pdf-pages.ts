@@ -40,13 +40,19 @@ const BOLD = Buffer.from(FONT_FILES.wordsBold, "base64");
 /** PDFKit reads a font from its bytes, but the types of its options ask for a name. */
 export const PDF_FONT = WORDS as unknown as string;
 
+/**
+ * No joined letters: a child reads each one, and some readers find or speak only the first letter
+ * of a joined "fl". The types know only a list of features to add, not one to take away.
+ */
+const LETTERS_APART = { features: { liga: false } as unknown as [] };
+
 /** One text in one look. Its size and the gap over it are what they are at scale 1. */
 type Block = { text: string; font: Buffer; size: number; gap?: number; centred?: boolean; bullet?: boolean };
 type PlacedLine = { text: string; font: Buffer; size: number; left: number; top: number };
 type Placed = { lines: PlacedLine[]; height: number };
 
 function measureIn(doc: Pdf, font: Buffer, size: number): Measure {
-  return (text) => doc.font(font).fontSize(size).widthOfString(text);
+  return (text) => doc.font(font).fontSize(size).widthOfString(text, LETTERS_APART);
 }
 
 /** The blocks under each other from 0 down, with everything, also the gaps, at this scale. */
@@ -104,7 +110,7 @@ function drawLines(doc: Pdf, lines: PlacedLine[], top: number) {
     doc.font(line.font).fontSize(line.size);
     // The font's own box sits in the middle of the line's height.
     const inLine = (line.size * LINE_HEIGHT - doc.currentLineHeight()) / 2;
-    doc.text(line.text, line.left, top + line.top + inLine, { lineBreak: false });
+    doc.text(line.text, line.left, top + line.top + inLine, { lineBreak: false, ...LETTERS_APART });
   }
 }
 
