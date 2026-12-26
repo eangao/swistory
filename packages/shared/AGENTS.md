@@ -10,8 +10,8 @@ Later items add the ledger and payments (item 13).
 
 | File | Owns |
 |---|---|
-| `lib/env/schema.ts` | One Zod schema per group of values: client, database, email, storage, providers |
-| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`, and for sign in `supabaseConfigured()`, `supabaseSecretKey()`, `turnstileSiteKey()`, `vercelEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
+| `lib/env/schema.ts` | One Zod schema per group of values: client, database, Trigger.dev, email, storage, providers |
+| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`, `triggerConfigured()` (whether background runs can be started), and for sign in `supabaseConfigured()`, `supabaseSecretKey()`, `turnstileSiteKey()`, `vercelEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
 | `lib/env/parse.ts` | `parseEnv`: one error naming every missing or bad variable, never a value |
 | `lib/auth/supabase-server.ts` | `createSupabaseServerClient()` for server components, actions, and route handlers |
 | `lib/auth/supabase-browser.ts` | `createSupabaseBrowserClient()` for client components |

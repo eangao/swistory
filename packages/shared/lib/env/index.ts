@@ -7,6 +7,7 @@ import {
   emailEnvSchema,
   providerEnvSchema,
   storageEnvSchema,
+  triggerEnvSchema,
   vercelEnvSchema,
   type ClientEnv,
   type DbEnv,
@@ -63,6 +64,13 @@ export const dbEnv: () => DbEnv = once(() =>
   parseEnv(dbEnvSchema, { DATABASE_URL: process.env.DATABASE_URL }),
 );
 
+/** Whether background runs can be started. The key itself is the Trigger.dev SDK's to read. */
+export const triggerConfigured: () => boolean = once(
+  () =>
+    parseEnv(triggerEnvSchema, { TRIGGER_SECRET_KEY: process.env.TRIGGER_SECRET_KEY }).TRIGGER_SECRET_KEY !==
+    undefined,
+);
+
 export const emailEnv: () => EmailEnv = once(() =>
   parseEnv(emailEnvSchema, {
     RESEND_API_KEY: process.env.RESEND_API_KEY,
@@ -103,6 +111,7 @@ export {
   emailEnvSchema,
   providerEnvSchema,
   storageEnvSchema,
+  triggerEnvSchema,
   vercelEnvSchema,
 } from "./schema";
 export type { ClientEnv, DbEnv, EmailEnv, ProviderEnv, StorageEnv, VercelEnv } from "./schema";

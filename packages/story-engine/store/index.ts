@@ -14,6 +14,7 @@ export {
 export { listBookCards, type BookCard } from "./cards";
 export { BookStoreError, type BookStoreErrorCode } from "./errors";
 export { bookFileKey } from "./files";
+export { lockBook, restPictures, saveCharacterLook, saveRewrite } from "./making";
 export { getApprovedBook, getBook, listApprovedBooks, listBooks, type BookSummary } from "./read";
 export { createBook, deleteBook, saveStory, setFaithfulness, setQuestions, setVisibility } from "./write-book";
 export {
