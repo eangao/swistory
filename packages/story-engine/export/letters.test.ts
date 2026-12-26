@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { drawableLine, drawableText } from "./letters";
 
+// Reads both whole Bibles, which runs past the default five seconds on a busy computer.
+const WHOLE_BIBLE = { timeout: 30_000 };
+
 describe("drawableText", () => {
   it("joins a letter typed as two characters and leaves out what the fonts do not have", () => {
     expect(drawableText("Sen\u0303or \u{1F411}Pepe\u{1F468}\u200D\u{1F469}!")).toBe("Señor Pepe!");
@@ -54,7 +57,7 @@ describe("drawableText", () => {
     expect(drawableText("1\u20442 and 1\u22152")).toBe("1/2 and 1/2");
   });
 
-  it("changes no word of either Bible", () => {
+  it("changes no word of either Bible", WHOLE_BIBLE, () => {
     const changed: string[] = [];
     let verses = 0;
     const even = (text: string) => text.replace(/\s+/g, " ").trim();
