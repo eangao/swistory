@@ -32,8 +32,8 @@ const SHADOW_BLUR = 0.12;
 /** In pixels. Only art far smaller than a real cover gets such letters. */
 const TOO_SMALL_TO_READ = 8;
 
-/** White letters on white art under this much black are 4.7 to 1. */
-const SHADE = 0.55;
+/** White letters on white art under this much black are 3 to 1, enough for large letters. More looks heavy on a pale sky. */
+const SHADE = 0.42;
 
 /** The ink of a line around the point it is drawn from, which is not the font's box. */
 type Ink = { left: number; right: number; above: number; below: number };
