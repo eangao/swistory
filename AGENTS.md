@@ -37,7 +37,7 @@ Where the direction design or the roadmap differ from this file, they win.
 | `apps/creator` | creator.swistories.com and the Trigger.dev tasks (`apps/creator/src/trigger`) |
 | `apps/reader` | swistories.com. No manifest until roadmap item 14. |
 | `packages/shared` | env values, the Supabase Auth clients, email, the database schema and client, storage; later the ledger and payments |
-| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book, the Bible lookup, the job stages; later the prompts |
+| `packages/story-engine` | the book contract, the provider boundary with its mock adapters, the book store, the sample book, the Bible lookup, the job stages, the downloads; later the prompts |
 | `packages/ui` | the tokens, the shared components, and later Read mode |
 | `packages/config` | the TypeScript presets and the one ESLint config |
 | `tests` | guards that hold for the whole repo |
