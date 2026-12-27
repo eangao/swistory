@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { startTransition, useState } from "react";
 import type { DraftChoices, OpenDraft, PlanAnswer } from "@/lib/create-state";
 import type { BookCosts } from "@/server/book-costs";
+import type { IdeaAnswer, IdeasAnswer } from "@/server/create-actions";
 import type { SaveAnswer, StartAnswer } from "@/server/drafts";
 import { Boundary } from "@/testing/boundary";
 import { CreateScreen } from "./create-screen";
@@ -13,7 +14,11 @@ type Asked = Pick<DraftChoices, "kind" | "idea" | "ageBand" | "pageCount"> & { b
 const writeStoryPlan = vi.fn<(input: Asked) => Promise<PlanAnswer>>();
 const saveDraft = vi.fn<(input: { bookId: string | null; choices: DraftChoices }) => Promise<SaveAnswer>>();
 const startStoryBook = vi.fn<(input: { bookId: string; choices: DraftChoices }) => Promise<StartAnswer>>();
+const suggestIdeas = vi.fn<(input: Pick<Asked, "kind" | "ageBand">) => Promise<IdeasAnswer>>();
+const writeIdeaFromChips = vi.fn<() => Promise<IdeaAnswer>>();
 vi.mock("@/server/create-actions", () => ({
+  suggestIdeas: (input: never) => suggestIdeas(input),
+  writeIdeaFromChips: () => writeIdeaFromChips(),
   writeStoryPlan: (input: never) => writeStoryPlan(input),
   saveDraft: (input: never) => saveDraft(input),
   startStoryBook: (input: never) => startStoryBook(input),
@@ -101,6 +106,8 @@ beforeEach(() => {
   writeStoryPlan.mockReset().mockResolvedValue(ready);
   saveDraft.mockReset().mockResolvedValue({ status: "saved", bookId: id });
   startStoryBook.mockReset().mockResolvedValue({ status: "error" });
+  suggestIdeas.mockReset().mockResolvedValue({ status: "ready", ideas: ["A kind fox", "A lost lamb", "A small boat"] });
+  writeIdeaFromChips.mockReset().mockResolvedValue({ status: "ready", idea: "Esther is brave." });
   window.sessionStorage.clear();
   window.history.replaceState(null, "", "/create");
 });
@@ -270,6 +277,18 @@ describe("writing a plan", () => {
     );
   });
 
+  it("has a region for that on the page before it is said", async () => {
+    show();
+    const regions = screen.getAllByRole("status");
+    writeStoryPlan.mockResolvedValueOnce({ ...ready, otherVersion: { name: "NIV", bible: "World English Bible" } });
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+
+    const notice = await screen.findByText(/^You mentioned the NIV\./);
+    expect(regions).toContain(notice.closest('[role="status"]'));
+    expect(notice.parentElement!.closest('[role="status"] [role="status"]')).toBeNull();
+  });
+
   it("leaves a redirect to Next", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const caught = vi.fn();
@@ -413,6 +432,67 @@ describe("changing the choices of a plan", () => {
     expect(ideaBox()).toHaveValue("the lost sheep");
     expect(startButton()).toBeDisabled();
     expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
+});
+
+describe("the helpers", () => {
+  it("stand between the idea and the plan", async () => {
+    await askReady();
+    const helpers = button("Help me write an idea");
+
+    expect(writeButton().compareDocumentPosition(helpers)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(helpers.compareDocumentPosition(planBox())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("fill the idea and go to it, for the kind and the age chosen", async () => {
+    show();
+    await press(/^Character-building story/);
+    await press("3 to 5");
+    await press("Inspire me");
+    expect(suggestIdeas).toHaveBeenCalledExactlyOnceWith({ kind: "character", ageBand: "3-5" });
+    await press("A lost lamb");
+
+    expect(ideaBox()).toHaveValue("A lost lamb");
+    expect(ideaBox()).toHaveFocus();
+    expect(writeButton()).toBeEnabled();
+  });
+
+  it("save a new idea with the plan that stands", async () => {
+    show({ draft });
+    await press("Esther");
+    await press("Write the idea for me");
+    await press("Replace it");
+    expect(ideaBox()).toHaveValue("Esther is brave.");
+    expect(planBox()).toHaveValue("A shepherd counts his sheep.");
+
+    await userEvent.tab();
+    expect(saveDraft).toHaveBeenLastCalledWith({
+      bookId: id,
+      choices: expect.objectContaining({ idea: "Esther is brave." }),
+    });
+  });
+
+  it("do not hold up a link while they work", async () => {
+    const ideas = later<IdeasAnswer>();
+    suggestIdeas.mockReturnValueOnce(ideas.promise);
+    showWithLink();
+    await press("Inspire me");
+    await press("Leave");
+
+    expect(button("Left")).toBeInTheDocument();
+    await ideas.answer({ status: "error" });
+  });
+
+  it("are off while a book starts", async () => {
+    const start = later<StartAnswer>();
+    startStoryBook.mockReturnValueOnce(start.promise);
+    show({ draft });
+    await userEvent.click(startButton());
+
+    expect(button("Inspire me")).toBeDisabled();
+    expect(button("Esther")).toBeDisabled();
+    await start.answer({ status: "error" });
+    expect(button("Inspire me")).toBeEnabled();
   });
 });
 

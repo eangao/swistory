@@ -53,11 +53,14 @@ export function IdeaCard({
           Bible or the King James Version. Most other versions need their publisher&apos;s permission.
         </p>
       )}
-      {otherVersion && (
-        <Alert tone="notice" className="text-sm wrap-anywhere">
-          {`You mentioned the ${otherVersion.name}. swiStories does not offer that version. Verses in this book will come from the ${otherVersion.bible}.`}
-        </Alert>
-      )}
+      {/* Always there, so a screen reader hears what is put into it. The notice itself is then no status. */}
+      <div role="status" className={otherVersion ? undefined : "sr-only"}>
+        {otherVersion && (
+          <Alert tone="notice" role={undefined} className="text-sm wrap-anywhere">
+            {`You mentioned the ${otherVersion.name}. swiStories does not offer that version. Verses in this book will come from the ${otherVersion.bible}.`}
+          </Alert>
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         {/* It keeps focus while it works, so what is said next is heard from here. */}
         <Button

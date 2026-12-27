@@ -14,7 +14,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 |---|---|---|
 | `contract/` | The book as Zod schemas and types, the age bands, a draft, a book as a screen sees it (`BookView`), every provider method's input and output | 2, fixed |
 | `providers/` | The adapter interfaces, the registry, `recordedCall`, `readMadeFile`, the mocks | 2 |
-| `store/` | The only code that turns rows into a book and back. `store/cards.ts` is the short read behind My books. `store/making.ts` is what a job writes and no screen does: `lockBook`, `saveCharacterLook`, `saveRewrite`, `restPictures`. | 2, 3, 6 |
+| `store/` | The only code that turns rows into a book and back. `setChoices` saves over a draft's choices, and refuses a book past `draft`. `store/cards.ts` is the short read behind My books, with the idea each book came from. `store/making.ts` is what a job writes and no screen does: `lockBook`, `saveCharacterLook`, `saveRewrite`, `restPictures`. | 2, 3, 6, 8 |
 | `sample/` | The sample book, its files, `makeSampleBook` | 2 |
 | `bible/` | The Bible lookup: a written reference to the words of the WEB or the KJV | 5 |
 | `stages/` | The making job: starting, running, cancelling, sweeping, and reading it. A job is a list of parts in `jobs.progress`. | 6 |

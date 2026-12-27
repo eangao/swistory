@@ -17,6 +17,7 @@ import { startStoryBook, writeStoryPlan } from "@/server/create-actions";
 import type { StartAnswer } from "@/server/drafts";
 import { BookChoices } from "./book-choices";
 import { IdeaCard } from "./idea-card";
+import { IdeaHelpers } from "./idea-helpers";
 import { KindPicker } from "./kind-picker";
 import { PlanCard } from "./plan-card";
 import { SavedLine } from "./saved-line";
@@ -116,8 +117,19 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
             onWrite={() => write()}
           />
         </div>
+        {/* Under the idea on a phone, the right column on a desktop. */}
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <IdeaHelpers
+            kind={state.kind}
+            ageBand={state.ageBand}
+            idea={state.idea}
+            onFill={(idea) => {
+              dispatch({ type: "idea", idea });
+              ideaBox.current?.focus();
+            }}
+          />
+        </div>
       </fieldset>
-      {/* The idea helpers go here: under the idea on a phone, the right column on a desktop. */}
       <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
         <fieldset role="none" disabled={starting} className="contents">
           <PlanCard
