@@ -4,7 +4,7 @@
 
 creator.swistories.com: where a parent, teacher, or children's ministry leader turns an idea into a checked story book. A Next.js App Router app. It also holds the Trigger.dev tasks, which run on the worker, not on Vercel.
 
-It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` and `/books/[bookId]` are placeholders: items 8 and 9 replace them. It has the making job's tasks and the functions the screens will call; item 13 adds the credits.
+It has the landing page, sign in, consent, My books, Settings, the terms and the privacy notice, the sample book, and a simple reader for an approved book (roadmap item 3). `/create` takes a grown-up from an idea to a story plan they can edit, a draft that saves itself, and the start of a book (item 8). `/books/[bookId]` is a placeholder: item 9 replaces it. It has the making job's tasks and the functions the screens will call; item 13 adds the credits.
 
 ## Key files
 
@@ -12,13 +12,18 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 |---|---|
 | `src/app/layout.tsx` | The root layout: Baloo 2 and Nunito through `next/font/local` from the files in `packages/ui/fonts`, as the `--font-baloo` and `--font-nunito` variables the theme reads |
 | `src/app/page.tsx` | The landing page, the only page search engines may list. Its sample card reads `sampleBook`. |
-| `src/app/(creator)/` | The signed in pages: My books, Settings, and the two placeholders |
+| `src/app/(creator)/` | The signed in pages: My books, Create, Settings, and the placeholder for one book |
 | `src/app/sample/`, `src/app/sample-files/`, `src/app/books/[bookId]/read/` | The public sample, its files, and the reader for the grown-up's own approved book. Both pages render `ReadMode` from `@swistory/ui/read-mode` and hand it only what `toReadBook` returns, never a `BookView`. A real book's files are signed for `READING_SECONDS` (12 hours), because Read mode cannot ask for new addresses. The sample file route serves parts of a file, which Safari needs to play sound. |
 | `src/proxy.ts` | Next 16's name for middleware. Renews the sign in, and sends a signed out visit to `/sign-in?next=...` unless the path is in `src/server/public-paths.ts`. |
 | `src/server/gate.ts` | `requireAccount()` (signed in and agreed to the current terms) and `getAccount()` (signed in only) |
 | `src/server/safe-next.ts`, `src/server/go-to.ts` | The only way an address from outside becomes a redirect |
 | `src/server/*-actions.ts` | The server actions, one file per subject |
 | `src/server/making.ts` | The making job as the screens call it: the starts, `cancelMaking`, `getMaking`, `getOpenParts`. Each checks that the book is the account's; who is asking is the page's or the action's to check. |
+| `src/server/plan.ts`, `src/server/drafts.ts`, `src/server/book-costs.ts` | What the Create screen's actions (`create-actions.ts`) do: writing a story plan and ideas; saving, opening, starting, and deleting a draft; what each length costs. Every Bible reference is proved by the lookup here. |
+| `src/lib/create-state.ts` | The rules of the Create screen as one pure reducer, and the shapes of the answers it takes |
+| `src/lib/idea-choices.ts`, `src/lib/style-pictures.ts` | The chips of the idea helpers; the picture on a style's tile (none until item 11) |
+| `src/components/create/` | The Create screen: `create-screen.tsx` joins the reducer, the saving (`use-draft-saver.ts`), and the parts. `idea-helpers.tsx` holds "Inspire me" and the chips. |
+| `src/components/use-ask.ts` | How a client component calls a server action whose answer may take long |
 | `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, the text in its `provider_calls` rows is emptied before its books go, and the sign in record goes last |
 | `src/app/consent/delete/` | The same delete panel for somebody who has not accepted the current terms, and so cannot open Settings |
 | `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
@@ -54,6 +59,9 @@ npm run making -- <command>                       # from the repo root; no comma
 - `goTo()` works by throwing. Never call it inside a `try` that catches everything.
 - A database error's message quotes the values of the query. Log only `errorCodes(error)[0]`.
 - React empties a `<form action={...}>` after the action. A form with controlled fields sends from `onSubmit` in `startTransition` (see `src/components/consent-form.tsx`).
+- Call a server action whose answer may take long through `useAsk()` (`src/components/use-ask.ts`), never awaited inside a transition: React would hold every link on the page until the answer. Expect the answer late, and decide which changes make it useless: a change of the kind of story drops a plan or an idea, a change of the age does not. A late answer never takes focus from where the grown-up now works.
+- Saving a draft renders `/create` again while the grown-up types. So `CreateScreen` reads `draft` once and has no `key` made from it: a new key would throw away what was typed since.
+- A live region (`role="status"`) is on the page before its text, empty and `sr-only` until then. Some screen readers skip one that arrives with its words.
 - `buttonVariants({ className })` only joins the classes. To change a button's look on a link, use `cn(buttonVariants({ ... }), "...")`.
 
 ## Gotchas

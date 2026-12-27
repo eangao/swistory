@@ -72,7 +72,7 @@ The terminal session never spends real money without the engineer's yes in that 
 
 From the roadmap. Both stages follow them.
 
-1. **One item, one session, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. The session never pushes to `dev` or `main` and never merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. A cloud session may build several items in turn, each on its own branch and pushed before the next starts. No session pushes to `dev` or `main` or merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book. Real providers run only in a terminal session, on the engineer's yes.
 4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR. Migrations reach dev and prod only on the engineer's yes.
@@ -80,7 +80,7 @@ From the roadmap. Both stages follow them.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so.
 7. **Bring in `dev` before the PR** (`git fetch`, `git merge origin/dev`), then run the checks again.
 8. **Checks before the PR:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed. The PR says what was run and what was not seen.
-9. **No more than three items open at once.** Cloud stages can run side by side; terminal stages run one at a time.
+9. **Terminal stages run one at a time.** A whole wave may be built in the cloud before the first terminal stage starts.
 
 ## Commands
 

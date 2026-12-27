@@ -2,7 +2,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import BookPage from "./books/[bookId]/page";
 import BooksPage from "./books/page";
-import CreatePage from "./create/page";
 import Loading from "./loading";
 import SettingsPage from "./settings/page";
 
@@ -24,10 +23,10 @@ beforeEach(() => {
 const PAGES = [
   ["/books", "My books", () => BooksPage({ searchParams: Promise.resolve({}) })],
   ["/settings", "Settings", SettingsPage],
-  ["/create", "Make a new story", CreatePage],
   ["/books/[bookId]", "Your book", BookPage],
 ] as const;
 
+// The Create page has the steps in its header, and a test of its own.
 describe("the signed in pages", () => {
   it.each(PAGES)("%s asks the gate and shows its heading in the frame", async (_, heading, Page) => {
     render(await Page());

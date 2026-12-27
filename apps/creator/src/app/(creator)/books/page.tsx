@@ -34,7 +34,14 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
   return (
     <CreatorShell account={account}>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 font-display whitespace-nowrap text-4xl leading-tight font-bold">My books</h1>
+        {/* Takes focus when a draft is deleted, since its card goes. */}
+        <h1
+          id="my-books"
+          tabIndex={-1}
+          className="flex-1 rounded-swi-chip font-display whitespace-nowrap text-4xl leading-tight font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
+        >
+          My books
+        </h1>
         {/* With no books yet, the one below is the only one. */}
         {books.length > 0 && (
           <Link href="/create" className={makeButton}>

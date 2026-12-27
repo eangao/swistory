@@ -24,8 +24,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 4 | Read mode | 2 | 2 | Done (2026-12-25, #10) |
 | 5 | The Bible lookup | 2 | 2 | Done (2026-12-25, #11) |
 | 6 | The making job | 2 | 2 | Done (2026-12-26, #12) |
-| 7 | Downloads | 2 | 2 | PR open |
-| 8 | Create and the story plan | 3 | 3 | To do |
+| 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
+| 8 | Create and the story plan | 3 | 3 | PR open |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | To do |
 | 10 | Real words | 3 | 5, 6 | To do |
 | 11 | Real pictures | 3 | 6 | To do |
@@ -67,6 +67,8 @@ The cloud session has no keys, no database, no browser on the real app, and no e
 5. Push the branch. **It does not open a PR** and does not merge.
 6. Say in its last message that the item is ready for the terminal.
 
+**Several items in one cloud session (the engineer's call, 2026-12-27).** One cloud session may build several items, one at a time and in the order it is given, when the design of each is pushed and the items each needs are in `dev`. It finishes an item, steps 1 to 5 with its own branch and its own handoff file, and pushes it before it starts the next, so that a session that stops early loses only the item it was on. It uses no worktrees: one item is checked out at a time, and `npm install` runs again after each change of branch. An item that cannot be built as designed gets its handoff file saying so, and the session goes on to the next.
+
 ### Stage 2, the terminal session: finish it and open the PR
 
 The terminal session runs on the engineer's computer, with `.env.local`, the dev database, a browser, and the engineer beside it.
@@ -86,13 +88,13 @@ The terminal session never spends real money without the engineer's yes in that 
 
 These keep sessions from breaking each other. Both stages follow them.
 
-1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. No session pushes to `dev` or `main`, and no session merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. A cloud session may build several items in turn, each on its own branch (stage 1). No session pushes to `dev` or `main`, and no session merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** Real providers run only in a terminal session, on the engineer's yes, and for the full run in item 15.
 4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR.
 5. **Shared files take one small change each.** `CHANGELOG.md` gets one line under `[Unreleased]`. This file gets a change only to the item's own row and its own section. `AGENTS.md` and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `dev`, run `npm install` again and commit the result.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so; the change is its own small PR, merged before the item goes on.
-7. **No more than three items open at once (my call).** The engineer sits with every terminal stage and merges every PR, so he is the limit, not the sessions. Cloud stages can run side by side; terminal stages run one at a time.
+7. **Terminal stages run one at a time.** The engineer sits with every terminal stage and merges every PR, so he is the limit, not the sessions. A whole wave may be built in the cloud before the first terminal stage starts (the engineer's call, 2026-12-27; the earlier limit of three open items was the agent's).
 
 ## What only the engineer does
 
@@ -252,8 +254,13 @@ From an approved book: one PDF of the whole book (the cover, every page, the end
 
 The Create screen from the mock: the kind of story, the idea box, "Write my story plan", the editable plan card, no matching passage, declined, the helpers (chips, Inspire me), age, length, picture style with Suggested, and "Create my story book" with its cost on the button. On mock providers.
 
-**Owns:** `apps/creator/` (create). **Needs:** 3.
-**Terminal:** walk every state at desktop and 360 wide: empty, plan ready, no matching passage, declined, and a plan out of date after age or length changes; the chips and Inspire me fill the idea box; the cost and the kind of credit show on the button; signed in on the dev project.
+A draft is saved once a plan is ready and after every change, and is found again in My books by its idea's first words, where it can be deleted (the engineer's calls, 2026-12-27).
+
+"Who is it for?" shows each age with its line. The lengths are Short, Medium, and Long, each with its pages, a rough reading time, and its cost, and the one that suits the age is marked Suggested (the book contract design, section 6). A new version of a plan the grown-up changed asks "Replace your story plan?" first (the engineer's yes, 2026-12-27).
+
+**Owns:** `apps/creator/` (create, and Delete on a draft's card in My books), and two small changes in `packages/story-engine/store/`: a function to change a draft, and the idea in the list behind My books (the design, section 4). **Needs:** 3.
+**Terminal:** walk every state at desktop and 360 wide: empty, plan ready, no matching passage, declined, and a plan with its "written for" note after age or length changes; the chips and Inspire me fill the idea box, and ask before replacing; the cost and the kind of credit show on the button and change with the length; leave with a plan, find the draft in My books, keep writing, and delete one; both notices under the idea box; with the dev worker running, press "Create my story book" and land on the book's page; signed in on the dev project.
+**Design:** `specs/2026-12-27-create-design.md`.
 
 ### 9. Review, Cover, and Characters
 
@@ -287,7 +294,7 @@ The voice adapter with word timings, narration stored per voice, made again when
 
 ### 13. Picture credits and payment
 
-The ledger in use (debit at the start of a job, refund on failure), the free first book under a monthly cap, PayMongo checkout and its webhook in test mode, the Credits page, and the cost on every paid button. Video credits exist in the ledger and are sold from item 16. Every number comes from the prices table.
+The ledger in use (debit at the start of a job, refund on failure), the free first book under a monthly cap, PayMongo checkout and its webhook in test mode, the Credits page, and the cost on every paid button. Video credits exist in the ledger and are sold from item 16. Every number comes from the prices table. It also caps the free requests on Create (a story plan, another version, Inspire me, an idea from the chips): each costs real money and no credits, so the cap is in place before a real provider reaches a deployment (item 8's design, section 12).
 
 **Owns:** `packages/shared/lib/ledger/`, `packages/shared/lib/payments/`, `apps/creator/` (credits, checkout, webhook). **Needs:** 3, 8, 9.
 **Terminal:** the migration on dev if there is one; with the PayMongo test keys, pay for a pack from start to finish and see the webhook arrive (through a preview address or a tunnel) and the credits land once; press pay twice and see one grant; make a book and see the debit, then fail a job and see the refund; the free first book, then a second one refused; the ledger rows add up to the balance shown.
