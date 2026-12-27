@@ -1,10 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { CAPABILITY_METHODS } from "@swistory/story-engine/contract";
-import type { PlanAnswer } from "@/lib/create-state";
+import { bookChoicesSchema, CAPABILITY_METHODS } from "@swistory/story-engine/contract";
+import { PLAN_MAX, type DraftChoices, type PlanAnswer } from "@/lib/create-state";
 import { CHIP_GROUPS, GROUPS_FOR, type ChipGroup, type Chips } from "@/lib/idea-choices";
+import { removeDraft, saveChoices, startDraft, type DeleteAnswer, type SaveAnswer, type StartAnswer } from "./drafts";
 import { errorCodes, requireAccount } from "./gate";
+import { goTo } from "./go-to";
 import { ideaFromChipsFor, ideasFor, writePlanFor } from "./plan";
 
 // What the Create screen's buttons call: the gate, the input check, and the work in plain
@@ -30,6 +33,22 @@ const chipsSchema = helperSchema
     const tapped = Object.entries(chips).filter(([, choice]) => choice !== undefined);
     return tapped.length > 0 && tapped.every(([group]) => GROUPS_FOR[kind].includes(group as ChipGroup));
   });
+
+/** The shape of what the screen saves. Whether it makes sense as a book is checked with the save. */
+const { shape } = bookChoicesSchema;
+const choicesSchema = z.object({
+  kind: shape.kind,
+  idea: shape.idea,
+  storyPlan: shape.storyPlan.max(PLAN_MAX),
+  scriptureRef: shape.scriptureRef,
+  value: shape.value,
+  ageBand: shape.ageBand,
+  pageCount: shape.pageCount,
+  styleId: shape.styleId,
+});
+const saveSchema = z.object({ bookId: z.uuid().nullable(), choices: choicesSchema });
+const startSchema = z.object({ bookId: z.uuid(), choices: choicesSchema });
+const deleteSchema = z.object({ bookId: z.uuid() });
 
 export type IdeasAnswer = { status: "ready"; ideas: string[] } | { status: "error" };
 export type IdeaAnswer = { status: "ready"; idea: string } | { status: "error" };
@@ -64,4 +83,38 @@ export async function writeIdeaFromChips(input: Helper & { chips: Chips }): Prom
     console.error("Writing an idea failed:", errorCodes(error)[0] ?? "unknown");
     return { status: "error" };
   }
+}
+
+export async function saveDraft(input: { bookId: string | null; choices: DraftChoices }): Promise<SaveAnswer> {
+  const account = await requireAccount();
+  const asked = saveSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+
+  const saved = await saveChoices(account, asked.data.bookId, asked.data.choices);
+  if (saved.status !== "saved") return saved;
+  // My books shows the draft's idea, and the browser keeps a page it has shown.
+  revalidatePath("/books");
+  return { status: "saved", bookId: saved.bookId };
+}
+
+export async function startStoryBook(input: { bookId: string; choices: DraftChoices }): Promise<StartAnswer> {
+  const account = await requireAccount();
+  const asked = startSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+
+  const answer = await startDraft(account, asked.data.bookId, asked.data.choices);
+  // A start saves first, so My books may be out of date whatever the answer.
+  revalidatePath("/books");
+  if ("goTo" in answer) goTo(answer.goTo);
+  return answer;
+}
+
+export async function deleteDraft(input: { bookId: string }): Promise<DeleteAnswer> {
+  const account = await requireAccount();
+  const asked = deleteSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+
+  const answer = await removeDraft(account, asked.data.bookId);
+  if (answer.status === "deleted") revalidatePath("/books");
+  return answer;
 }
