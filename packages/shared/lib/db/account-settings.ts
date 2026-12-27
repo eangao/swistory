@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { translation } from "./values";
 
+/** The most characters of a church's name, as a grown-up types it. */
+export const CHURCH_MAX = 80;
+
 /**
  * What `accounts.settings` holds. Every field has a default, so an empty column reads as a full
  * set and a new setting needs no migration. Roadmap item 3 owns the Settings screen and may add
