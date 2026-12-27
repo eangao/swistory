@@ -1,0 +1,607 @@
+/** @vitest-environment jsdom */
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { redirect } from "next/navigation";
+import type { DraftChoices, OpenDraft, PlanAnswer } from "@/lib/create-state";
+import type { BookCosts } from "@/server/book-costs";
+import type { SaveAnswer, StartAnswer } from "@/server/drafts";
+import { Boundary } from "@/testing/boundary";
+import { CreateScreen } from "./create-screen";
+
+type Asked = Pick<DraftChoices, "kind" | "idea" | "ageBand" | "pageCount"> & { bookId: string | null };
+const writeStoryPlan = vi.fn<(input: Asked) => Promise<PlanAnswer>>();
+const saveDraft = vi.fn<(input: { bookId: string | null; choices: DraftChoices }) => Promise<SaveAnswer>>();
+const startStoryBook = vi.fn<(input: { bookId: string; choices: DraftChoices }) => Promise<StartAnswer>>();
+vi.mock("@/server/create-actions", () => ({
+  writeStoryPlan: (input: never) => writeStoryPlan(input),
+  saveDraft: (input: never) => saveDraft(input),
+  startStoryBook: (input: never) => startStoryBook(input),
+}));
+
+const id = "0b1f4a52-7b1e-4f0e-9a3d-2f7c1d9e5a10";
+const costs: BookCosts = {
+  6: { credits: 1, kind: "picture" },
+  10: { credits: 2, kind: "picture" },
+  14: { credits: 3, kind: "picture" },
+};
+const ready: PlanAnswer = {
+  status: "ready",
+  plan: "A shepherd looks for one lost sheep.",
+  scriptureRef: "Luke 15:3-7",
+  value: null,
+  suggestedStyleIds: ["paper-cutout", "clay-3d"],
+  otherVersion: null,
+};
+const draft: OpenDraft = {
+  id,
+  otherVersion: null,
+  choices: {
+    kind: "bible",
+    idea: "the lost sheep",
+    storyPlan: "A shepherd counts his sheep.",
+    scriptureRef: "Luke 15:3-7",
+    value: null,
+    ageBand: "3-5",
+    pageCount: 10,
+    styleId: "flat-pastel",
+  },
+};
+
+const ideaBox = () => screen.getByRole("textbox", { name: "Your idea, in your own words" });
+const planBox = () => screen.getByRole("textbox", { name: "Story plan, made from your idea" });
+const noPlanBox = () => expect(screen.queryByRole("textbox", { name: /^Story plan/ })).not.toBeInTheDocument();
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => userEvent.click(button(name));
+const writeButton = () => button("Write my story plan");
+const startButton = () => button(/^Create my story book/);
+const isOff = (element: HTMLElement) =>
+  (element as HTMLButtonElement).disabled || element.getAttribute("aria-disabled") === "true";
+const alertSaying = (text: string) =>
+  waitFor(() => expect(screen.getAllByRole("alert").map((each) => each.textContent)).toContainEqual(expect.stringContaining(text)));
+const announced = () => screen.getAllByRole("status").map((each) => each.textContent);
+
+const show = (props: Partial<Parameters<typeof CreateScreen>[0]> = {}) =>
+  render(<CreateScreen draft={null} costs={costs} {...props} />);
+/** From an empty screen to the answer for an idea. */
+async function ask(answer: PlanAnswer, idea = "the lost sheep") {
+  writeStoryPlan.mockResolvedValueOnce(answer);
+  show();
+  await userEvent.type(ideaBox(), idea);
+  await userEvent.click(writeButton());
+}
+const askReady = async () => {
+  await ask(ready);
+  await screen.findByText("Saved");
+};
+/** An answer that comes when the test says so. */
+function later<T>() {
+  let answer!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => (answer = resolve));
+  return { promise, answer: (value: T) => act(async () => answer(value)) };
+}
+
+beforeEach(() => {
+  writeStoryPlan.mockReset().mockResolvedValue(ready);
+  saveDraft.mockReset().mockResolvedValue({ status: "saved", bookId: id });
+  startStoryBook.mockReset().mockResolvedValue({ status: "error" });
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/create");
+});
+afterEach(cleanup);
+
+describe("an empty screen", () => {
+  it("asks for the kind and the idea, and has nothing to start", () => {
+    show();
+
+    expect(screen.getByRole("heading", { level: 1, name: "What story shall we make?" })).toBeInTheDocument();
+    expect(screen.getByText("Choose the kind of story, then tell us your idea.")).toBeInTheDocument();
+    expect(button(/^Bible story/)).toHaveAttribute("aria-pressed", "true");
+    expect(button(/^Character-building story/)).toHaveAttribute("aria-pressed", "false");
+    expect(writeButton()).toBeDisabled();
+    noPlanBox();
+    expect(startButton()).toBeDisabled();
+    expect(startButton()).toHaveAccessibleDescription("Write a story plan first");
+    expect(screen.getByText("We will suggest two once your story plan is ready")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Picture style" })).getAllByRole("button")).toHaveLength(8);
+    expect(button("Soft watercolor")).toHaveAttribute("aria-pressed", "true");
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("can write once the idea has words, not only spaces", async () => {
+    show();
+    await userEvent.type(ideaBox(), "   ");
+    expect(writeButton()).toBeDisabled();
+
+    await userEvent.type(ideaBox(), "a kind fox");
+    expect(writeButton()).toBeEnabled();
+  });
+
+  it("tells about the Bible's words for a Bible story only", async () => {
+    const notice =
+      "You can paste a passage from any Bible as an idea. The verses in your book always come from the World English Bible or the King James Version. Most other versions need their publisher's permission.";
+    show();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+
+    await press(/^Character-building story/);
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it("describes the chosen age", async () => {
+    show();
+    expect(screen.getByText("Short paragraphs, starting to read alone.")).toBeInTheDocument();
+
+    await press("9 to 12");
+    expect(button("9 to 12")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Fuller pages, reads alone.")).toBeInTheDocument();
+  });
+
+  it("gives back an idea that a reload would lose", async () => {
+    window.sessionStorage.setItem("swistory:create-idea", JSON.stringify({ kind: "character", idea: "a kind fox" }));
+    show();
+
+    await waitFor(() => expect(ideaBox()).toHaveValue("a kind fox"));
+    expect(button(/^Character-building story/)).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("writing a plan", () => {
+  it("says it is writing, and takes no second press", async () => {
+    const plan = later<PlanAnswer>();
+    show();
+    writeStoryPlan.mockReturnValueOnce(plan.promise);
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.dblClick(writeButton());
+
+    expect(announced()).toContain("Writing your story plan...");
+    expect(isOff(writeButton())).toBe(true);
+    expect(writeButton()).toHaveFocus();
+    expect(writeStoryPlan).toHaveBeenCalledExactlyOnceWith({
+      bookId: null,
+      kind: "bible",
+      idea: "the lost sheep",
+      ageBand: "6-8",
+      pageCount: 6,
+    });
+
+    await plan.answer(ready);
+    expect(isOff(writeButton())).toBe(false);
+    expect(announced()).toContain("Your story plan is ready");
+  });
+
+  it("shows the plan with its badge and the suggested styles, and saves it", async () => {
+    await askReady();
+
+    expect(planBox()).toHaveValue("A shepherd looks for one lost sheep.");
+    expect(screen.getByText("Bible story · Luke 15:3-7")).toBeInTheDocument();
+    expect(button("Try another version")).toBeInTheDocument();
+    expect(screen.getByText("You can change these words. Your book is made from this plan.")).toBeInTheDocument();
+    expect(screen.getAllByText("Suggested")).toHaveLength(2);
+    expect(button("Paper cut-out Suggested")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Clay 3D Suggested")).toHaveAttribute("aria-pressed", "false");
+    expect(startButton()).toBeEnabled();
+    expect(saveDraft).toHaveBeenCalledExactlyOnceWith({
+      bookId: null,
+      choices: expect.objectContaining({
+        idea: "the lost sheep",
+        storyPlan: "A shepherd looks for one lost sheep.",
+        styleId: "paper-cutout",
+      }),
+    });
+  });
+
+  it("asks again with the same idea, for the draft it now has", async () => {
+    await askReady();
+    await press("Try another version");
+
+    expect(writeStoryPlan).toHaveBeenLastCalledWith(expect.objectContaining({ bookId: id, idea: "the lost sheep" }));
+  });
+
+  it("asks again with the plan's idea when the box was emptied", async () => {
+    await askReady();
+    await userEvent.clear(ideaBox());
+    expect(writeButton()).toBeDisabled();
+    await press("Try another version");
+
+    expect(writeStoryPlan).toHaveBeenLastCalledWith(expect.objectContaining({ idea: "the lost sheep" }));
+  });
+
+  it("drops an answer for a kind that was changed", async () => {
+    const plan = later<PlanAnswer>();
+    show();
+    writeStoryPlan.mockReturnValueOnce(plan.promise);
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+    await press(/^Character-building story/);
+    expect(writeButton()).toBeEnabled();
+
+    await plan.answer(ready);
+    noPlanBox();
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("names a version it does not offer", async () => {
+    await ask({ ...ready, otherVersion: { name: "NIV", bible: "World English Bible" } });
+
+    expect(
+      await screen.findByText(
+        "You mentioned the NIV. swiStories does not offer that version. Verses in this book will come from the World English Bible.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a redirect to Next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const caught = vi.fn();
+    writeStoryPlan.mockImplementationOnce(async () => redirect("/sign-in"));
+    render(
+      <Boundary caught={caught}>
+        <CreateScreen draft={null} costs={costs} />
+      </Boundary>,
+    );
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+
+    await waitFor(() => expect(caught).toHaveBeenCalledOnce());
+    expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining("/sign-in") });
+    vi.restoreAllMocks();
+  });
+});
+
+describe("when there is no plan to show", () => {
+  const noMatch: PlanAnswer = {
+    status: "no_match",
+    passages: [
+      { reference: "Matthew 21:1-11", firstWords: "When they came near to Jerusalem..." },
+      { reference: "Mark 4:35-41", firstWords: "On that day, when evening had come..." },
+    ],
+    otherVersion: null,
+  };
+
+  it("offers the nearest passages, and writes from the one tapped", async () => {
+    await ask(noMatch, "Jesus rides a dragon");
+
+    expect(await screen.findByRole("heading", { name: "We could not find this story in the Bible" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Bible stories here always stay true to the Bible. You could choose one of these instead:"),
+    ).toBeInTheDocument();
+    expect(button("Mark 4:35-41 On that day, when evening had come...")).toBeInTheDocument();
+    expect(startButton()).toBeDisabled();
+
+    await press(/^Matthew 21:1-11/);
+    expect(ideaBox()).toHaveValue("The story in Matthew 21:1-11");
+    expect(writeStoryPlan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "bible", idea: "The story in Matthew 21:1-11" }),
+    );
+    expect(planBox()).toBeInTheDocument();
+  });
+
+  it.each([
+    ["no match", noMatch, "We could not find this story in the Bible"],
+    [
+      "no passage",
+      { status: "no_passage", reason: "not_found", otherVersion: null } as const,
+      "We could not find a Bible passage for this idea. Try saying it another way.",
+    ],
+    [
+      "a passage too long",
+      { status: "no_passage", reason: "too_long", otherVersion: null } as const,
+      "That passage is too long for one book. Try one part of it.",
+    ],
+  ])("after %s, can become a character-building story with the same idea", async (_, answer, words) => {
+    await ask(answer, "Jesus rides a dragon");
+    await alertSaying(words);
+
+    await press("Make it a character-building story instead");
+    expect(button(/^Character-building story/)).toHaveAttribute("aria-pressed", "true");
+    expect(ideaBox()).toHaveValue("Jesus rides a dragon");
+    expect(writeStoryPlan).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "character", idea: "Jesus rides a dragon" }),
+    );
+  });
+
+  it("gives the reason for a refusal, keeps the idea, and goes back to it", async () => {
+    await ask({ status: "declined", reason: "Not for children.", otherVersion: null }, "a monster");
+    await alertSaying("Not for children.");
+    expect(saveDraft).not.toHaveBeenCalled();
+
+    await press("Try a different idea");
+    expect(ideaBox()).toHaveValue("a monster");
+    expect(ideaBox()).toHaveFocus();
+    expect(screen.queryByText("Not for children.")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["an error", () => writeStoryPlan.mockResolvedValueOnce({ status: "error", otherVersion: null })],
+    ["an answer that never came", () => writeStoryPlan.mockRejectedValueOnce(new TypeError("Failed to fetch"))],
+  ])("after %s, can try again", async (_, arrange) => {
+    arrange();
+    show();
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+    await alertSaying("Something went wrong. Try again.");
+
+    await press("Try again");
+    expect(writeStoryPlan).toHaveBeenCalledTimes(2);
+    expect(planBox()).toBeInTheDocument();
+  });
+
+  it("brings the last plan back when another version fails", async () => {
+    await askReady();
+    writeStoryPlan.mockResolvedValueOnce({ status: "error", otherVersion: null });
+    await press("Try another version");
+
+    await alertSaying("Something went wrong. Try again.");
+    expect(planBox()).toHaveValue("A shepherd looks for one lost sheep.");
+    expect(startButton()).toBeEnabled();
+  });
+
+  it("does not lose the focus with the button that was pressed", async () => {
+    await askReady();
+    const again = later<PlanAnswer>();
+    writeStoryPlan.mockReturnValueOnce(again.promise);
+    await press("Try another version");
+
+    expect(screen.getByRole("region", { name: "Your story plan" })).toHaveFocus();
+    await again.answer(ready);
+  });
+});
+
+describe("changing the choices of a plan", () => {
+  it("says what the plan was written for, and can keep it or write it again", async () => {
+    const note = "This plan was written for ages 6 to 8 and 6 pages";
+    await askReady();
+    await press("3 to 5");
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(startButton()).toBeEnabled();
+
+    await press("Keep this plan");
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+
+    await press("10 pages");
+    expect(screen.getByText(note)).toBeInTheDocument();
+    await press("Write it again");
+    expect(writeStoryPlan).toHaveBeenLastCalledWith(expect.objectContaining({ ageBand: "3-5", pageCount: 10 }));
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("removes the plan with a change of kind, and turns the start off", async () => {
+    await askReady();
+    await press(/^Character-building story/);
+
+    noPlanBox();
+    expect(ideaBox()).toHaveValue("the lost sheep");
+    expect(startButton()).toBeDisabled();
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
+});
+
+describe("the two boxes", () => {
+  it("count near their limits", async () => {
+    show({ draft });
+    expect(ideaBox()).toHaveAttribute("maxlength", "2000");
+    expect(planBox()).toHaveAttribute("maxlength", "1500");
+
+    const fill = async (box: HTMLElement, length: number) => {
+      await userEvent.clear(box);
+      await userEvent.click(box);
+      await userEvent.paste("a".repeat(length));
+    };
+    await fill(planBox(), 1299);
+    expect(screen.queryByText("1,299 of 1,500")).not.toBeInTheDocument();
+    await userEvent.type(planBox(), "a");
+    expect(planBox()).toHaveAccessibleDescription(expect.stringContaining("1,300 of 1,500"));
+
+    await fill(ideaBox(), 1799);
+    expect(screen.queryByText("1,799 of 2,000")).not.toBeInTheDocument();
+    await userEvent.type(ideaBox(), "a");
+    expect(screen.getByText("1,800 of 2,000")).toBeInTheDocument();
+  });
+
+  it("does not take an empty plan", async () => {
+    show({ draft });
+    await userEvent.clear(planBox());
+
+    await alertSaying("A story plan cannot be empty");
+    expect(planBox()).toBeInvalid();
+    expect(startButton()).toBeDisabled();
+  });
+});
+
+describe("a saved draft", () => {
+  it("opens as it was left", () => {
+    show({ draft: { ...draft, otherVersion: { name: "NIV", bible: "King James Version" } } });
+
+    expect(ideaBox()).toHaveValue("the lost sheep");
+    expect(planBox()).toHaveValue("A shepherd counts his sheep.");
+    for (const name of ["3 to 5", "10 pages", "Flat pastel"]) {
+      expect(button(name)).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
+    expect(screen.getByText(/^You mentioned the NIV\./)).toBeInTheDocument();
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("keeps what is typed when a save draws the page again", async () => {
+    const { rerender } = show();
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+    await screen.findByText("Saved");
+    await userEvent.type(planBox(), " He finds it.");
+    rerender(<CreateScreen draft={draft} costs={costs} />);
+
+    expect(planBox()).toHaveValue("A shepherd looks for one lost sheep. He finds it.");
+  });
+
+  it("says it is saving, then saved, when a box is left", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    show({ draft });
+    await userEvent.type(planBox(), " One is lost.");
+    await userEvent.tab();
+
+    expect(announced()).toContain("Saving...");
+    await save.answer({ status: "saved", bookId: id });
+    expect(announced()).toContain("Saved");
+  });
+
+  it("says when it could not save, and tries again", async () => {
+    saveDraft.mockResolvedValueOnce({ status: "error" });
+    show({ draft });
+    await press("6 pages");
+    await alertSaying("Could not save. Try again.");
+
+    await press("Try again");
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(saveDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [{ status: "gone" } as const, "This draft is gone.", "My books", "/books"],
+    [{ status: "started", bookId: id } as const, "This book has already been started.", "Open the book", `/books/${id}`],
+  ])("says when a save finds it $status", async (answer, words, link, href) => {
+    saveDraft.mockResolvedValue(answer);
+    show({ draft });
+    await press("6 pages");
+
+    await alertSaying(words);
+    expect(screen.getByRole("link", { name: link })).toHaveAttribute("href", href);
+  });
+
+  it("says when a save finds no passage", async () => {
+    saveDraft.mockResolvedValue({ status: "no_passage" });
+    show({ draft });
+    await press("6 pages");
+
+    await alertSaying("We could not find a Bible passage for this idea. Try saying it another way.");
+  });
+});
+
+describe("Create my story book", () => {
+  it("names its cost and the kind of credit, by the length", async () => {
+    show({ draft });
+    expect(startButton()).toHaveTextContent("Create my story book · 2 picture credits");
+
+    await press("6 pages");
+    expect(startButton()).toHaveTextContent(/^Create my story book · 1 picture credit$/);
+  });
+
+  it("is off while its price is missing", async () => {
+    show({ draft, costs: { ...costs, 10: null } });
+    expect(startButton()).toBeDisabled();
+    expect(startButton()).toHaveAccessibleDescription("Prices are not set up yet");
+
+    await press("6 pages");
+    expect(startButton()).toBeEnabled();
+  });
+
+  it("starts once, however often it is pressed, and lets nothing change meanwhile", async () => {
+    const start = later<StartAnswer>();
+    startStoryBook.mockReturnValueOnce(start.promise);
+    show({ draft });
+    await userEvent.dblClick(startButton());
+    await userEvent.click(startButton());
+
+    expect(isOff(startButton())).toBe(true);
+    expect(announced()).toContain("Starting your story book...");
+    expect(planBox()).toBeDisabled();
+    expect(ideaBox()).toBeDisabled();
+    expect(button("6 pages")).toBeDisabled();
+    expect(startStoryBook).toHaveBeenCalledExactlyOnceWith({ bookId: id, choices: draft.choices });
+
+    await start.answer({ status: "not_switched_on" });
+    expect(isOff(startButton())).toBe(false);
+    expect(planBox()).toBeEnabled();
+  });
+
+  it("waits for the save on its way, and sends the last words", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    show({ draft });
+    await userEvent.type(planBox(), " One is lost.");
+    await userEvent.click(startButton());
+    expect(startStoryBook).not.toHaveBeenCalled();
+
+    await save.answer({ status: "saved", bookId: id });
+    await waitFor(() => expect(startStoryBook).toHaveBeenCalledOnce());
+    expect(startStoryBook.mock.calls[0]![0].choices.storyPlan).toBe("A shepherd counts his sheep. One is lost.");
+  });
+
+  it.each([
+    [{ status: "not_switched_on" }, "Making books is not switched on here yet.", null],
+    [{ status: "started", bookId: id }, "This book has already been started.", `/books/${id}`],
+    [{ status: "gone" }, "This draft is gone.", "/books"],
+    [{ status: "not_enough_credits" }, "You do not have enough picture credits.", null],
+    [{ status: "changed" }, "This draft was changed somewhere else. Open it again from My books.", "/books"],
+    [{ status: "no_price" }, "Prices are not set up yet", null],
+    [{ status: "no_passage" }, "We could not find a Bible passage for this idea. Try saying it another way.", null],
+    [{ status: "error" }, "Something went wrong. Try again.", null],
+  ] as [StartAnswer, string, string | null][])("says why it was refused: %o", async (answer, words, href) => {
+    startStoryBook.mockResolvedValue(answer);
+    show({ draft });
+    await userEvent.click(startButton());
+
+    await alertSaying(words);
+    const link = within(screen.getByRole("alert")).queryByRole("link");
+    expect(link?.getAttribute("href") ?? null).toBe(href);
+    expect(planBox()).toHaveValue("A shepherd counts his sheep.");
+  });
+
+  it("puts a refused plan's reason by the plan, until the plan is changed", async () => {
+    startStoryBook.mockResolvedValue({ status: "declined", reason: "Too frightening." });
+    show({ draft });
+    await userEvent.click(startButton());
+
+    const plan = within(screen.getByRole("region", { name: "Your story plan" }));
+    const reason = await plan.findByRole("alert");
+    expect(reason).toHaveTextContent("Too frightening.");
+    expect(reason).toHaveFocus();
+
+    await userEvent.type(planBox(), " Gently.");
+    expect(screen.queryByText("Too frightening.")).not.toBeInTheDocument();
+  });
+
+  it("says so when no answer comes back", async () => {
+    startStoryBook.mockRejectedValue(new TypeError("Failed to fetch"));
+    show({ draft });
+    await userEvent.click(startButton());
+
+    await alertSaying("Something went wrong. Try again.");
+  });
+
+  it("does not start when the first save fails", async () => {
+    saveDraft.mockResolvedValue({ status: "error" });
+    await ask(ready);
+    await userEvent.click(startButton());
+
+    await alertSaying("Something went wrong. Try again.");
+    expect(startStoryBook).not.toHaveBeenCalled();
+  });
+
+  it("goes on saving after a refusal", async () => {
+    startStoryBook.mockResolvedValue({ status: "not_switched_on" });
+    show({ draft });
+    await userEvent.click(startButton());
+    await alertSaying("Making books is not switched on here yet.");
+
+    await press("6 pages");
+    await waitFor(() =>
+      expect(saveDraft).toHaveBeenCalledExactlyOnceWith({ bookId: id, choices: { ...draft.choices, pageCount: 6 } }),
+    );
+  });
+
+  it("leaves the way to the book to Next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const caught = vi.fn();
+    startStoryBook.mockImplementationOnce(async () => redirect(`/books/${id}`));
+    render(
+      <Boundary caught={caught}>
+        <CreateScreen draft={draft} costs={costs} />
+      </Boundary>,
+    );
+    await userEvent.click(startButton());
+
+    await waitFor(() => expect(caught).toHaveBeenCalledOnce());
+    expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining(`/books/${id}`) });
+    vi.restoreAllMocks();
+  });
+});

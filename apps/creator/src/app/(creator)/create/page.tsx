@@ -1,22 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { buttonVariants } from "@swistory/ui/components/button";
-import { cn } from "@swistory/ui/lib/utils";
+import { CreateScreen } from "@/components/create/create-screen";
 import { CreatorShell } from "@/components/creator-shell";
+import type { OpenDraft } from "@/lib/create-state";
+import { readBookCosts } from "@/server/book-costs";
+import { openDraft } from "@/server/drafts";
 import { requireAccount } from "@/server/gate";
+import { goTo } from "@/server/go-to";
 
 export const metadata: Metadata = { title: "Make a new story" };
 
-export default async function CreatePage() {
+/** Its actions run under this too: a safety check and a plan, both slow ones, with room to spare. */
+export const maxDuration = 180;
+
+export default async function CreatePage({ searchParams }: { searchParams: Promise<{ book?: string | string[] }> }) {
   const account = await requireAccount();
+  const { book } = await searchParams;
+
+  let draft: OpenDraft | null = null;
+  // An address that names several books names none.
+  if (typeof book === "string") {
+    const opened = await openDraft(account, book);
+    if ("goTo" in opened) goTo(opened.goTo);
+    draft = opened.draft;
+  }
 
   return (
-    <CreatorShell account={account}>
-      <h1 className="font-display text-4xl leading-tight font-bold">Make a new story</h1>
-      <p className="text-lg text-swi-ink-muted">This part of swiStories is being built.</p>
-      <Link href="/books" className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
-        Back to My books
-      </Link>
+    <CreatorShell account={account} step="idea">
+      {/* No key from the address: a save draws this page again with the draft's own, and a new key
+          would throw away what is being typed. */}
+      <CreateScreen draft={draft} costs={await readBookCosts()} />
     </CreatorShell>
   );
 }
