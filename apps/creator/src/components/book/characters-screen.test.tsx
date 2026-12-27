@@ -317,6 +317,8 @@ describe("a press", () => {
     await retype(names()[0]!, "Ben");
     await press();
 
+    // The error reaches the boundary after the press on a busy machine.
+    await vi.waitFor(() => expect(caught).toHaveBeenCalled());
     expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining(`/books/${BOOK_ID}`) });
   });
 });

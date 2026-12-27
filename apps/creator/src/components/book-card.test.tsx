@@ -47,6 +47,15 @@ describe("a book's card", () => {
     expect(screen.getByRole("link")).toHaveAccessibleName(`${button}: ${words}`);
   });
 
+  it("says a stopped book was stopped, and offers to carry on where its progress is", () => {
+    render(<BookCardTile book={{ ...card, state: "failed" }} coverUrl={null} stopped />);
+
+    expect(screen.getByText("Stopped")).toBeInTheDocument();
+    expect(screen.queryByText("Could not be made")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", `/books/${id}`);
+    expect(screen.getByRole("link")).toHaveAccessibleName("Carry on: Daniel and the Lions");
+  });
+
   it("says the kind and who it is for", () => {
     render(<BookCardTile book={card} coverUrl={null} />);
 
