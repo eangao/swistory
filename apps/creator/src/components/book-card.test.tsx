@@ -11,6 +11,7 @@ const card: BookCard = {
   kind: "bible",
   state: "in_review",
   ageBand: "9-12",
+  idea: "Daniel and the lions",
   pageCount: 10,
   approvedPages: 6,
   updatedAt: new Date("2026-12-01T00:00:00Z"),
