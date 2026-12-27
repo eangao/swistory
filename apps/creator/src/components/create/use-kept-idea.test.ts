@@ -5,12 +5,13 @@ import type { StoryKind } from "@swistory/shared/db/values";
 import { useKeptIdea } from "./use-kept-idea";
 
 const KEY = "swistory:create-idea";
-const kept = () => JSON.parse(sessionStorage.getItem(KEY) ?? "null") as unknown;
-const keep = (value: unknown) => sessionStorage.setItem(KEY, JSON.stringify(value));
+const DRAFT_KEY = `${KEY}:draft-a`;
+const kept = (key = KEY) => JSON.parse(sessionStorage.getItem(key) ?? "null") as unknown;
+const keep = (value: unknown, key = KEY) => sessionStorage.setItem(key, JSON.stringify(value));
 
 type Idea = { kind: StoryKind; idea: string };
 const onFound = vi.fn<(found: Idea) => void>();
-const nothing: Idea & { keep: boolean } = { kind: "bible", idea: "", keep: true };
+const nothing: Idea & { bookId: string | null; keep: boolean } = { bookId: null, kind: "bible", idea: "", keep: true };
 const open = (props = nothing) =>
   renderHook((given: typeof nothing) => useKeptIdea({ ...given, onFound }), { initialProps: props });
 
@@ -47,7 +48,7 @@ describe("the idea a reload would lose", () => {
   it("is given back once after a reload", () => {
     keep({ kind: "character", idea: "sharing toys" });
     const { rerender } = open();
-    rerender({ kind: "character", idea: "sharing toys", keep: true });
+    rerender({ ...nothing, kind: "character", idea: "sharing toys" });
 
     expect(onFound.mock.calls).toEqual([[{ kind: "character", idea: "sharing toys" }]]);
     expect(kept()).toEqual({ kind: "character", idea: "sharing toys" });
@@ -60,6 +61,7 @@ describe("the idea a reload would lose", () => {
       const [held, setHeld] = useState<Idea>({ kind: "bible", idea: "" });
       useKeptIdea({
         ...held,
+        bookId: null,
         keep: true,
         onFound: (found) => {
           onFound(found);
@@ -74,11 +76,32 @@ describe("the idea a reload would lose", () => {
     expect(kept()).toEqual({ kind: "character", idea: "sharing toys" });
   });
 
-  it("is not put into an opened draft", () => {
-    keep({ kind: "bible", idea: "another story" });
-    open({ kind: "bible", idea: "the draft's idea", keep: false });
+  it("is given back to its own draft, though a plan stands when it opens", () => {
+    keep({ kind: "character", idea: "sharing toys" }, DRAFT_KEY);
+    open({ bookId: "draft-a", kind: "bible", idea: "the saved idea", keep: false });
+
+    expect(onFound.mock.calls).toEqual([[{ kind: "character", idea: "sharing toys" }]]);
+  });
+
+  it("is never put into another draft or a new story", () => {
+    keep({ kind: "bible", idea: "a new story" });
+    keep({ kind: "bible", idea: "draft a" }, DRAFT_KEY);
+    open({ bookId: "draft-b", kind: "bible", idea: "the saved idea", keep: false });
     expect(onFound).not.toHaveBeenCalled();
+    cleanup();
+
+    open();
+    expect(onFound.mock.calls).toEqual([[{ kind: "bible", idea: "a new story" }]]);
+    expect(kept(DRAFT_KEY)).toEqual({ kind: "bible", idea: "draft a" });
+  });
+
+  it("goes along when the new story becomes a draft", () => {
+    const { rerender } = open({ ...nothing, idea: "a sheep" });
+    rerender({ ...nothing, idea: "a sheep", bookId: "draft-a" });
+
     expect(kept()).toBeNull();
+    expect(kept(DRAFT_KEY)).toEqual({ kind: "bible", idea: "a sheep" });
+    expect(onFound).not.toHaveBeenCalled();
   });
 
   it.each(["{", "null", '"words"', '{"kind":"poem","idea":"x"}', '{"kind":"bible","idea":" "}', '{"kind":"bible"}'])(

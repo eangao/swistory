@@ -10,27 +10,31 @@ const costWords = ({ credits, kind }: BookCost) => `${credits} ${kind} ${credits
 export function StartButton({
   cost,
   hasPlan,
+  planShown,
   starting,
   trouble,
   bookId,
   onStart,
 }: {
   cost: BookCost | null;
+  /** There is a plan with words. */
   hasPlan: boolean;
+  /** A plan with every word deleted says so itself. */
+  planShown: boolean;
   starting: boolean;
   trouble: TroubleKind | null;
   bookId: string | null;
   onStart: () => void;
 }) {
   const noteId = useId();
-  const missing = !cost ? NO_PRICE : !hasPlan ? "Write a story plan first" : null;
+  const missing = !cost ? NO_PRICE : hasPlan || planShown ? null : "Write a story plan first";
 
   return (
     <div className="flex flex-col items-start gap-3">
       {/* It keeps focus while it works, so what is said next is heard from here. */}
       <Button
         size="lg"
-        disabled={starting || missing !== null}
+        disabled={starting || !cost || !hasPlan}
         focusableWhenDisabled={starting}
         aria-describedby={missing ? noteId : undefined}
         onClick={onStart}

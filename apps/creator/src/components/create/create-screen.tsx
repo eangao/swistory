@@ -43,10 +43,13 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
   const choices = choicesOf(state);
   const writing = plan.step === "writing";
   const saver = useDraftSaver({ choices, draft });
+  const landed = saver.bookId !== null && (saver.state === "idle" || saver.state === "saved");
   useKeptIdea({
+    bookId: saver.bookId,
     kind: state.kind,
     idea: state.idea,
-    keep: saver.bookId === null,
+    // With no plan nothing is saved, so a reload would lose what is typed.
+    keep: choices === null || !landed,
     onFound: ({ kind, idea }) => {
       dispatch({ type: "kind", kind });
       dispatch({ type: "idea", idea });
@@ -160,6 +163,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
         <StartButton
           cost={costs[state.pageCount]}
           hasPlan={choices !== null}
+          planShown={plan.step === "ready"}
           starting={starting}
           trouble={refusal && refusal.status !== "declined" ? refusal.status : null}
           bookId={saver.bookId}

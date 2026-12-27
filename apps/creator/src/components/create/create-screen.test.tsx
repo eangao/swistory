@@ -568,6 +568,7 @@ describe("the two boxes", () => {
     await alertSaying("A story plan cannot be empty");
     expect(planBox()).toBeInvalid();
     expect(startButton()).toBeDisabled();
+    expect(screen.queryByText("Write a story plan first")).not.toBeInTheDocument();
   });
 });
 
@@ -637,6 +638,74 @@ describe("a saved draft", () => {
     await press("6 pages");
 
     await alertSaying("We could not find a Bible passage for this idea. Try saying it another way.");
+  });
+});
+
+describe("a reload of a draft with no plan showing", () => {
+  /** A reload runs no cleanup, so what is kept is put back after the screen is taken away. */
+  function reload() {
+    const kept = Object.entries({ ...window.sessionStorage }) as [string, string][];
+    cleanup();
+    kept.forEach(([key, value]) => window.sessionStorage.setItem(key, value));
+    show({ draft });
+  }
+  const retype = async (idea: string) => {
+    await userEvent.clear(ideaBox());
+    await userEvent.type(ideaBox(), idea);
+  };
+
+  it("brings back a changed kind with the idea typed for it", async () => {
+    show({ draft });
+    await press(/^Character-building story/);
+    await retype("a fox who shares");
+    reload();
+
+    expect(ideaBox()).toHaveValue("a fox who shares");
+    expect(button(/^Character-building story/)).toHaveAttribute("aria-pressed", "true");
+    noPlanBox();
+    expect(saveDraft).not.toHaveBeenCalled();
+    // And after a second one.
+    reload();
+    expect(ideaBox()).toHaveValue("a fox who shares");
+  });
+
+  it("brings back an idea typed while a plan was being written, beside the saved plan", async () => {
+    writeStoryPlan.mockReturnValueOnce(new Promise(() => {}));
+    show({ draft });
+    await press("Try another version");
+    await retype("the lost coin");
+    reload();
+
+    expect(ideaBox()).toHaveValue("the lost coin");
+    expect(planBox()).toHaveValue("A shepherd counts his sheep.");
+  });
+
+  it("keeps the idea when the first save lands while another version is written", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    await ask(ready);
+    writeStoryPlan.mockReturnValueOnce(new Promise(() => {}));
+    await press("Try another version");
+    await retype("the lost coin");
+    await save.answer({ status: "saved", bookId: id });
+    reload();
+
+    expect(ideaBox()).toHaveValue("the lost coin");
+  });
+
+  it("forgets the words once a new plan is saved, and not before", async () => {
+    const save = later<SaveAnswer>();
+    show({ draft });
+    await press(/^Character-building story/);
+    await retype("a fox who shares");
+    saveDraft.mockReturnValueOnce(save.promise);
+    writeStoryPlan.mockResolvedValueOnce({ ...ready, scriptureRef: null, value: "sharing" });
+    await userEvent.click(writeButton());
+    expect(announced()).toContain("Saving...");
+    expect(window.sessionStorage).toHaveLength(1);
+
+    await save.answer({ status: "saved", bookId: id });
+    expect(window.sessionStorage).toHaveLength(0);
   });
 });
 
