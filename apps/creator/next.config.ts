@@ -11,6 +11,8 @@ const config: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname, "../.."),
   },
+  // Loaded by Node as they are: pdfkit reads its font tables from disk, and canvas is native.
+  serverExternalPackages: ["pdfkit", "@napi-rs/canvas"],
   // Workspace packages export TypeScript source, with no build step of their own.
   transpilePackages: ["@swistory/shared", "@swistory/story-engine", "@swistory/ui"],
   // The sample book's files are read at run time, so a build does not see them by itself.

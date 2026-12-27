@@ -1,0 +1,79 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { coverSchema, MAX_CHARACTERS, tapTargetSchema } from "@swistory/story-engine/contract";
+import type { SeenBook, SeenCover, SeenPage } from "@swistory/story-engine/store";
+import { approveAllOf, approveCoverOf, approvePageOf, type ApproveAnswer } from "./approvals";
+import { drawTitle, type Place, type TitleAnswer } from "./cover-title";
+import { requireAccount } from "./gate";
+import { goTo } from "./go-to";
+
+// What the screens of a book call to change it and approve it: the gate, the input check, and the
+// work in plain functions beside this file.
+
+/** Of a file that was shown, only which one it was. */
+const seenFile = z.object({ key: z.string() }).nullable();
+const placeShape = {
+  titlePosition: coverSchema.shape.titlePosition,
+  showReference: coverSchema.shape.showReference,
+};
+const seenPage = z.object({
+  text: z.string().max(MAX_CHARACTERS.pageText),
+  tapTarget: tapTargetSchema,
+  picture: seenFile,
+});
+const seenCoverShape = {
+  title: z.string().max(MAX_CHARACTERS.title),
+  cover: z.object({ ...placeShape, art: seenFile, titled: seenFile }),
+};
+
+const pageSchema = z.object({ bookId: z.uuid(), pageId: z.uuid(), seen: seenPage });
+const oneCoverSchema = z.object({ bookId: z.uuid(), seen: z.object(seenCoverShape) });
+const allSchema = z.object({
+  bookId: z.uuid(),
+  seen: z.object({ ...seenCoverShape, pages: z.array(seenPage) }),
+});
+const drawSchema = z.object({ bookId: z.uuid(), place: z.object(placeShape).optional() });
+
+/** My books shows how many pages are approved, and whether the book is. */
+function refreshAfter(answer: ApproveAnswer): ApproveAnswer {
+  if (answer.status === "approved") revalidatePath("/books");
+  return answer;
+}
+
+export async function approvePage(input: { bookId: string; pageId: string; seen: SeenPage }): Promise<ApproveAnswer> {
+  const account = await requireAccount();
+  const asked = pageSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+  const { bookId, pageId, seen } = asked.data;
+  return refreshAfter(await approvePageOf(account.id, bookId, pageId, seen));
+}
+
+export async function approveCover(input: { bookId: string; seen: SeenCover }): Promise<ApproveAnswer> {
+  const account = await requireAccount();
+  const asked = oneCoverSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+  return refreshAfter(await approveCoverOf(account.id, asked.data.bookId, asked.data.seen));
+}
+
+/** Approve all and open book: an approved one opens in Read mode. */
+export async function approveAll(input: { bookId: string; seen: SeenBook }): Promise<ApproveAnswer> {
+  const account = await requireAccount();
+  const asked = allSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+  const { bookId, seen } = asked.data;
+  const answer = refreshAfter(await approveAllOf(account.id, bookId, seen));
+  if (answer.status === "approved") goTo(`/books/${bookId}/read`);
+  return answer;
+}
+
+export async function drawCover(input: { bookId: string; place?: Place }): Promise<TitleAnswer> {
+  const account = await requireAccount();
+  const asked = drawSchema.safeParse(input);
+  if (!asked.success) return { status: "error" };
+  const answer = await drawTitle(account.id, asked.data.bookId, asked.data.place);
+  // Without art a new place is still saved, and saving one unapproves the cover.
+  if (answer.status === "drawn" || answer.status === "no_art") revalidatePath("/books");
+  return answer;
+}
