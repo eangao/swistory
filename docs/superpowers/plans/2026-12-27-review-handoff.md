@@ -2,6 +2,8 @@
 
 From the cloud session (stage 1) to the terminal session (stage 2). Branch `feat/review`, started from `docs/review-design` with `origin/dev` merged in. No PR was opened and nothing was merged.
 
+> **The terminal stage (2026-12-27)** is recorded at the end of this file. It settled the three questions under "For the engineer to decide".
+
 Design: `docs/superpowers/specs/2026-12-27-review-design.md`. Plan: `docs/superpowers/plans/2026-12-27-review.md`. The plan was carried out with `subagent-driven-development`: a fresh subagent for each of the 11 tasks, test first, a review after each, a review of the whole branch at the end, one round of fixes, and one review of those fixes. One small fix came after that last review and had only its own test and the full checks (`fix(review): a refused rewrite brings no old failure back`). The engineer was away, so the plan was not shown for approval first.
 
 ## What was built
@@ -139,3 +141,36 @@ Not followed, because this item's design says otherwise:
 - The design's own first slice has a plain cover page. The full cover screen was built at once (call 19).
 
 Left as it is: the card's "0 of 10 to check" on My books.
+
+## The terminal stage (2026-12-27)
+
+**Decided** (the agent's recommendations; the engineer answered "continue")
+
+1. The line about Bible versions shows on Bible stories only. Changed, with a test.
+2. An unsaved cover title is still lost on a reload, after the browser's warning. Left.
+3. "Approve all" can still approve pages that were not opened, and its question says to look at each one. Left.
+
+**Seen in Chrome, signed in on the dev project, on the mocks, with a production build on this computer and the dev worker**
+
+- Making: a book started from Create, left and found again in My books, a page approved while the rest was being made, and the turn to review by itself.
+- Stopping: before the pictures ("Try again", credits back) and after they started ("Carry on", free). With the question open, its words changed by themselves when the pictures started. "Stopped" and "Carry on" in My books.
+- Failing (`PROVIDER_PICTURE=mock:fail`): the reason, the credits back, and "Try again", which then made the book.
+- One page: words by hand, the tap label, a new picture, a rewrite, and the approval. A new tap label on an approved page took its approval away.
+- "Read the passage", with its words from the lookup. The questions on the last page.
+- The cover: the title at the top and the bottom, the reference on and off, a new title, and the approval.
+- Characters: the warning, the cost, the button off until something differs, and a changed look redrawing the book, after which every page needs checking again.
+- "Approve all" to Read mode. Every kind of download answered 403 before the approval; after it, the PDF, both covers, and a page's picture came with the right type, name, and `no-store`. They were read in the page, not saved or opened in another program.
+- A character-building book on review: no passage and no notes.
+- At 360 wide, in a frame: making, review, cover, characters, share, and My books, with nothing wider than the page. On the first four of a book that is made, no control under 43 high.
+- No error in the browser's console on the screens where it was read, and none in the server's output.
+
+**Slow on this computer:** a press took 4 to 16 seconds. One trip to the dev database in Singapore took 55 to 300 ms from here, and a press makes many, one after another. The app's server should run in the same region as the database; time a press again on the first deployed build.
+
+**Not seen**
+
+- "Delete this book" was opened and its question read, but not confirmed. Tests hold the rest.
+- The closing verse, on the last page and in Read mode: no mock story has one. Look at it with item 10's real stories.
+- Notes with something in them: the mock check found nothing added on the page that was looked at.
+- "New cover picture", "Draw the missing pictures", "Make the voices", and saving a question were not pressed.
+- A deployed build, and a PDF over 4.5 MB.
+- Safari, a real phone, going offline and back, two tabs, and a screen reader.

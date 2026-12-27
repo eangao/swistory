@@ -26,7 +26,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 6 | The making job | 2 | 2 | Done (2026-12-26, #12) |
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
 | 8 | Create and the story plan | 3 | 3 | Done (2026-12-27, #14) |
-| 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | Design ready (`specs/2026-12-27-review-design.md`) |
+| 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | PR open |
 | 10 | Real words | 3 | 5, 6 | To do |
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
