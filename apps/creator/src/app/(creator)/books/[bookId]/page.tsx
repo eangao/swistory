@@ -1,22 +1,31 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { buttonVariants } from "@swistory/ui/components/button";
-import { cn } from "@swistory/ui/lib/utils";
+import { BookScreen } from "@/components/book/book-screen";
 import { CreatorShell } from "@/components/creator-shell";
+import { openBook } from "@/server/book-shown";
 import { requireAccount } from "@/server/gate";
+import { goTo } from "@/server/go-to";
 
 export const metadata: Metadata = { title: "Your book" };
 
-export default async function BookPage() {
+/** Its actions run under this too: a safety check, or drawing the title on the cover. */
+export const maxDuration = 60;
+
+export default async function BookPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ bookId: string }>;
+  searchParams: Promise<{ check?: string | string[] }>;
+}) {
   const account = await requireAccount();
+  const opened = await openBook(account.id, (await params).bookId);
+  if ("goTo" in opened) goTo(opened.goTo);
 
   return (
-    <CreatorShell account={account}>
-      <h1 className="font-display text-4xl leading-tight font-bold">Your book</h1>
-      <p className="text-lg text-swi-ink-muted">This part of swiStories is being built.</p>
-      <Link href="/books" className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
-        Back to My books
-      </Link>
+    <CreatorShell account={account} step="review">
+      {/* No key from what was read: a server action draws this page again, and a new key would throw
+          away what is being typed. */}
+      <BookScreen initial={opened.shown} check={(await searchParams).check === "1"} />
     </CreatorShell>
   );
 }
