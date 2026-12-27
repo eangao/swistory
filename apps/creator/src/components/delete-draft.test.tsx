@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { Component, type ReactNode } from "react";
+import { Component, startTransition, useState, type ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { DeleteDraft } from "./delete-draft";
 
@@ -82,6 +82,23 @@ describe("deleting a draft", () => {
 
     await act(async () => answer({ status: "error" }));
     expect(confirm()).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("does not hold up a link while it works", async () => {
+    let answer!: (result: unknown) => void;
+    deleteDraft.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    // Next's navigation is a transition too.
+    function Elsewhere() {
+      const [place, setPlace] = useState("Leave");
+      return <button onClick={() => startTransition(() => setPlace("Left"))}>{place}</button>;
+    }
+    render(<Elsewhere />);
+    await open();
+    await userEvent.click(confirm());
+    await userEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(screen.getByRole("button", { name: "Left" })).toBeInTheDocument();
+    await act(async () => answer({ status: "error" }));
   });
 
   it("moves focus to the page's heading once the draft is gone, and takes no second press", async () => {

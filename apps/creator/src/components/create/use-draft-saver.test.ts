@@ -277,9 +277,15 @@ describe("when the plan goes away", () => {
     saveDraft.mockResolvedValue({ status: "error" });
     const { change, result } = openDraft();
     change(typed("Last words"));
-    change(null);
     await pass(5000);
     expect(saveDraft).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe("failed");
+
+    change(null);
+    await settle();
+    expect(saveDraft).toHaveBeenCalledTimes(2);
+    await pass(5000);
+    expect(saveDraft).toHaveBeenCalledTimes(2);
     expect(result.current.state).toBe("failed");
   });
 });

@@ -1,5 +1,6 @@
 import { useId, type Ref } from "react";
 import type { StoryKind } from "@swistory/shared/db/values";
+import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
 import type { OtherVersion } from "@/lib/create-state";
@@ -53,9 +54,9 @@ export function IdeaCard({
         </p>
       )}
       {otherVersion && (
-        <p className="rounded-swi-field bg-swi-accent-tint px-4 py-3 text-sm font-bold wrap-anywhere">
+        <Alert tone="notice" className="text-sm wrap-anywhere">
           {`You mentioned the ${otherVersion.name}. swiStories does not offer that version. Verses in this book will come from the ${otherVersion.bible}.`}
-        </p>
+        </Alert>
       )}
       <div className="flex flex-wrap items-center gap-3">
         {/* It keeps focus while it works, so what is said next is heard from here. */}

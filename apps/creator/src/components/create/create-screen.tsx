@@ -1,16 +1,16 @@
 "use client";
 
-import { useReducer, useRef, useState, useTransition } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { useReducer, useRef, useState } from "react";
 import type { StoryKind } from "@swistory/shared/db/values";
+import { useAsk } from "@/components/use-ask";
 import {
   choicesOf,
   createReducer,
   firstState,
   isOutOfDate,
   type CreateAction,
+  type DraftChoices,
   type OpenDraft,
-  type PlanAnswer,
 } from "@/lib/create-state";
 import type { BookCosts } from "@/server/book-costs";
 import { startStoryBook, writeStoryPlan } from "@/server/create-actions";
@@ -32,7 +32,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
   const [state, dispatch] = useReducer(createReducer, draft, firstState);
   const [starting, setStarting] = useState(false);
   const [refusal, setRefusal] = useState<StartAnswer | null>(null);
-  const [, startTransition] = useTransition();
+  const ask = useAsk();
   const ideaBox = useRef<HTMLTextAreaElement>(null);
   const lastRequest = useRef(0);
   /** Set at once, where `starting` waits for the next render. */
@@ -58,7 +58,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
     dispatch(action);
   }
 
-  function write(given: { kind?: StoryKind; idea?: string } = {}) {
+  async function write(given: { kind?: StoryKind; idea?: string } = {}) {
     if (writing) return;
     const asked = {
       bookId: saver.bookId,
@@ -70,39 +70,29 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
     };
     const request = ++lastRequest.current;
     change({ type: "write", request, ...given });
-    startTransition(async () => {
-      let answer: PlanAnswer = { status: "error", otherVersion: null };
-      try {
-        answer = await writeStoryPlan(asked);
-      } catch (error) {
-        // A redirect arrives as an error, and is Next's. Anything else is an answer that never came.
-        unstable_rethrow(error);
-      }
-      dispatch({ type: "answer", request, answer });
-    });
+    const answer = await ask(() => writeStoryPlan(asked), { status: "error", otherVersion: null });
+    if (answer) dispatch({ type: "answer", request, answer });
   }
 
-  function start() {
+  /** Null when the draft could not be saved for the first time: the saved line says why. */
+  async function saveAndStart(given: DraftChoices): Promise<StartAnswer | null> {
+    const bookId = await saver.hold();
+    if (bookId !== null) return startStoryBook({ bookId, choices: given });
+    return saver.bookId === null ? null : { status: "gone" };
+  }
+
+  async function start() {
     if (pressed.current || !choices) return;
     pressed.current = true;
     setStarting(true);
     setRefusal(null);
-    startTransition(async () => {
-      let answer: StartAnswer = { status: "error" };
-      try {
-        const bookId = await saver.hold();
-        if (bookId !== null) answer = await startStoryBook({ bookId, choices });
-        // With no draft before the press, the first save failed. Otherwise the draft was deleted.
-        else if (saver.bookId !== null) answer = { status: "gone" };
-      } catch (error) {
-        // On the way to the book the screen stays as it is, with the button off.
-        unstable_rethrow(error);
-      }
-      saver.release();
-      pressed.current = false;
-      setStarting(false);
-      setRefusal(answer);
-    });
+    const ended = await ask(async () => ({ refusal: await saveAndStart(choices) }), { refusal: { status: "error" } });
+    // On the way to the book the screen stays as it is, with the button off.
+    if (!ended) return;
+    saver.release();
+    pressed.current = false;
+    setStarting(false);
+    setRefusal(ended.refusal);
   }
 
   return (

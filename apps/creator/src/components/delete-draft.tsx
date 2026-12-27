@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { unstable_rethrow } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
+import { useAsk } from "@/components/use-ask";
 import { deleteDraft } from "@/server/create-actions";
 import type { DeleteAnswer } from "@/server/drafts";
 
@@ -17,27 +17,24 @@ function ConfirmPanel({ bookId, words, onClose }: { bookId: string; words: strin
   const question = useRef<HTMLParagraphElement>(null);
   const named = useId();
   const [answer, setAnswer] = useState<DeleteAnswer["status"] | null>(null);
-  const [deleting, startDeleting] = useTransition();
+  const [deleting, setDeleting] = useState(false);
+  const ask = useAsk();
   // Once gone, the card leaves with the next render of the page, and there is nothing to press for.
   const gone = answer === "deleted";
 
   // The button that opened this is gone, and the question should be read first.
   useEffect(() => question.current?.focus(), []);
 
-  function confirm() {
+  async function confirm() {
     if (deleting || gone) return;
     setAnswer(null);
-    startDeleting(async () => {
-      try {
-        const { status } = await deleteDraft({ bookId });
-        setAnswer(status);
-        // This card is about to go, and focus with it, so it is put somewhere that stays.
-        if (status === "deleted") document.getElementById("my-books")?.focus();
-      } catch (error) {
-        unstable_rethrow(error);
-        setAnswer("error");
-      }
-    });
+    setDeleting(true);
+    const ended = await ask<DeleteAnswer>(() => deleteDraft({ bookId }), { status: "error" });
+    if (!ended) return;
+    setDeleting(false);
+    setAnswer(ended.status);
+    // This card is about to go, and focus with it, so it is put somewhere that stays.
+    if (ended.status === "deleted") document.getElementById("my-books")?.focus();
   }
 
   return (

@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { redirect } from "next/navigation";
+import { startTransition, useState } from "react";
 import type { DraftChoices, OpenDraft, PlanAnswer } from "@/lib/create-state";
 import type { BookCosts } from "@/server/book-costs";
 import type { SaveAnswer, StartAnswer } from "@/server/drafts";
@@ -79,6 +80,22 @@ function later<T>() {
   const promise = new Promise<T>((resolve) => (answer = resolve));
   return { promise, answer: (value: T) => act(async () => answer(value)) };
 }
+/** Stands for a link: Next's navigation is a transition too. */
+function Elsewhere() {
+  const [place, setPlace] = useState("Leave");
+  return (
+    <button type="button" onClick={() => startTransition(() => setPlace("Left"))}>
+      {place}
+    </button>
+  );
+}
+const showWithLink = (opened: OpenDraft | null = null) =>
+  render(
+    <>
+      <CreateScreen draft={opened} costs={costs} />
+      <Elsewhere />
+    </>,
+  );
 
 beforeEach(() => {
   writeStoryPlan.mockReset().mockResolvedValue(ready);
@@ -219,14 +236,38 @@ describe("writing a plan", () => {
     expect(saveDraft).not.toHaveBeenCalled();
   });
 
+  it("does not hold up a link while it writes", async () => {
+    const plan = later<PlanAnswer>();
+    showWithLink();
+    writeStoryPlan.mockReturnValueOnce(plan.promise);
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+    await press("Leave");
+
+    expect(button("Left")).toBeInTheDocument();
+    await plan.answer(ready);
+  });
+
+  it("takes no harm from an answer after the page was left", async () => {
+    const plan = later<PlanAnswer>();
+    const { unmount } = show();
+    writeStoryPlan.mockReturnValueOnce(plan.promise);
+    await userEvent.type(ideaBox(), "the lost sheep");
+    await userEvent.click(writeButton());
+    unmount();
+    await plan.answer(ready);
+
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+
   it("names a version it does not offer", async () => {
     await ask({ ...ready, otherVersion: { name: "NIV", bible: "World English Bible" } });
 
-    expect(
-      await screen.findByText(
+    await waitFor(() =>
+      expect(announced()).toContain(
         "You mentioned the NIV. swiStories does not offer that version. Verses in this book will come from the World English Bible.",
       ),
-    ).toBeInTheDocument();
+    );
   });
 
   it("leaves a redirect to Next", async () => {
@@ -513,6 +554,17 @@ describe("Create my story book", () => {
     expect(planBox()).toBeEnabled();
   });
 
+  it("does not hold up a link while it starts", async () => {
+    const start = later<StartAnswer>();
+    startStoryBook.mockReturnValueOnce(start.promise);
+    showWithLink(draft);
+    await userEvent.click(startButton());
+    await press("Leave");
+
+    expect(button("Left")).toBeInTheDocument();
+    await start.answer({ status: "error" });
+  });
+
   it("waits for the save on its way, and sends the last words", async () => {
     const save = later<SaveAnswer>();
     saveDraft.mockReturnValueOnce(save.promise);
@@ -560,20 +612,28 @@ describe("Create my story book", () => {
     expect(screen.queryByText("Too frightening.")).not.toBeInTheDocument();
   });
 
-  it("says so when no answer comes back", async () => {
+  it("says so when no answer comes back, and goes on saving", async () => {
     startStoryBook.mockRejectedValue(new TypeError("Failed to fetch"));
     show({ draft });
     await userEvent.click(startButton());
-
     await alertSaying("Something went wrong. Try again.");
+
+    await press("6 pages");
+    await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
   });
 
-  it("does not start when the first save fails", async () => {
-    saveDraft.mockResolvedValue({ status: "error" });
+  it.each([
+    ["error", "Could not save. Try again."],
+    ["no_passage", "We could not find a Bible passage for this idea. Try saying it another way."],
+  ] as const)("does not start when the first save ends in %s, which the saved line alone says", async (status, words) => {
+    saveDraft.mockResolvedValue({ status });
     await ask(ready);
+    await alertSaying(words);
     await userEvent.click(startButton());
 
-    await alertSaying("Something went wrong. Try again.");
+    await waitFor(() => expect(isOff(startButton())).toBe(false));
+    expect(saveDraft.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.getAllByRole("alert").map((each) => each.textContent)).toEqual([words]);
     expect(startStoryBook).not.toHaveBeenCalled();
   });
 
