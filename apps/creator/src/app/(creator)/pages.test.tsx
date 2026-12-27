@@ -1,8 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
-import BookPage from "./books/[bookId]/page";
 import BooksPage from "./books/page";
-import CreatePage from "./create/page";
 import Loading from "./loading";
 import SettingsPage from "./settings/page";
 
@@ -24,10 +22,9 @@ beforeEach(() => {
 const PAGES = [
   ["/books", "My books", () => BooksPage({ searchParams: Promise.resolve({}) })],
   ["/settings", "Settings", SettingsPage],
-  ["/create", "Make a new story", CreatePage],
-  ["/books/[bookId]", "Your book", BookPage],
 ] as const;
 
+// Create and a book's page have the steps in their header, and a test of their own.
 describe("the signed in pages", () => {
   it.each(PAGES)("%s asks the gate and shows its heading in the frame", async (_, heading, Page) => {
     render(await Page());
@@ -42,18 +39,6 @@ describe("the signed in pages", () => {
     requireAccount.mockRejectedValue(new Error("turned away"));
 
     await expect(Page()).rejects.toThrow("turned away");
-  });
-
-  it.each(PAGES.slice(2))("%s says it is being built, with a way back", async (_, __, Page) => {
-    render(await Page());
-
-    const main = within(screen.getByRole("main"));
-    expect(main.getByText("This part of swiStories is being built.")).toBeInTheDocument();
-    const back = main.getByRole("link", { name: "Back to My books" });
-    expect(back).toHaveAttribute("href", "/books");
-    // The base button's clear border would otherwise hide the outline button's.
-    expect(back).toHaveClass("border-swi-primary");
-    expect(back).not.toHaveClass("border-transparent");
   });
 
   it("says it is loading while the database answers", () => {

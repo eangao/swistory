@@ -8,20 +8,35 @@ import { BookCardTile } from "@/components/book-card";
 import { CreatorShell } from "@/components/creator-shell";
 import { BOOK_FILTERS, inFilter, readFilter } from "@/lib/book-filters";
 import { ADDRESS_SECONDS, bookFiles } from "@/server/book-files";
-import { requireAccount } from "@/server/gate";
+import { errorCodes, requireAccount } from "@/server/gate";
+import { getMaking } from "@/server/making";
 
 export const metadata: Metadata = { title: "My books" };
 
 const makeButton = buttonVariants({ size: "lg" });
 
-/** Each book with its cover's address, which only the file store may make. */
-async function withCovers(books: BookCard[]) {
+/** The list does not carry the last job, so it is asked for. A book that cannot be asked about is shown as failed. */
+async function wasStopped(accountId: string, { id, state }: BookCard): Promise<boolean> {
+  if (state !== "failed") return false;
+  try {
+    return (await getMaking({ accountId, bookId: id }))?.status === "stopped";
+  } catch (error) {
+    console.error("Reading a book's last job failed:", errorCodes(error)[0] ?? "unknown");
+    return false;
+  }
+}
+
+/** Each book with what its card shows beside it: the cover's address, which only the file store may make. */
+async function toCards(accountId: string, books: BookCard[]) {
   const files = bookFiles();
   return Promise.all(
-    books.map(async (book) => ({
-      book,
-      coverUrl: book.cover.art ? await files.urlFor(book.cover.art.key, { expiresInSeconds: ADDRESS_SECONDS }) : null,
-    })),
+    books.map(async (book) => {
+      const [coverUrl, stopped] = await Promise.all([
+        book.cover.art ? files.urlFor(book.cover.art.key, { expiresInSeconds: ADDRESS_SECONDS }) : null,
+        wasStopped(accountId, book),
+      ]);
+      return { book, coverUrl, stopped };
+    }),
   );
 }
 
@@ -29,12 +44,19 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
   const account = await requireAccount();
   const filter = readFilter((await searchParams).show);
   const books = await listBookCards(getDb(), account.id);
-  const cards = await withCovers(books.filter((book) => inFilter(filter, book)));
+  const cards = await toCards(account.id, books.filter((book) => inFilter(filter, book)));
 
   return (
     <CreatorShell account={account}>
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="flex-1 font-display whitespace-nowrap text-4xl leading-tight font-bold">My books</h1>
+        {/* Takes focus when a draft is deleted, since its card goes. */}
+        <h1
+          id="my-books"
+          tabIndex={-1}
+          className="flex-1 rounded-swi-chip font-display whitespace-nowrap text-4xl leading-tight font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
+        >
+          My books
+        </h1>
         {/* With no books yet, the one below is the only one. */}
         {books.length > 0 && (
           <Link href="/create" className={makeButton}>
@@ -86,8 +108,8 @@ export default async function BooksPage({ searchParams }: { searchParams: Promis
             </p>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {cards.map(({ book, coverUrl }) => (
-                <BookCardTile key={book.id} book={book} coverUrl={coverUrl} />
+              {cards.map(({ book, coverUrl, stopped }) => (
+                <BookCardTile key={book.id} book={book} coverUrl={coverUrl} stopped={stopped} />
               ))}
               <li className="flex min-w-0">
                 <Link

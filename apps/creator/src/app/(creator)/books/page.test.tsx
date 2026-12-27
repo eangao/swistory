@@ -4,18 +4,31 @@ import { eq } from "drizzle-orm";
 import { books } from "@swistory/shared/db/schema";
 import { addAuthUser } from "@swistory/shared/db/testing";
 import type { BookChoices } from "@swistory/story-engine/contract";
+import type { Making } from "@swistory/story-engine/stages";
 import { createBook, ensureAccount } from "@swistory/story-engine/store";
 import { openTestDb, testDb } from "@/testing/db";
 import BooksPage from "./page";
 
 const requireAccount = vi.fn();
-vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
+vi.mock("@/server/gate", async (original) => ({
+  ...(await original<typeof import("@/server/gate")>()),
+  requireAccount: () => requireAccount(),
+}));
+const getMaking = vi.fn<(asked: { accountId: string; bookId: string }) => Promise<Making | null>>();
+vi.mock("@/server/making", () => ({ getMaking: (asked: { accountId: string; bookId: string }) => getMaking(asked) }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
+vi.mock("@/server/create-actions", () => ({ deleteDraft: vi.fn() }));
 vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}), storageEnv: () => null }));
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 
 openTestDb();
-afterEach(cleanup);
+beforeEach(() => {
+  getMaking.mockReset().mockResolvedValue(null);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const choices: BookChoices = {
   kind: "bible",
@@ -141,6 +154,19 @@ describe("My books", () => {
   });
 });
 
+describe("My books with a draft", () => {
+  it("shows its idea and a Delete, and gives the heading somewhere to put focus after one", async () => {
+    await newBook(await newOwner());
+    await show();
+
+    expect(titles()).toEqual(["the lost sheep story, make it gentle"]);
+    expect(main().getByRole("button", { name: "Delete: the lost sheep story, make it gentle" })).toBeInTheDocument();
+    const heading = main().getByRole("heading", { level: 1 });
+    expect(heading).toHaveAttribute("id", "my-books");
+    expect(heading).toHaveAttribute("tabindex", "-1");
+  });
+});
+
 describe("My books with a filter that hides every book", () => {
   it("says so and offers All books", async () => {
     await newBook(await newOwner(), { title: "Noah" });
@@ -149,5 +175,60 @@ describe("My books with a filter that hides every book", () => {
     expect(main().queryByRole("list")).not.toBeInTheDocument();
     const line = main().getByText("No books match this choice.", { exact: false });
     expect(within(line).getByRole("link", { name: "All books" })).toHaveAttribute("href", "/books");
+  });
+});
+
+describe("My books with a book that was not finished", () => {
+  let owner: string;
+  let ids: { stopped: string; failed: string; review: string };
+  const jobOf = (status: Making["status"]) => ({ status }) as Making;
+  const card = (title: string) => within(main().getByRole("heading", { level: 2, name: title }).closest("li")!);
+
+  beforeAll(async () => {
+    owner = await newOwner();
+    ids = {
+      stopped: await newBook(owner, { title: "Jonah", state: "failed" }),
+      failed: await newBook(
+        owner,
+        { title: "Maya", state: "failed" },
+        { kind: "character", scriptureRef: null, value: "honesty" },
+      ),
+      review: await newBook(owner, { title: "Noah", state: "in_review" }),
+    };
+  });
+  beforeEach(() => {
+    requireAccount.mockReset().mockResolvedValue({ id: owner, pictureCredits: 3, videoCredits: 0 });
+    getMaking.mockImplementation(async ({ bookId }) => jobOf(bookId === ids.stopped ? "stopped" : "failed"));
+  });
+
+  it("says which was stopped, and asks only about the books that are not finished", async () => {
+    await show();
+
+    expect(card("Jonah").getByText("Stopped")).toBeInTheDocument();
+    expect(card("Jonah").getByRole("link", { name: "Carry on: Jonah" })).toHaveAttribute("href", `/books/${ids.stopped}`);
+    expect(card("Maya").getByText("Could not be made")).toBeInTheDocument();
+    expect(card("Maya").getByRole("link", { name: "Try again: Maya" })).toBeInTheDocument();
+    expect(getMaking.mock.calls.map(([asked]) => asked.bookId).sort()).toEqual([ids.stopped, ids.failed].sort());
+    for (const [asked] of getMaking.mock.calls) expect(asked.accountId).toBe(owner);
+  });
+
+  it("does not ask about a book the filter hides", async () => {
+    await show("bible");
+
+    expect(getMaking.mock.calls.map(([asked]) => asked.bookId)).toEqual([ids.stopped]);
+  });
+
+  it("still shows every book when one cannot be asked about, and logs one code", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    getMaking.mockImplementation(async ({ bookId }) => {
+      if (bookId === ids.stopped) throw Object.assign(new Error("secret words"), { code: "57014" });
+      return jobOf("stopped");
+    });
+    await show();
+
+    expect(titles()).toHaveLength(3);
+    expect(card("Jonah").getByText("Could not be made")).toBeInTheDocument();
+    expect(card("Maya").getByText("Stopped")).toBeInTheDocument();
+    expect(error.mock.calls).toEqual([["Reading a book's last job failed:", "57014"]]);
   });
 });

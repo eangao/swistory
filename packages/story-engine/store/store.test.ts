@@ -1,4 +1,4 @@
-import { accounts, characters, jobs, narrations, pages } from "@swistory/shared/db/schema";
+import { accounts, books, characters, jobs, narrations, pages } from "@swistory/shared/db/schema";
 import { addAuthUser, createTestDb, type TestDb } from "@swistory/shared/db/testing";
 import { createMemoryStore } from "@swistory/shared/storage";
 import { eq } from "drizzle-orm";
@@ -23,6 +23,7 @@ import {
   setCharacter,
   setCharacterReference,
   setCharacterReferenceState,
+  setChoices,
   setCoverArt,
   setCoverArtState,
   setCoverTitle,
@@ -139,6 +140,51 @@ describe("a new book", () => {
 
   it("refuses choices that do not fit the contract", async () => {
     await expect(createBook(test.db, owner, { ...choices, scriptureRef: null })).rejects.toThrow();
+  });
+});
+
+const otherChoices: BookChoices = {
+  kind: "character",
+  idea: "a girl who tells the truth about a broken jar",
+  storyPlan: "Another plan.",
+  scriptureRef: null,
+  value: "Honesty",
+  ageBand: "9-12",
+  pageCount: 10,
+  styleId: "crayon-drawing",
+  translation: "kjv",
+};
+
+describe("setChoices", () => {
+  it("replaces every choice of a draft, which stays a draft and moves to the top", async () => {
+    const { id } = await createBook(test.db, owner, choices);
+    await createBook(test.db, owner, choices);
+
+    await setChoices(test.db, id, otherChoices);
+
+    expect(await read(id)).toMatchObject({ ...otherChoices, state: "draft" });
+    expect((await listBooks(test.db, owner))[0]!.id).toBe(id);
+  });
+
+  it.each(["making", "failed", "in_review", "approved"] as const)("refuses a book that is %s", async (state) => {
+    const { id } = await createBook(test.db, owner, choices);
+    const approvedAt = state === "approved" ? new Date() : null;
+    await test.db.update(books).set({ state, approvedAt }).where(eq(books.id, id));
+    const before = await test.db.select().from(books).where(eq(books.id, id));
+
+    await expect(setChoices(test.db, id, otherChoices)).rejects.toMatchObject({ code: "not_allowed" });
+    expect(await test.db.select().from(books).where(eq(books.id, id))).toEqual(before);
+  });
+
+  it("refuses choices that do not fit the contract", async () => {
+    const book = await createBook(test.db, owner, choices);
+
+    await expect(setChoices(test.db, book.id, { ...choices, scriptureRef: null })).rejects.toThrow();
+    expect(await read(book.id)).toEqual(book);
+  });
+
+  it("refuses a book that is not there", async () => {
+    await expect(setChoices(test.db, crypto.randomUUID(), choices)).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

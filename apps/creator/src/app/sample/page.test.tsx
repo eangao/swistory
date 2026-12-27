@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { lookUpClosingVerse } from "@swistory/story-engine/bible";
 import { sampleBook } from "@swistory/story-engine/sample/book";
 import { quietSound } from "@/testing/quiet-sound";
 import SamplePage from "./page";
@@ -39,6 +40,29 @@ describe("the sample book's page", () => {
     const questions = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(questions.map((item) => item.textContent)).toEqual(sampleBook.questions);
     expect(screen.queryByRole("link", { name: "More books" })).not.toBeInTheDocument();
+  });
+
+  it.each([null, "Psalm 999:1"])("gives no words for the closing verse %s", async (reference) => {
+    const was = sampleBook.closingVerseRef;
+    sampleBook.closingVerseRef = reference;
+    try {
+      expect((await SamplePage()).props).not.toHaveProperty("closingVerseText");
+    } finally {
+      sampleBook.closingVerseRef = was;
+    }
+  });
+
+  it("gives Read mode the words of its closing verse, from the lookup", async () => {
+    const was = sampleBook.closingVerseRef;
+    sampleBook.closingVerseRef = "Psalm 23:1";
+    try {
+      const found = await lookUpClosingVerse("Psalm 23:1", sampleBook.translation);
+      if (!found.found) throw new Error("The verse was not found");
+
+      expect((await SamplePage()).props.closingVerseText).toBe(found.text);
+    } finally {
+      sampleBook.closingVerseRef = was;
+    }
   });
 
   it("hands the browser the trimmed book only", async () => {
