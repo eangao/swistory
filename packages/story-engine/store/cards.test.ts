@@ -31,17 +31,17 @@ const choices: BookChoices = {
 };
 
 describe("listBookCards", () => {
-  it("is My books with each book's own age band, for that owner only", async () => {
+  it("is My books with each book's own age band and idea, for that owner only", async () => {
     const owner = await newOwner();
     const young = await createBook(test.db, owner, choices);
-    const older = await createBook(test.db, owner, { ...choices, ageBand: "9-12" });
+    const older = await createBook(test.db, owner, { ...choices, ageBand: "9-12", idea: "Daniel and the lions" });
     await createBook(test.db, await newOwner(), { ...choices, ageBand: "6-8" });
 
     const [first, second] = await listBooks(test.db, owner);
     expect([first!.id, second!.id]).toEqual([older.id, young.id]);
     expect(await listBookCards(test.db, owner)).toEqual([
-      { ...first, ageBand: "9-12" },
-      { ...second, ageBand: "3-5" },
+      { ...first, ageBand: "9-12", idea: "Daniel and the lions" },
+      { ...second, ageBand: "3-5", idea: choices.idea },
     ]);
   });
 

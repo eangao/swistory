@@ -16,7 +16,15 @@ export { BookStoreError, type BookStoreErrorCode } from "./errors";
 export { bookFileKey } from "./files";
 export { lockBook, restPictures, saveCharacterLook, saveRewrite } from "./making";
 export { getApprovedBook, getBook, listApprovedBooks, listBooks, type BookSummary } from "./read";
-export { createBook, deleteBook, saveStory, setFaithfulness, setQuestions, setVisibility } from "./write-book";
+export {
+  createBook,
+  deleteBook,
+  saveStory,
+  setChoices,
+  setFaithfulness,
+  setQuestions,
+  setVisibility,
+} from "./write-book";
 export {
   saveNarration,
   setCharacter,

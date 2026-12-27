@@ -7,6 +7,8 @@ import { Badge } from "@swistory/ui/components/badge";
 import { buttonVariants } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
 import { cn } from "@swistory/ui/lib/utils";
+import { DeleteDraft } from "@/components/delete-draft";
+import { firstWords } from "@/lib/first-words";
 import { ageLabel, KIND_LABELS } from "@/lib/labels";
 
 type State = {
@@ -39,8 +41,9 @@ function stateOf({ id, state, pageCount, approvedPages }: BookCard): State {
 
 export function BookCardTile({ book, coverUrl }: { book: BookCard; coverUrl: string | null }) {
   const { badge, tone, button, href } = stateOf(book);
-  // Empty before the story is written.
-  const title = book.title || "Untitled story";
+  const draft = book.state === "draft";
+  // A draft has no title until its story is written, so its idea names it.
+  const title = draft ? firstWords(book.idea, 80) : book.title || "Untitled story";
 
   return (
     <Card as="li" className="flex min-w-0 flex-col gap-2.5 p-3.5">
@@ -57,7 +60,7 @@ export function BookCardTile({ book, coverUrl }: { book: BookCard; coverUrl: str
       ) : (
         <span aria-hidden="true" className="block aspect-4/3 rounded-swi-tile bg-swi-track" />
       )}
-      <h2 className="text-lg leading-tight font-bold wrap-break-word">{title}</h2>
+      <h2 className="text-lg leading-tight font-bold wrap-anywhere">{title}</h2>
       <div className="flex flex-wrap gap-1.5">
         <Badge>{KIND_LABELS[book.kind]}</Badge>
         <Badge>{ageLabel(book.ageBand)}</Badge>
@@ -67,6 +70,7 @@ export function BookCardTile({ book, coverUrl }: { book: BookCard; coverUrl: str
         {button}
         <span className="sr-only">: {title}</span>
       </Link>
+      {draft && <DeleteDraft bookId={book.id} words={title} />}
     </Card>
   );
 }

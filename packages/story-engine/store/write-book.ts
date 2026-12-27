@@ -31,6 +31,17 @@ export async function createBook(db: Db, ownerId: string, choices: BookChoices):
   return (await getBook(db, row!.id))!;
 }
 
+/** Saves over a draft with what the grown-up has chosen now. A book past `draft` keeps its choices. */
+export async function setChoices(db: Db, bookId: string, choices: BookChoices): Promise<void> {
+  const parsed = bookChoicesSchema.parse(choices);
+  await changeBook(db, bookId, { reopens: false }, async (tx, book) => {
+    if (book.state !== "draft") {
+      throw new BookStoreError("not_allowed", "Only a draft's choices can change");
+    }
+    await tx.update(books).set(parsed).where(eq(books.id, bookId));
+  });
+}
+
 /**
  * Writes a story into its book. A second story replaces the first whole: its pages, characters,
  * and pictures go, and nothing stays approved. Returns the files no longer used, for the caller to
