@@ -180,6 +180,23 @@ describe("startStoryBook", () => {
     const answer = await startStoryBook({ bookId, choices: { ...choices, storyPlan: "A monster." } });
 
     expect(answer).toMatchObject({ status: "declined" });
+    // The draft was saved on the way, so My books reads it again.
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/books");
+  });
+
+  // Revalidating draws /create again, which sends such a draft away before the screen can say why.
+  it("leaves the page as it is when the book has already started", async () => {
+    const bookId = await newDraft();
+    await redirectFrom(() => startStoryBook({ bookId, choices }));
+    revalidatePath.mockClear();
+
+    expect(await startStoryBook({ bookId, choices })).toEqual({ status: "started", bookId });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("leaves the page as it is when the draft is gone", async () => {
+    expect(await startStoryBook({ bookId: crypto.randomUUID(), choices })).toEqual({ status: "gone" });
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("refuses what is not a draft's id", async () => {

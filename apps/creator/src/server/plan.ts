@@ -37,8 +37,10 @@ type PlanInput = {
   ageBand: AgeBand;
   pageCount: PageCount;
 };
+/** `Omit` on each member of a union, which stays a union. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** A plan answer before the version named in the idea is added to it. */
-type Outcome = PlanAnswer extends infer Each ? (Each extends unknown ? Omit<Each, "otherVersion"> : never) : never;
+type Outcome = DistributiveOmit<PlanAnswer, "otherVersion">;
 
 async function call<C extends Capability, M extends MethodName<C>>(
   capability: C,

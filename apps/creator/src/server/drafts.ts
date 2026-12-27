@@ -91,9 +91,11 @@ export async function openDraft(account: Writer, id: string): Promise<{ draft: O
   return { draft: { id: book.id, choices, otherVersion: namedVersion(idea, translation) } };
 }
 
-/** Whether the draft still holds what was saved and checked. The length counts: the button named its cost. */
-const isAsChecked = (book: Book, checked: BookChoices) =>
-  (["storyPlan", "scriptureRef", "pageCount"] as const).every((field) => book[field] === checked[field]);
+/** What shapes the book. The idea does not: the book is made from the plan. */
+const SHAPING = ["kind", "storyPlan", "scriptureRef", "value", "ageBand", "pageCount", "styleId"] as const;
+
+/** Whether the draft still holds what was saved and checked. */
+const isAsChecked = (book: Book, checked: BookChoices) => SHAPING.every((field) => book[field] === checked[field]);
 
 async function start(account: Writer, bookId: string, given: DraftChoices): Promise<StartAnswer | { goTo: string }> {
   if (!(await readBookCosts())[given.pageCount]) return { status: "no_price" };

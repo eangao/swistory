@@ -11,6 +11,8 @@ import { checkText, ideaFromChipsFor, ideasFor, namedVersion, provePassage, writ
 
 // A provider the mock cannot play: `answers` replaces one method, for one test.
 const answers = vi.hoisted(() => new Map<string, () => unknown>());
+/** The time limit each method was given. */
+const limits = vi.hoisted(() => new Map<string, number | undefined>());
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 vi.mock("@swistory/story-engine/providers", async (original) => {
   const real = await original<typeof import("@swistory/story-engine/providers")>();
@@ -18,8 +20,13 @@ vi.mock("@swistory/story-engine/providers", async (original) => {
     ...real,
     resolveProvider: (...[capability, env]: Parameters<typeof real.resolveProvider>) => {
       const adapter = { ...real.resolveProvider(capability, env) } as Record<string, unknown>;
-      for (const [method, answer] of answers) {
-        if (method in adapter) adapter[method] = async () => ({ output: answer(), costUsd: 0, providerRequestId: null });
+      for (const [method, run] of Object.entries(adapter)) {
+        if (typeof run !== "function") continue;
+        adapter[method] = async (input: unknown, context: { timeoutMs?: number }) => {
+          limits.set(method, context.timeoutMs);
+          const answer = answers.get(method);
+          return answer ? { output: answer(), costUsd: 0, providerRequestId: null } : run(input, context);
+        };
       }
       return adapter as unknown as Adapter<typeof capability>;
     },
@@ -65,11 +72,27 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   answers.clear();
+  limits.clear();
   await testDb().db.delete(providerCalls);
   account = await newAccount();
 });
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("the time limits", () => {
+  it("gives a check 20 seconds, a plan 90, and an idea 45", async () => {
+    await writePlanFor(account, asked());
+    await ideasFor(account, { kind: "bible", ageBand: "3-5" });
+    await ideaFromChipsFor(account, { kind: "bible", ageBand: "3-5", chips: { value: "Courage" } });
+
+    expect(Object.fromEntries(limits)).toEqual({
+      check: 20_000,
+      writePlan: 90_000,
+      suggestIdeas: 45_000,
+      ideaFromChoices: 45_000,
+    });
+  });
 });
 
 describe("writePlanFor", () => {

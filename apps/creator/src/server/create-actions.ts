@@ -103,8 +103,9 @@ export async function startStoryBook(input: { bookId: string; choices: DraftChoi
   if (!asked.success) return { status: "error" };
 
   const answer = await startDraft(account, asked.data.bookId, asked.data.choices);
-  // A start saves first, so My books may be out of date whatever the answer.
-  revalidatePath("/books");
+  // A start saves first, so My books may be out of date. Not for a book that started or went
+  // elsewhere: revalidating draws this page again, which would send it away before it can say so.
+  if ("goTo" in answer || (answer.status !== "started" && answer.status !== "gone")) revalidatePath("/books");
   if ("goTo" in answer) goTo(answer.goTo);
   return answer;
 }

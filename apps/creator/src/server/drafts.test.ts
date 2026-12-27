@@ -6,7 +6,7 @@ import { addAuthUser } from "@swistory/shared/db/testing";
 import type { BookState } from "@swistory/shared/db/values";
 import { ProviderError } from "@swistory/story-engine/providers";
 import { getBookFiles, makeSampleBook } from "@swistory/story-engine/sample";
-import { approveAll, getBook, listBooks, setChoices } from "@swistory/story-engine/store";
+import { approveAll, BookStoreError, deleteBook, getBook, listBooks, setChoices } from "@swistory/story-engine/store";
 import type { DraftChoices } from "@/lib/create-state";
 import { openTestDb, testDb } from "@/testing/db";
 import { openDraft, removeDraft, saveChoices, startDraft } from "./drafts";
@@ -32,6 +32,10 @@ vi.mock("@/trigger/runs", async (original) => ({
 vi.mock("./making", async (original) => {
   const real = await original<typeof import("./making")>();
   return { ...real, startBook: vi.fn(real.startBook) };
+});
+vi.mock("@swistory/story-engine/store", async (original) => {
+  const real = await original<typeof import("@swistory/story-engine/store")>();
+  return { ...real, setChoices: vi.fn(real.setChoices) };
 });
 vi.mock("./plan", async (original) => {
   const real = await original<typeof import("./plan")>();
@@ -177,6 +181,18 @@ describe("saveChoices", () => {
     expect(row!.storyPlan).not.toBe("Too late.");
   });
 
+  // The book can change between the read and the write, and then the store refuses.
+  it.each([
+    ["not_allowed", "started"],
+    ["not_found", "gone"],
+  ] as const)("answers the store's %s as %s", async (code, status) => {
+    const account = await newAccount();
+    const bookId = await newDraft(account);
+    vi.mocked(setChoices).mockRejectedValueOnce(new BookStoreError(code, "No"));
+
+    expect(await saveChoices(account, bookId, bible)).toEqual(status === "started" ? { status, bookId } : { status });
+  });
+
   it("answers a failure with an error, and logs its code only", async () => {
     const log = silence();
     const account = await newAccount();
@@ -281,19 +297,53 @@ describe("startDraft", () => {
     expect(log.mock.calls).toEqual([["Starting a book failed:", "provider_unavailable"]]);
   });
 
-  it.each<[string, Partial<DraftChoices>]>([
-    ["plan", { storyPlan: "Words nobody checked." }],
-    ["passage", { scriptureRef: "Matthew 21:1-11" }],
-    ["length", { pageCount: 14 }],
-  ])("does not start when the draft's %s changed during the check", async (_, elsewhere) => {
-    const account = await newAccount();
-    const bookId = await newDraft(account);
+  /** Runs `meanwhile` while the safety check is out, as another tab would. */
+  const duringTheCheck = (meanwhile: () => Promise<unknown>) =>
     vi.mocked(checkText).mockImplementationOnce(async () => {
-      await setChoices(testDb().db, bookId, { ...bible, translation: "web", ...elsewhere });
+      await meanwhile();
       return { allowed: true };
     });
 
-    expect(await startDraft(account, bookId, bible)).toEqual({ status: "changed" });
+  it.each<[string, DraftChoices, Partial<DraftChoices>]>([
+    ["plan", bible, { storyPlan: "Words nobody checked." }],
+    ["passage", bible, { scriptureRef: "Matthew 21:1-11" }],
+    ["kind", honesty, { kind: "bible", scriptureRef: "Luke 15:3-7", value: null }],
+    ["value", honesty, { value: "kindness" }],
+    ["age", bible, { ageBand: "9-12" }],
+    ["length", bible, { pageCount: 14 }],
+    ["style", bible, { styleId: "clay-3d" }],
+  ])("does not start when the draft's %s changed during the check", async (_, choices, elsewhere) => {
+    const account = await newAccount();
+    const bookId = await newDraft(account, choices);
+    duringTheCheck(() => setChoices(testDb().db, bookId, { ...choices, translation: "web", ...elsewhere }));
+
+    expect(await startDraft(account, bookId, choices)).toEqual({ status: "changed" });
+    nothingStarted();
+  });
+
+  it("starts when only the idea changed during the check", async () => {
+    const account = await newAccount();
+    const bookId = await newDraft(account);
+    duringTheCheck(() => setChoices(testDb().db, bookId, { ...bible, translation: "web", idea: "another idea" }));
+
+    expect(await startDraft(account, bookId, bible)).toEqual({ goTo: `/books/${bookId}` });
+  });
+
+  it("does not start a draft deleted during the check", async () => {
+    const account = await newAccount();
+    const bookId = await newDraft(account);
+    duringTheCheck(() => deleteBook(testDb().db, getBookFiles({ urlForSample: (key) => key }), bookId));
+
+    expect(await startDraft(account, bookId, bible)).toEqual({ status: "gone" });
+    nothingStarted();
+  });
+
+  it("does not start a second time a book started during the check", async () => {
+    const account = await newAccount();
+    const bookId = await newDraft(account);
+    duringTheCheck(() => testDb().db.update(books).set({ state: "making" }).where(eq(books.id, bookId)));
+
+    expect(await startDraft(account, bookId, bible)).toEqual({ status: "started", bookId });
     nothingStarted();
   });
 
