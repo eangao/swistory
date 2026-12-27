@@ -65,7 +65,7 @@ describe("it fails closed", () => {
 
 describe("the words service, with no key set", () => {
   const models = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
-  const capabilities: Capability[] = ["screen"];
+  const capabilities: Capability[] = ["screen", "story_plan"];
 
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", undefined);

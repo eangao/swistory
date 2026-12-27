@@ -6,6 +6,7 @@ import type { Ask } from "./ask";
 import { createAsk } from "./client";
 import { isAnthropicModel, type AnthropicModel } from "./models";
 import { createScreen } from "./screen";
+import { createStoryPlan } from "./story-plan";
 
 // The key is read at the first call, so an adapter can be built with none set.
 const ask = createAsk({ apiKey: anthropicApiKey });
@@ -18,4 +19,5 @@ const build =
 /** What this provider can do, for PROVIDERS in `build-adapter.ts`. */
 export const anthropic: Builders = {
   screen: build(createScreen),
+  story_plan: build(createStoryPlan),
 };
