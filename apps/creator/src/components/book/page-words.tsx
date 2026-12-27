@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { AGE_BANDS, countWords, MAX_CHARACTERS } from "@swistory/story-engine/contract";
 import { Spinner } from "@/components/create/spinner";
 import { TextBox } from "@/components/create/text-box";
@@ -29,6 +29,9 @@ export function PageWords({
   const id = useId();
   const { book, parts } = hold.shown;
   const page = book.pages[pageNumber - 1]!;
+  // Words saved by hand end the matter of a rewrite that failed, until the next one.
+  const [isSavedSince, setIsSavedSince] = useState(false);
+  if (isSavedSince && isRewriting) setIsSavedSince(false);
   const typed = kept.changes.words[page.id] ?? page.text;
   const text = typed.trim();
   const isChanged = text !== page.text.trim();
@@ -73,7 +76,7 @@ export function PageWords({
           </>
         )}
       </p>
-      {parts.pages[pageNumber - 1]?.wordsFailure && !isRewriting && (
+      {parts.pages[pageNumber - 1]?.wordsFailure && !isRewriting && !isSavedSince && !page.approved && (
         <p className="font-bold text-swi-warning-ink">
           The words could not be rewritten. Your picture credit came back.
         </p>
@@ -90,7 +93,11 @@ export function PageWords({
         canSave={!problem && !lookOnly}
         held={lookOnly || canChange(hold.shown, pageNumber) ? null : START_WORDS.busy}
         changed="This page changed. Please look again."
-        save={() => savePageWords({ bookId: book.id, pageId: page.id, text })}
+        save={async () => {
+          const answer = await savePageWords({ bookId: book.id, pageId: page.id, text });
+          if (answer.status === "saved") setIsSavedSince(true);
+          return answer;
+        }}
         onPutBack={() => kept.setWords(page.id, page.text)}
       />
     </div>

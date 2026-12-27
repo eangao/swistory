@@ -22,8 +22,9 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/server/making.ts` | The making job as the screens call it: the starts, `cancelMaking`, `getMaking`, `getOpenParts`. Each checks that the book is the account's; who is asking is the page's or the action's to check. |
 | `src/server/plan.ts`, `src/server/drafts.ts` | What the Create screen's actions (`create-actions.ts`) do: writing a story plan and ideas; saving, opening, starting, and deleting a draft. Every Bible reference is proved by the lookup here. |
 | `src/server/book-costs.ts` | The price rows the screens show |
-| `src/server/book-shown.ts` | `readShown`, the one read behind every screen of a book, and `closingVerseOf` |
-| `src/server/book-work.ts`, `approvals.ts`, `book-edits.ts`, `cover-title.ts`, `downloads.ts` (all in `src/server/`) | What the screens of a book do: starting, stopping, and deleting; approving; changes by hand; drawing the title on the cover; one download. Their actions are `book-actions.ts` and `book-edit-actions.ts`. |
+| `src/server/book-shown.ts` | `readShown`, the one read behind every screen of a book |
+| `src/server/closing-verse.ts` | `closingVerseOf`, by itself so that the public sample takes in nothing of the database |
+| `src/server/book-work.ts`, `approvals.ts`, `book-edits.ts`, `cover-title.ts`, `downloads.ts` (all in `src/server/`) | What the screens of a book do: starting, stopping, and deleting; approving; changes by hand; drawing the title on the cover; one download. Their actions are `book-actions.ts` and `book-edit-actions.ts`, but a download has the `download/` route and no action. |
 | `src/lib/create-state.ts` | The rules of the Create screen as one pure reducer, and the shapes of the answers it takes |
 | `src/lib/book-shown.ts`, `making-words.ts`, `review-rules.ts` (all in `src/lib/`) | What a book's state shows and what its buttons say, as pure functions |
 | `src/components/book/` | The screens of one book, each on `use-book.ts`. `use-press.ts` and `use-send.ts` are a button that changes the book, `use-kept-changes.ts` what is typed and not saved. |
@@ -35,7 +36,7 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
 | `src/lib/setting-choices.ts` | The voices and the ways to show Jesus. Empty, so Settings hides both sections until items 12 and 11 add their lines. |
 | `src/lib/legal-text.tsx` | The words of the terms and the privacy notice. A change to them needs a new version in `@swistory/shared/legal`, which asks everybody again. |
-| `src/testing/` | Test helpers: a redirect a test can read, a test database behind `getDb()`, the reader of pages and actions for the gate check, whole books and jobs (`books.ts`), a book as a screen is given it (`shown.ts`), and stand-ins for the book actions (`book-actions.ts`) |
+| `src/testing/` | Test helpers: a redirect a test can read, a test database behind `getDb()`, the reader of pages and actions for the gate check, whole books and jobs (`books.ts`), a book as a screen is given it (`shown.ts`), stand-ins for the book actions (`book-actions.ts`), and pictures that load (`pictures.ts`) |
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |
 | `src/trigger/` | The Trigger.dev tasks: `make-book.ts`, `make-part.ts`, `sweep-jobs.ts` (every 5 minutes), and `ping.ts`. Beside them, `worker.ts` is what the worker gives the stages, and `runs.ts` starts, cancels, and looks at runs, for the tasks and for the app. |
 | `src/scripts/making.ts` | `npm run making`: tries the making job from a terminal |
@@ -70,7 +71,8 @@ npm run making -- <command>                       # from the repo root; no comma
 - A live region (`role="status"`) is on the page before its text, empty and `sr-only` until then. Some screen readers skip one that arrives with its words.
 - A screen of a book is given one `BookShown` by `readShown` and holds it with `useBook`, which reads it again while a job is open. It reads its first value once, so give it no `key` made from the book.
 - A client component takes at run time from the packages only `@swistory/story-engine/contract`, `@swistory/shared/db/values`, and `@swistory/ui`; from the store, the stages, and `@/server` only types and actions.
-- A button that changes a book goes through `useSend` or `usePress`: the book is read again before the answer is said.
+- A button that changes a book goes through `useSend` or `usePress`: the book is read again before the answer is said. Delete does not (`delete-book.tsx`): after it there is no book to read.
+- The approval of a page or the cover waits until the picture that is shown has loaded. A test of a screen calls `picturesLoad()` (`src/testing/pictures.ts`), since jsdom loads none.
 - An approval sends what the screen was showing, never a fresh read. A cover is never approved without its picture with the title on it.
 - No job draws that picture: the app does (`cover-title.ts`), when a screen of the book asks, never while a page loads.
 - A change by hand is checked for safety with no transaction open, then saved in one transaction: lock the book, look for an open job that holds the part, write.

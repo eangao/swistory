@@ -12,17 +12,29 @@ import { START_WORDS } from "@/lib/review-rules";
 import { readPassage } from "@/server/book-edit-actions";
 import type { PassageAnswer } from "@/server/book-edits";
 
+/** Where the page leads to on a narrow screen, on which this comes after it. */
+export const NOTES_ID = "passage-notes";
+
+/** What the check found added on a page. Undefined until it has run, and for a story that is not from the Bible. */
+export const notesOf = ({ kind, faithfulness }: BookView, pageNumber: number) =>
+  kind === "bible" ? faithfulness?.filter((note) => note.pageNumber === pageNumber) : undefined;
+
 /**
  * Beside a page of a Bible story: what the check found added to the passage, and the passage itself.
  * `pageNumber` is null for the last page, which is not checked.
  */
 export function PageNotes({ book, pageNumber }: { book: BookView; pageNumber: number | null }) {
   if (book.kind !== "bible") return null;
-  // Null until the check has run.
-  const notes = pageNumber === null ? null : book.faithfulness?.filter((note) => note.pageNumber === pageNumber);
+  const notes = pageNumber === null ? undefined : notesOf(book, pageNumber);
 
   return (
-    <Card as="section" aria-label="The Bible passage" className="flex min-w-0 flex-col items-start gap-3 p-4 sm:p-5">
+    <Card
+      as="section"
+      id={NOTES_ID}
+      tabIndex={-1}
+      aria-label="The Bible passage"
+      className="flex min-w-0 scroll-mt-4 flex-col items-start gap-3 p-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid sm:p-5"
+    >
       {notes && (
         <>
           <h2 className="font-display text-xl font-bold">Added to the Bible passage</h2>

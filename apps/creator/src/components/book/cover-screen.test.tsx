@@ -13,6 +13,7 @@ import {
   saveBookTitle,
   serverHas,
 } from "@/testing/book-actions";
+import { pictureFails, pictureLoads, picturesLoad } from "@/testing/pictures";
 import { BOOK_ID, bookInMaking, fileAt, shownBook } from "@/testing/shown";
 import { CoverScreen } from "./cover-screen";
 
@@ -35,10 +36,14 @@ const open = (shown: BookShown) => {
 const place = (titlePosition: "top" | "bottom", showReference = true) => ({ titlePosition, showReference });
 const answers = (action: typeof drawCover, status: string) => action.mockResolvedValue({ status });
 
-beforeEach(resetActions);
+beforeEach(() => {
+  picturesLoad();
+  resetActions();
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("the cover screen", () => {
@@ -297,6 +302,45 @@ describe("approving the cover", () => {
     expect(screen.queryByRole("button", { name: "Approve cover" })).not.toBeInTheDocument();
   });
 
+  describe("waits for its picture", () => {
+    const HINT = "You can approve the cover once its picture shows.";
+    const picture = () => screen.getByRole("img", { name: "The cover of The Lost Sheep" });
+    beforeEach(() => void vi.restoreAllMocks());
+
+    it("to load, and says so", async () => {
+      open(shownBook());
+      expect(approve()).toBeDisabled();
+      expect(approve()).toHaveAccessibleDescription(HINT);
+      await pictureLoads(picture());
+      expect(approve()).toBeEnabled();
+    });
+
+    it("when it changes under the button, which keeps focus", async () => {
+      open(shownBook());
+      await pictureLoads(picture());
+      approveCover.mockResolvedValue({ status: "changed" });
+      serverHas(shownBook({ cover: { titled: fileAt("cover-new") } }));
+      await press("Approve cover");
+      expect(picture()).toHaveAttribute("src", fileAt("cover-new").url);
+      expect(approve()).toHaveFocus();
+      expect(approve()).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByText(HINT)).toBeInTheDocument();
+      await pictureLoads(picture());
+      expect(approve()).not.toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("that never comes, with a line in its place", async () => {
+      open(shownBook());
+      serverHas(shownBook({ time: 2 }));
+      await pictureFails(picture());
+      await pictureFails(picture());
+      expect(
+        screen.getByText("This picture could not be loaded. Check your connection and load the page again."),
+      ).toBeInTheDocument();
+      expect(approve()).toBeDisabled();
+    });
+  });
+
   it("says that the cover changed", async () => {
     open(shownBook());
     approveCover.mockResolvedValue({ status: "changed" });
@@ -425,6 +469,16 @@ describe("busy words and old messages", () => {
     await userEvent.type(titleBox(), " again");
     await press("Save title");
     expect(screen.getByRole("alert")).toHaveTextContent(BUSY);
+  });
+
+  it("says it once when the cover turns out to be held", async () => {
+    open(shownBook());
+    makeNewCover.mockResolvedValue({ status: "busy" });
+    serverHas(shownBook({ parts: coverJob }));
+    await press(/New cover picture/);
+    expect(screen.getAllByText(BUSY)).toHaveLength(1);
+    await readAgain(shownBook({ time: 2 }));
+    expect(screen.queryByText(BUSY)).not.toBeInTheDocument();
   });
 
   it.each([

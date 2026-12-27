@@ -12,6 +12,7 @@ import {
   savePageWords,
   serverHas,
 } from "@/testing/book-actions";
+import { picturesLoad } from "@/testing/pictures";
 import { BOOK_ID, bookInMaking, shownBook } from "@/testing/shown";
 import { BookScreen } from "./book-screen";
 
@@ -31,12 +32,14 @@ const approved = { approved: true };
 const secondOf = (shown: BookShown) => shown.book.pages[1]!;
 
 beforeEach(() => {
+  picturesLoad();
   resetActions();
   sessionStorage.clear();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("the top", () => {
@@ -108,7 +111,6 @@ describe("the list", () => {
     open(shownBook());
     expect(within(list()).getByRole("list").scrollLeft).toBe(500 - (300 - 44) / 2);
     expect(scrollIntoView).not.toHaveBeenCalled();
-    vi.restoreAllMocks();
   });
 });
 

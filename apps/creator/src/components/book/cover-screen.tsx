@@ -35,6 +35,7 @@ import { useLeaveWarning } from "./use-leave-warning";
 import { usePress } from "./use-press";
 import { useSend } from "./use-send";
 
+const NOT_SEEN = "You can approve the cover once its picture shows.";
 const CHANGED = "This cover changed. Please look again.";
 
 /** Why a new place was not drawn, or null. Without art the choice is saved all the same. */
@@ -112,9 +113,11 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
   const { place, drawing, trouble, forget, choose } = usePlace(hold);
   const newCover = usePress(hold, BOOK_BUSY);
   const [savingTitle, setSavingTitle] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   useLeaveWarning(title.isChanged);
 
   const isHeld = !canChangeCover(shown);
+  const isSeen = loadedKey !== null && loadedKey === shown.book.cover.titled?.key;
   // Saving the title draws it too.
   const isDrawing = drawing || savingTitle;
   // A title that is being drawn by itself is also waited for.
@@ -140,7 +143,7 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
       </div>
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          <CoverPicture hold={hold} isDrawing={isDrawing} />
+          <CoverPicture hold={hold} isDrawing={isDrawing} onLoaded={setLoadedKey} />
           {failed && <p className="font-bold text-swi-warning-ink">{failed}</p>}
         </div>
         <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
@@ -235,8 +238,8 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
           <ApprovePart
             refresh={refresh}
             isApproved={coverLabel(shown) === "Approved"}
-            canApprove={canApproveCover(shown, title.isChanged) && !drawing}
-            hint={approveCoverHint(shown, title.isChanged)}
+            canApprove={canApproveCover(shown, title.isChanged) && !drawing && isSeen}
+            hint={approveCoverHint(shown, title.isChanged) ?? (isSeen ? null : NOT_SEEN)}
             label="Approve cover"
             changed={CHANGED}
             approve={() => {

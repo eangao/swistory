@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Alert } from "@swistory/ui/components/alert";
 import { Badge } from "@swistory/ui/components/badge";
 import { Button } from "@swistory/ui/components/button";
@@ -19,12 +19,15 @@ import { makeNewPicture, rewriteWords } from "@/server/book-actions";
 import { approvePage } from "@/server/book-edit-actions";
 import { ApprovePart } from "./approve-part";
 import { CostButton } from "./cost-button";
+import { notesOf, NOTES_ID } from "./page-notes";
 import { PagePicture } from "./page-picture";
 import { PageWords } from "./page-words";
 import { TapLabel } from "./tap-label";
 import type { BookHold } from "./use-book";
 import type { KeptChanges } from "./use-kept-changes";
 import { usePress } from "./use-press";
+
+const NOT_SEEN = "You can approve this page once its picture shows.";
 
 const TONES: Record<PartLabel, ComponentProps<typeof Badge>["tone"]> = {
   Approved: "success",
@@ -55,12 +58,15 @@ export function PagePanel({
   const page = pages[pageNumber - 1]!;
   const picture = usePress(hold);
   const words = usePress(hold);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (takesFocus) heading.current?.focus();
   }, [takesFocus]);
 
+  const isSeen = loadedKey !== null && loadedKey === page.picture?.key;
+  const hasNotes = Boolean(notesOf(shown.book, pageNumber)?.length);
   const label = pageLabel(shown, pageNumber);
   const unsaved = kept.isPageUnsaved(page.id);
   const canStart = !lookOnly && canChange(shown, pageNumber);
@@ -78,7 +84,7 @@ export function PagePanel({
         </h2>
         <Badge tone={TONES[label]}>{label}</Badge>
       </div>
-      <PagePicture hold={hold} pageNumber={pageNumber} />
+      <PagePicture hold={hold} pageNumber={pageNumber} onLoaded={setLoadedKey} />
       <PageWords
         hold={hold}
         pageNumber={pageNumber}
@@ -108,11 +114,20 @@ export function PagePanel({
           onPress={(shownCost) => words.press(() => rewriteWords({ bookId, pageNumber, shownCost }))}
         />
       </div>
+      {hasNotes && (
+        // Beside the page on a wide screen, and after it on a narrow one.
+        <a
+          href={`#${NOTES_ID}`}
+          className="inline-flex min-h-swi-touch items-center self-start rounded-swi-chip font-bold text-swi-primary underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid lg:hidden"
+        >
+          See what was added to the Bible passage, below.
+        </a>
+      )}
       <ApprovePart
         refresh={refresh}
         isApproved={label === "Approved"}
-        canApprove={canApprovePage(shown, pageNumber, unsaved)}
-        hint={approveHint(shown, pageNumber, unsaved)}
+        canApprove={canApprovePage(shown, pageNumber, unsaved) && isSeen}
+        hint={approveHint(shown, pageNumber, unsaved) ?? (isSeen ? null : NOT_SEEN)}
         label="Approve this page"
         changed="This page changed. Please look again."
         approve={() => approvePage({ bookId, pageId: page.id, seen: seenPage(page) })}

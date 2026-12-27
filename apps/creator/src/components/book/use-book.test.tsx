@@ -268,6 +268,20 @@ describe("a picture that does not load", () => {
     ]);
   });
 
+  it("lets each one wait until the new addresses are here", async () => {
+    const slow = later();
+    readBook.mockReturnValueOnce(slow.promise);
+    const hook = show(shownBook());
+    const ended = vi.fn();
+    await act(async () => {
+      void hook.current.onPictureError("page-1").then(() => ended("page-1"));
+      void hook.current.onPictureError("page-2").then(() => ended("page-2"));
+    });
+    expect(ended).not.toHaveBeenCalled();
+    await act(async () => slow.give(answer(shownBook({ time: 2 }))));
+    expect(ended.mock.calls).toEqual([["page-1"], ["page-2"]]);
+  });
+
   it("may ask again once the new address has run out too", async () => {
     readBook.mockImplementation(async () => answer(shownBook()));
     const hook = show(shownBook());

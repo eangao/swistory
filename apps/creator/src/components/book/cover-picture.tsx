@@ -10,11 +10,14 @@ import type { BookHold } from "./use-book";
 export function CoverPicture({
   hold,
   isDrawing,
+  onLoaded,
   className,
 }: {
   hold: BookHold;
   /** The screen is having the title drawn: no second try then. */
   isDrawing?: boolean;
+  /** Told the key of the picture once it can be seen. Must be the same function at every draw. */
+  onLoaded?: (key: string) => void;
   className?: string;
 }) {
   const { shown, title, onPictureError } = hold;
@@ -33,6 +36,7 @@ export function CoverPicture({
         coming={coming}
         missing={cover.artState === "ready" ? "The title is not on the cover yet." : "The cover picture could not be made."}
         onPictureError={onPictureError}
+        onLoaded={onLoaded}
         className={className}
       />
       <TitleTrouble hold={hold} isDrawing={isDrawing} />

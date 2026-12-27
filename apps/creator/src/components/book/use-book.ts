@@ -89,10 +89,14 @@ class BookHolder {
   /** Ends when the newest read has ended, also when a later one took this one's place. */
   readonly refresh = (): Promise<void> => {
     if (this.over || !this.onPage) return Promise.resolve();
-    const ended = new Promise<void>((resolve) => this.waiting.push(resolve));
+    const ended = this.nextRead();
     void this.readAgain();
     return ended;
   };
+
+  private nextRead() {
+    return new Promise<void>((resolve) => this.waiting.push(resolve));
+  }
 
   private async readAgain() {
     const asked = ++this.lastAsked;
@@ -143,14 +147,14 @@ class BookHolder {
     else if (this.isMoving() || Date.now() - this.lastRead > KEEP_MS) void this.readAgain();
   };
 
-  readonly onPictureError = (key: string) => {
+  readonly onPictureError = (key: string): Promise<void> => {
     const before = this.renewed.get(key);
     // The new address failed too, so it is not the address. One that has run out since is worth a try.
-    if (before !== undefined && Date.now() - before < KEEP_MS) return;
+    if (before !== undefined && Date.now() - before < KEEP_MS) return Promise.resolve();
     this.renewed.set(key, Date.now());
     this.keeper.forget(key);
     // The read under way brings the new address.
-    if (this.reading === null) void this.refresh();
+    return this.reading === null ? this.refresh() : this.nextRead();
   };
 
   readonly drawTitle = () => {
@@ -213,8 +217,8 @@ export function useBook(initial: BookShown): {
   shown: BookShown;
   /** Reads the book now. Ends when the newest read has ended, whether or not it brought an answer. */
   refresh(): Promise<void>;
-  /** For a picture that did not load: one new address for each key. */
-  onPictureError(key: string): void;
+  /** For a picture that did not load: one new address for each key. Ends when there is no more to wait for. */
+  onPictureError(key: string): Promise<void>;
   /** Three reads in a row failed. Reading goes on. */
   unreachable: boolean;
   /** Drawing the title that is missing on the cover. */

@@ -9,6 +9,7 @@ import { START_WORDS } from "@/lib/review-rules";
 import type { ApproveAnswer } from "@/server/approvals";
 import type { BookHold } from "./use-book";
 import { useFocusAfter } from "./use-focus-after";
+import { useKeepsFocus } from "./use-keeps-focus";
 import { useSend } from "./use-send";
 
 /** Why an approval was not saved. Null when it was. `changed` is also said of a part that is not ready any more. */
@@ -99,13 +100,14 @@ function ApproveButton({
 }) {
   const hintId = useId();
   const part = useFocusAfter(focusAfter);
+  const keepsFocus = useKeepsFocus(working);
 
   return (
     <div ref={part} className="flex max-w-full flex-col items-start gap-1.5">
-      {/* It keeps focus while it works, so what is said next is heard from here. */}
+      {/* It keeps focus while it works, and if it goes off by itself, so what is said next is heard from here. */}
       <Button
         disabled={working || !canApprove}
-        focusableWhenDisabled={working}
+        {...keepsFocus}
         aria-describedby={hint ? hintId : undefined}
         onClick={onPress}
         className="bg-swi-success hover:bg-swi-success/90 data-disabled:opacity-50"
