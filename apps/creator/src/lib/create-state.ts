@@ -58,8 +58,8 @@ export type PlanView =
 export type CreateState = {
   kind: StoryKind;
   idea: string;
-  /** The last idea that had words, for saving while the box is empty. */
-  lastIdea: string;
+  /** The idea the plan was asked from, for saving while the box is empty. */
+  planIdea: string;
   ageBand: AgeBand;
   pageCount: PageCount;
   styleId: PictureStyle;
@@ -86,7 +86,7 @@ export function firstState(draft: OpenDraft | null): CreateState {
     return {
       kind: "bible",
       idea: "",
-      lastIdea: "",
+      planIdea: "",
       ageBand: "6-8",
       pageCount: 6,
       styleId: PICTURE_STYLES[0]!.id,
@@ -99,7 +99,7 @@ export function firstState(draft: OpenDraft | null): CreateState {
   return {
     kind,
     idea,
-    lastIdea: idea,
+    planIdea: idea,
     ageBand,
     pageCount,
     styleId,
@@ -123,10 +123,6 @@ export function firstState(draft: OpenDraft | null): CreateState {
 function withKind(state: CreateState, kind: StoryKind): CreateState {
   if (kind === state.kind) return state;
   return { ...state, kind, otherVersion: null, plan: { step: "hidden" } };
-}
-
-function withIdea(state: CreateState, idea: string): CreateState {
-  return { ...state, idea, lastIdea: idea.trim() ? idea : state.lastIdea };
 }
 
 /** The plan to come back to if this request fails, also when it replaces a request still out. */
@@ -173,7 +169,7 @@ export function createReducer(state: CreateState, action: CreateAction): CreateS
     case "kind":
       return withKind(state, action.kind);
     case "idea":
-      return withIdea(state, action.idea);
+      return { ...state, idea: action.idea };
     case "age":
       return { ...state, ageBand: action.ageBand };
     case "length":
@@ -190,9 +186,10 @@ export function createReducer(state: CreateState, action: CreateAction): CreateS
       return { ...state, plan: { step: "hidden" } };
     case "write": {
       const ofKind = withKind(state, action.kind ?? state.kind);
-      const next = action.idea === undefined ? ofKind : withIdea(ofKind, action.idea);
+      const next = { ...ofKind, idea: action.idea ?? ofKind.idea };
       return {
         ...next,
+        planIdea: next.idea.trim() ? next.idea : next.planIdea,
         plan: {
           step: "writing",
           request: action.request,
@@ -212,7 +209,7 @@ export function choicesOf(state: CreateState): DraftChoices | null {
   if (plan.step !== "ready" || !plan.text.trim()) return null;
   return {
     kind,
-    idea: state.idea.trim() ? state.idea : state.lastIdea,
+    idea: state.idea.trim() ? state.idea : state.planIdea,
     storyPlan: plan.text,
     scriptureRef: plan.scriptureRef,
     value: plan.value,

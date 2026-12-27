@@ -58,7 +58,7 @@ describe("the screen when it opens", () => {
     expect(firstState(null)).toEqual({
       kind: "bible",
       idea: "",
-      lastIdea: "",
+      planIdea: "",
       ageBand: "6-8",
       pageCount: 6,
       styleId: PICTURE_STYLES[0]!.id,
@@ -72,7 +72,7 @@ describe("the screen when it opens", () => {
     expect(firstState(draft)).toEqual({
       kind: "character",
       idea: "Sharing a lunch",
-      lastIdea: "Sharing a lunch",
+      planIdea: "Sharing a lunch",
       ageBand: "9-12",
       pageCount: 14,
       styleId: "pencil-sketch",
@@ -164,11 +164,25 @@ describe("changing the idea or the style", () => {
     expect(choicesOf(changed)).toMatchObject({ idea: "Noah's boat", styleId: "flat-pastel" });
   });
 
-  it("keeps saving the last idea that had words when the box is emptied", () => {
+  it("saves the idea the plan was asked from when the box is emptied letter by letter", () => {
+    const idea = "The lost sheep";
+    let state = planned();
+    for (let length = idea.length - 1; length >= 0; length -= 1) {
+      state = after(state, { type: "idea", idea: idea.slice(0, length) });
+      expect(choicesOf(state)?.idea).toBe(length > 0 ? idea.slice(0, length) : idea);
+    }
+    expect(state.idea).toBe("");
+    expect(state.planIdea).toBe(idea);
+  });
+
+  it("counts a box of spaces as empty", () => {
     const state = after(planned(), { type: "idea", idea: "   " });
-    expect(state.idea).toBe("   ");
-    expect(state.lastIdea).toBe("The lost sheep");
     expect(choicesOf(state)?.idea).toBe("The lost sheep");
+  });
+
+  it("saves a reopened draft's own idea when the box is emptied", () => {
+    const state = after(firstState(draft), { type: "idea", idea: "" });
+    expect(choicesOf(state)?.idea).toBe("Sharing a lunch");
   });
 });
 
@@ -224,8 +238,19 @@ describe("asking for a plan", () => {
   it("can set the idea in the same step, as a tapped passage does", () => {
     const state = after(planned(), { type: "write", request: 2, idea: "The story in Matthew 21:1-11" });
     expect(state.idea).toBe("The story in Matthew 21:1-11");
-    expect(state.lastIdea).toBe("The story in Matthew 21:1-11");
+    expect(state.planIdea).toBe("The story in Matthew 21:1-11");
     expect(state.plan).toMatchObject({ step: "writing", request: 2 });
+  });
+
+  it("takes the idea it was asked from only when it is asked, not as the box is typed in", () => {
+    const state = after(planned(), { type: "idea", idea: "Noah's boat" });
+    expect(state.planIdea).toBe("The lost sheep");
+    expect(after(state, { type: "write", request: 2 }).planIdea).toBe("Noah's boat");
+  });
+
+  it("keeps the earlier idea when the box is blank", () => {
+    const state = after(planned(), { type: "idea", idea: " " }, { type: "write", request: 2 });
+    expect(state.planIdea).toBe("The lost sheep");
   });
 
   it("can change the kind in the same step, and forgets the other kind's plan", () => {
