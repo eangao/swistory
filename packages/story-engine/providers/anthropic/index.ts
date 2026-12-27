@@ -6,6 +6,7 @@ import type { Ask } from "./ask";
 import { createAsk } from "./client";
 import { isAnthropicModel, type AnthropicModel } from "./models";
 import { createScreen } from "./screen";
+import { createStory } from "./story";
 import { createStoryPlan } from "./story-plan";
 
 // The key is read at the first call, so an adapter can be built with none set.
@@ -20,4 +21,5 @@ const build =
 export const anthropic: Builders = {
   screen: build(createScreen),
   story_plan: build(createStoryPlan),
+  story: build(createStory),
 };
