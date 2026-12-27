@@ -11,8 +11,9 @@ import { createScreen } from "./screen";
 import { createStory } from "./story";
 import { createStoryPlan } from "./story-plan";
 
-// The key is read at the first call, so an adapter can be built with none set.
-const ask = createAsk({ apiKey: anthropicApiKey });
+// The key is read at the first call, so an adapter can be built with none set. In a function of its
+// own, so that nothing of the env module is touched while this one loads.
+const ask = createAsk({ apiKey: () => anthropicApiKey() });
 
 const build =
   <C extends Capability>(create: (ask: Ask, model: AnthropicModel) => Adapter<C>) =>
