@@ -218,6 +218,20 @@ describe("another church", () => {
     expect(pressed()).toEqual(["Catholic"]);
   });
 
+  it("after refused words and a card that fails, the box has the saved church again", async () => {
+    saveSetting.mockResolvedValueOnce({ status: "refused", reason: REASON }).mockResolvedValueOnce({ status: "error" });
+    show("Lutheran");
+    await userEvent.clear(box());
+    await userEvent.type(box(), "a monster{Enter}");
+    expect(box()).toHaveValue("a monster");
+
+    await userEvent.click(card("Catholic"));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(FAILED);
+    expect(pressed()).toEqual([ANOTHER]);
+    expect(box()).toHaveValue("Lutheran");
+  });
+
   it.each([
     ["the save fails", () => saveSetting.mockResolvedValueOnce({ status: "error" })],
     ["no answer comes", () => saveSetting.mockRejectedValueOnce(new TypeError("Failed to fetch"))],
@@ -266,6 +280,19 @@ describe("a second press while one waits", () => {
     expect(pressed()).toEqual([PROTESTANT]);
     await answer(1, { status: "error" });
     expect(pressed()).toEqual(["Catholic"]);
+  });
+
+  it("a card that fails goes back to typed words that were saved while it waited", async () => {
+    const answer = held();
+    show("Lutheran");
+    await userEvent.clear(box());
+    await userEvent.type(box(), "Methodist{Enter}");
+    await userEvent.click(card("Catholic"));
+
+    await answer(0, { status: "saved" });
+    await answer(1, { status: "error" });
+    expect(pressed()).toEqual([ANOTHER]);
+    expect(box()).toHaveValue("Methodist");
   });
 
   it("an answer that comes after the box was opened says nothing, and leaves the box open", async () => {

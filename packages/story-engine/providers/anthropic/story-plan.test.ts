@@ -1,7 +1,6 @@
 import type { z } from "zod";
 import type { MethodInput } from "../../contract";
 import { ideaPrompt, ideasPrompt, PLAN_REFUSED, planPrompt } from "../../prompts";
-import { sampleBook } from "../../sample/book";
 import type { AskReply } from "./ask";
 import { createStoryPlan } from "./story-plan";
 import { playing, recorded } from "./testing";
@@ -48,11 +47,12 @@ const words = (count: number) => Array.from({ length: count }, () => "word").joi
 
 describe("writePlan", () => {
   it("a Bible plan comes with its passage, no value, and two styles", async () => {
+    const { answer } = recorded("plan-bible") as { answer: { plan: string } };
     const { ask, result } = plan(bible, recorded("plan-bible"));
 
     expect((await result).output).toEqual({
       outcome: "ready",
-      plan: sampleBook.storyPlan,
+      plan: answer.plan,
       scriptureRef: "Luke 15:3-7",
       value: null,
       suggestedStyleIds: ["soft-watercolor", "classic-storybook"],
@@ -134,6 +134,11 @@ describe("writePlan", () => {
 });
 
 describe("a passage that is not real", () => {
+  it.each(["plan-bible", "plan-bible-unreal"])("is only in its field, not in the words of the plan (%s)", (name) => {
+    const { answer } = recorded(name) as { answer: { plan: string } };
+    expect(answer.plan).not.toMatch(/\d+:\d+/);
+  });
+
   it("is asked for again, and the second answer is used", async () => {
     const { ask, result } = plan(bible, recorded("plan-bible-unreal"), recorded("plan-bible"));
 

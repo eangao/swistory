@@ -87,14 +87,18 @@ function ChurchBox({
 /** The church the stories follow. A named one saves as it is pressed; a typed one is checked first, so it has a button. */
 export function ChurchSetting({ church }: { church: string | null }) {
   const [saved, setSaved] = useState(church);
-  const [words, setWords] = useState(cardOf(church) === ANOTHER ? (church ?? "") : "");
-  /** "Another church" or its Save was pressed, and no other card since. The box stays open whatever becomes of the words. */
+  const [words, setWords] = useState("");
+  /** "Another church" or its Save was pressed, or words were typed, and no other card since. The box stays open whatever becomes of the words. */
   const [isOpen, setIsOpen] = useState(false);
   const [last, setLast] = useState<Last | null>(null);
   const ask = useAsk();
 
   // A card shows as pressed at once, and what was last saved shows again when it fails.
   const chosen = isOpen ? ANOTHER : cardOf(last?.outcome === "saving" ? last.church : saved);
+
+  const savedWords = cardOf(saved) === ANOTHER ? saved : null;
+  // A box that is there only because its church is the saved one shows that church, never words that were not saved.
+  const shownWords = isOpen ? words : (savedWords ?? words);
 
   async function save(value: string | null) {
     const change: Last = { church: value, outcome: "saving" };
@@ -111,6 +115,7 @@ export function ChurchSetting({ church }: { church: string | null }) {
 
   function choose(id: string) {
     setIsOpen(id === ANOTHER);
+    if (savedWords !== null) setWords(savedWords);
     if (id === ANOTHER) setLast(null);
     else void save(id === SHARED ? null : id);
   }
@@ -129,19 +134,21 @@ export function ChurchSetting({ church }: { church: string | null }) {
       <ChoiceCards label={TITLE} choices={CHOICES} chosen={chosen} onChoose={choose} />
       {chosen === ANOTHER && (
         <ChurchBox
-          words={words}
+          words={shownWords}
           error={error}
           checking={last?.outcome === "saving"}
           takesFocus={isOpen}
           onType={(typed) => {
             setWords(typed);
+            setIsOpen(true);
             // What was said was about the words before.
             setLast(null);
           }}
           onSave={() => {
             // Also when the words are the name of a card: the box would go, and focus with it.
+            setWords(shownWords);
             setIsOpen(true);
-            const name = words.trim();
+            const name = shownWords.trim();
             if (!name) setLast({ outcome: "empty" });
             else void save(name);
           }}

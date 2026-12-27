@@ -8,7 +8,7 @@
   "requestId": "req_recorded_plan_bible_unreal",
   "answer": {
     "outcome": "ready",
-    "plan": "Retell the parable of the lost sheep from Luke 15:3-7 for ages 3 to 5, in 6 short pages. A shepherd cares for one hundred sheep. One sheep is lost, so he leaves the ninety-nine and goes to look for it. He finds it, lifts it onto his shoulders, and carries it home. He asks his friends to be happy with him, for heaven is happy when one person comes back to God. Keep the tone warm and gentle, with nothing frightening.",
+    "plan": "Retell the parable of the lost sheep for ages 3 to 5, in 6 short pages. A shepherd cares for one hundred sheep. One sheep is lost, so he leaves the ninety-nine and goes to look for it. He finds it, lifts it onto his shoulders, and carries it home. He asks his friends to be happy with him, for heaven is happy when one person comes back to God. Keep the tone warm and gentle, with nothing frightening.",
     "scriptureRef": "Luke 15:33-37",
     "suggestedStyleIds": [
       "soft-watercolor",
@@ -25,7 +25,7 @@
     },
     {
       "type": "text",
-      "text": "{\"outcome\":\"ready\",\"plan\":\"Retell the parable of the lost sheep from Luke 15:3-7 for ages 3 to 5, in 6 short pages. A shepherd cares for one hundred sheep. One sheep is lost, so he leaves the ninety-nine and goes to look for it. He finds it, lifts it onto his shoulders, and carries it home. He asks his friends to be happy with him, for heaven is happy when one person comes back to God. Keep the tone warm and gentle, with nothing frightening.\",\"scriptureRef\":\"Luke 15:33-37\",\"suggestedStyleIds\":[\"soft-watercolor\",\"classic-storybook\"],\"nearestRefs\":null,\"reason\":null}"
+      "text": "{\"outcome\":\"ready\",\"plan\":\"Retell the parable of the lost sheep for ages 3 to 5, in 6 short pages. A shepherd cares for one hundred sheep. One sheep is lost, so he leaves the ninety-nine and goes to look for it. He finds it, lifts it onto his shoulders, and carries it home. He asks his friends to be happy with him, for heaven is happy when one person comes back to God. Keep the tone warm and gentle, with nothing frightening.\",\"scriptureRef\":\"Luke 15:33-37\",\"suggestedStyleIds\":[\"soft-watercolor\",\"classic-storybook\"],\"nearestRefs\":null,\"reason\":null}"
     }
   ]
 }

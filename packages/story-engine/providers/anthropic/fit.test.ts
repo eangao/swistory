@@ -110,7 +110,7 @@ describe("askUntilFits", () => {
         "That answer does not fit. What is wrong, with places in lists counted from 0:",
         "- pages.0.text: At most 3 words",
         "- pages.1.text: At most 3 words",
-        "Send the whole answer again with these put right. Keep everything else as it was.",
+        "Send the whole answer again with these put right. Change whatever else has to change with them, and keep the rest as it was.",
       ].join("\n"),
     });
   });

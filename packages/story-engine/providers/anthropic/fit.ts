@@ -53,7 +53,7 @@ const repairMessage = (problems: string[]) =>
   [
     "That answer does not fit. What is wrong, with places in lists counted from 0:",
     ...problems.map((problem) => `- ${problem}`),
-    "Send the whole answer again with these put right. Keep everything else as it was.",
+    "Send the whole answer again with these put right. Change whatever else has to change with them, and keep the rest as it was.",
   ].join("\n");
 
 /** What comes before the first colon. A problem with no colon names no place, so it is the answer's. */

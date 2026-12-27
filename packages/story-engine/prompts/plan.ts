@@ -14,8 +14,10 @@ import {
 
 const BIBLE_TASK = `Turn the grown-up's idea into a story plan for a Bible story book. Answer with one "outcome": "ready", "no_match", or "declined". Fields that the outcome does not use are null.
 
+The Bible here is the 66 books that all churches share. A story from any other book is "no_match".
+
 "ready", when the idea fits a passage of the Bible:
-- "plan": one paragraph of 60 to 110 words; aim at 85. A writer can follow it and a parent can read it. It says which passage the story comes from, who is in it, what happens at the start, in the middle, and at the end, and the tone. It keeps everything the grown-up asked for that is true to the passage.
+- "plan": one paragraph of 60 to 110 words; aim at 85. A writer can follow it and a parent can read it. It says in words which Bible story it is, who is in it, what happens at the start, in the middle, and at the end, and the tone. It keeps everything the grown-up asked for that is true to the passage. Chapter and verse numbers go only in "scriptureRef", never in the plan.
 - "scriptureRef": the one real passage it retells, written like "Luke 15:3-7" or "Genesis 7:1-8:22", with the full English name of the book. The passage is one story, short enough to tell in the number of pages given. When a story runs over many chapters, choose the part that tells it. For Noah, that is a part of Genesis 6 to 9.
 - "suggestedStyleIds": two different ids from the list given, that suit the story and the age.
 
