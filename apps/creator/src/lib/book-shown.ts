@@ -19,7 +19,7 @@ export type BookShown = {
   closingVerse: ClosingVerse | null;
 };
 
-export function hasOpenJob({ making, parts }: BookShown): boolean {
+export function hasOpenJob({ making, parts }: Pick<BookShown, "making" | "parts">): boolean {
   return making?.status === "making" || parts.cover.open !== null || parts.pages.some((page) => page.open !== null);
 }
 

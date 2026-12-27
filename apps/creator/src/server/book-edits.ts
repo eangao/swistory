@@ -26,6 +26,18 @@ export type PassageAnswer =
 
 const NOT_ALLOWED = "These words are not ones we can put in a children's book. Change them and try again.";
 
+/** Why words that were typed cannot go in a book, or null. Throws when they could not be checked. */
+export async function refusalOf(accountId: string, bookId: string, texts: string[]): Promise<string | null> {
+  try {
+    const checks = await Promise.all(texts.map((text) => checkText(accountId, bookId, text)));
+    const refused = checks.find((check) => !check.allowed);
+    return refused ? (refused.reason ?? NOT_ALLOWED) : null;
+  } catch (error) {
+    if (error instanceof ProviderError && error.code === "provider_refused") return NOT_ALLOWED;
+    throw error;
+  }
+}
+
 type Edit<T> = {
   /** What the contract takes for this book. */
   schema: (book: Book) => z.ZodType<T>;
@@ -59,10 +71,8 @@ async function edit<T>(accountId: string, bookId: string, typed: unknown, change
     const early = await whyNot(getDb(), read, change);
     if (early) return { status: early };
 
-    const checks = await Promise.all(texts(asked.data).map((text) => checkText(accountId, read.id, text)));
-    for (const check of checks) {
-      if (!check.allowed) return { status: "refused", reason: check.reason ?? NOT_ALLOWED };
-    }
+    const reason = await refusalOf(accountId, read.id, texts(asked.data));
+    if (reason !== null) return { status: "refused", reason };
 
     return await getDb().transaction(async (tx): Promise<EditAnswer> => {
       const book = await lockBook(tx, read.id, owner);
@@ -73,9 +83,6 @@ async function edit<T>(accountId: string, bookId: string, typed: unknown, change
       return { status: "saved" };
     });
   } catch (error) {
-    if (error instanceof ProviderError && error.code === "provider_refused") {
-      return { status: "refused", reason: NOT_ALLOWED };
-    }
     console.error("Saving a change by hand failed:", errorCodes(error)[0] ?? "unknown");
     return { status: "error" };
   }
