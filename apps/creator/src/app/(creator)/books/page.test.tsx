@@ -11,6 +11,7 @@ import BooksPage from "./page";
 const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
+vi.mock("@/server/create-actions", () => ({ deleteDraft: vi.fn() }));
 vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}), storageEnv: () => null }));
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 
@@ -138,6 +139,19 @@ describe("My books", () => {
       "memory:books/a/cover.png",
       "/sample-files/cover.png",
     ]);
+  });
+});
+
+describe("My books with a draft", () => {
+  it("shows its idea and a Delete, and gives the heading somewhere to put focus after one", async () => {
+    await newBook(await newOwner());
+    await show();
+
+    expect(titles()).toEqual(["the lost sheep story, make it gentle"]);
+    expect(main().getByRole("button", { name: "Delete: the lost sheep story, make it gentle" })).toBeInTheDocument();
+    const heading = main().getByRole("heading", { level: 1 });
+    expect(heading).toHaveAttribute("id", "my-books");
+    expect(heading).toHaveAttribute("tabindex", "-1");
   });
 });
 
