@@ -4,7 +4,9 @@ import type { Adapter } from "../adapter";
 import type { Builders } from "../build-adapter";
 import type { Ask } from "./ask";
 import { createAsk } from "./client";
+import { createFaithfulness } from "./faithfulness";
 import { isAnthropicModel, type AnthropicModel } from "./models";
+import { createRewrite } from "./rewrite";
 import { createScreen } from "./screen";
 import { createStory } from "./story";
 import { createStoryPlan } from "./story-plan";
@@ -22,4 +24,6 @@ export const anthropic: Builders = {
   screen: build(createScreen),
   story_plan: build(createStoryPlan),
   story: build(createStory),
+  rewrite: build(createRewrite),
+  faithfulness: build(createFaithfulness),
 };
