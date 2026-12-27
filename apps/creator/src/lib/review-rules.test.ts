@@ -1,9 +1,11 @@
 import type { JobKind } from "@swistory/shared/db/values";
 import type { BookState } from "@swistory/story-engine/contract";
 import type { PictureView } from "@swistory/story-engine/stages";
+import { shownBook } from "@/testing/shown";
 import type { BookShown } from "./book-shown";
 import {
   approveAllHint,
+  approveCoverHint,
   approveHint,
   canApproveAll,
   canApproveCover,
@@ -359,5 +361,28 @@ it("has words for every refusal to start", () => {
     no_price: "Prices are not set up yet",
     price_changed: "The price of this has changed. Please look at the button again.",
     error: "Something went wrong. Try again.",
+  });
+});
+
+describe("why the cover cannot be approved", () => {
+  it.each<[string, BookShown, boolean, string | null]>([
+    ["nothing is in the way", shownBook(), false, null],
+    ["something is typed", shownBook(), true, "Save what you typed, or put it back, before you approve the cover."],
+    [
+      "a new picture is made",
+      shownBook({ parts: { cover: { open: "cover", failure: null, lastTryFailed: null, newPictureFree: false } } }),
+      false,
+      "You can approve the cover when it is ready.",
+    ],
+    ["there is no art", shownBook({ cover: { art: null, artState: "failed" } }), false, "You can approve the cover once it has a picture."],
+    ["there is no title on it", shownBook({ cover: { titled: null } }), false, "The title is not on the cover yet."],
+    [
+      "its redraw failed",
+      shownBook({ making: { kind: "characters", cover: { state: "failed", picture: null } } }),
+      false,
+      "The cover still shows the old picture. You can approve it once the other pictures are done.",
+    ],
+  ])("when %s", (_, shown, unsaved, hint) => {
+    expect(approveCoverHint(shown, unsaved)).toBe(hint);
   });
 });

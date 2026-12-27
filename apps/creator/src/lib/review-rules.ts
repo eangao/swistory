@@ -115,6 +115,21 @@ export function approveHint(shown: BookShown, pageNumber: number, unsaved: boole
   return "The read-aloud voice of this page is being made. You can approve the page in a moment.";
 }
 
+/** Why the cover cannot be approved now. Null when it can. */
+export function approveCoverHint(shown: BookShown, unsaved: boolean): string | null {
+  if (canApproveCover(shown, unsaved)) return null;
+  const held = coverHeld(shown);
+  if (unsaved) return "Save what you typed, or put it back, before you approve the cover.";
+  if (isHeldBy(held, CHANGING)) return "You can approve the cover when it is ready.";
+  if (!held.ready) return "You can approve the cover once it has a picture.";
+  if (shown.book.cover.titled === null) return "The title is not on the cover yet.";
+  // Its picture in this job failed, and the job may still be carried on.
+  return "The cover still shows the old picture. You can approve it once the other pictures are done.";
+}
+
+/** The title, its place, and a new cover: not while the book is being made, or a job holds the cover. */
+export const canChangeCover = (shown: BookShown) => !isBeingMade(shown) && coverHeld(shown).open === null;
+
 /** Why the whole book cannot be approved now. Null when it can. */
 export function approveAllHint(shown: BookShown, unsaved: boolean): string | null {
   if (canApproveAll(shown, unsaved)) return null;

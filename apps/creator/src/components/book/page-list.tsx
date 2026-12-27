@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { Check, CircleDashed, Clock, TriangleAlert, type LucideIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { cn } from "@swistory/ui/lib/utils";
 import type { BookShown } from "@/lib/book-shown";
@@ -89,7 +88,7 @@ export function PageList({
             // The cover's own screen opens only for a book that is made.
             <span className={ITEM}>{cover}</span>
           ) : (
-            <Link href={`/books/${shown.book.id}/cover` as Route} className={cn(ITEM, PRESSED)}>
+            <Link href={`/books/${shown.book.id}/cover`} className={cn(ITEM, PRESSED)}>
               {cover}
             </Link>
           )}
