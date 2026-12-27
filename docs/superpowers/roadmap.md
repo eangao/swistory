@@ -27,7 +27,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
 | 8 | Create and the story plan | 3 | 3 | Design ready (`specs/2026-12-27-create-design.md`) |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | Design ready (`specs/2026-12-27-review-design.md`) |
-| 10 | Real words | 3 | 5, 6 | To do |
+| 10 | Real words | 3 | 5, 6, 8, 9 | Design ready (`specs/2026-12-27-real-words-design.md`) |
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
 | 13 | Picture credits and payment | 4 | 3, 8, 9 | To do |
@@ -272,10 +272,13 @@ It also shows a stopped book as Stopped in My books, passes the closing verse to
 
 ### 10. Real words
 
-The Anthropic adapters for the story plan, the story, rewrite, and the faithfulness check, with the prompts, Zod parsing with one repair round, declines, and the lookup from item 5 feeding the passage text. Tested on recorded answers; the full real run is item 15.
+The Anthropic adapters for the story plan, the story, rewrite, the faithfulness check, and the safety check on typed text, with the prompts, Zod parsing with one repair round, declines, and the lookup from item 5 feeding the passage text and proving every reference. Tested on recorded answers; the full real run is item 15.
 
-**Owns:** `packages/story-engine/providers/anthropic*`, `packages/story-engine/prompts/`. **Needs:** 5, 6.
-**Terminal:** on the engineer's yes and under a small spending limit, run the sample script once on the real model for each row of the test table in the source documents; the engineer reads a Bible story and a character-building story for faithfulness and for the age band; the cost of each call is in the log. With no yes, say so in the PR and leave it to item 15.
+The grown-up names her church in Settings and her stories follow it; the default is what all churches share (the engineer's call, 2026-12-27). Version 1 is Christian only. A general story with no religion, a label for a book's church, and a reader's switch wait for publishing, after Release 1.
+
+**Owns:** `packages/story-engine/providers/anthropic*`, `packages/story-engine/prompts/`, and the small changes the church needs: one optional input on five provider methods in `packages/story-engine/contract/`, the words stage in `packages/story-engine/stages/`, the setting in `packages/shared/lib/db/account-settings.ts`, the key in `packages/shared/lib/env/`, and in `apps/creator` the Settings line and the Create actions (the design, section 5). **Needs:** 5, 6, 8, 9. In the cloud it is built after item 9 and on top of it.
+**Terminal:** on the engineer's yes and under a small spending limit, run the try-out script once on the real model for each row of the design's table (section 14); the engineer reads a Bible story and a character-building story for faithfulness and for the age band; the cost of each call is printed. In a browser, with the plan and the safety check real: a plan, a decline, no matching passage, the helpers, and the church in Settings. A whole book with real words waits for items 11 and 12. With no yes, say so in the PR and leave it to item 15.
+**Design:** `specs/2026-12-27-real-words-design.md`.
 
 ### 11. Real pictures
 
