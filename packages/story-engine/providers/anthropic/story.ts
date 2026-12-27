@@ -62,7 +62,10 @@ function draftOf({ kind, scriptureRef }: StoryInput, answer: StoryAnswer) {
 async function readStory(input: StoryInput, answer: StoryAnswer): Promise<Read<StoryDraft>> {
   const schema = storyDraftSchemaFor(input);
   const draft = draftOf(input, answer);
-  const problems = problemsOf(schema, draft);
+  // A list over its limit stops the draft's other rules from running, so a copy with both lists cut
+  // is checked too. The set says each thing once.
+  const cut = { ...draft, characters: draft.characters.slice(0, 4), questions: draft.questions.slice(0, 5) };
+  const problems = [...new Set([...problemsOf(schema, draft), ...problemsOf(schema, cut)])];
   if (draft.closingVerseRef !== null) {
     const proof = await proveReference(draft.closingVerseRef, { closing: true });
     if (proof.found) draft.closingVerseRef = proof.reference;

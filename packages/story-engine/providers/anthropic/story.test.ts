@@ -78,6 +78,14 @@ describe("writeStory", () => {
     expect(shape.safeParse(answered("story-bible").answer).success).toBe(true);
   });
 
+  it("the kind and the passage are the input's, whatever the answer says", async () => {
+    const own = changed("story-bible", { kind: "character", scriptureRef: "John 3:16" });
+    const { ask, result } = write(bible, own);
+
+    expect((await result).output).toMatchObject({ kind: "bible", scriptureRef: "Luke 15:3-7" });
+    expect(ask.requests).toHaveLength(1);
+  });
+
   it("a character-building story comes with its value and a tidy closing verse, and no passage", async () => {
     const untidy = changed("story-character", { closingVerseRef: "ephesians 4:25" });
     const { ask, result } = write(character, untidy);
@@ -161,6 +169,40 @@ describe("a story that does not fit", () => {
 
     expect(sentBack(ask)).toEqual(["- pages: This book has 6 pages", "- closingVerseRef: no such verse"]);
     expect(ask.requests).toHaveLength(2);
+  });
+
+  // A list over its limit stops the draft's other rules from running.
+  it.each([
+    ["questions", 6],
+    ["characters", 5],
+  ] as const)("too many %s do not hide a long page or a wrong page count", async (list, count) => {
+    const long = answered("story-long-page").answer;
+    const one = (long[list] as unknown[])[0];
+    const over = changed("story-long-page", {
+      [list]: Array.from({ length: count }, () => one),
+      pages: long.pages.slice(0, 5),
+    });
+    const { ask, result } = write(character, over, recorded("story-character"));
+    await result;
+
+    const lines = sentBack(ask);
+    expect(lines).toHaveLength(3);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(`^- ${list}: `),
+        "- pages: This book has 6 pages",
+        "- pages.3.text: At most 25 words for ages 3-5",
+      ]),
+    );
+  });
+
+  it("a blank page is named once", async () => {
+    const { pages } = answered("story-character").answer;
+    const blank = changed("story-character", { pages: [{ ...pages[0], text: " " }, ...pages.slice(1)] });
+    const { ask, result } = write(character, blank, recorded("story-character"));
+    await result;
+
+    expect(sentBack(ask)).toEqual(["- pages.0.text: Must not be empty"]);
   });
 
   it.each([
