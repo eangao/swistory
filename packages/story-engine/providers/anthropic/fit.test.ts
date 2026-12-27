@@ -144,6 +144,14 @@ describe("askUntilFits", () => {
     expect(error.message).not.toContain("Marigold");
   });
 
+  it("a problem with no place is named the answer's, never whole", async () => {
+    const read = () => ({ output: null, problems: ["Marigold is no such verse"] });
+    const error = await thrownBy(run([answered(good, "req_1"), answered(good, "req_2")], { read }).result);
+
+    expect(error.message).toContain("does not fit at answer,");
+    expect(error.message).not.toContain("Marigold");
+  });
+
   it("no answer twice is invalid_output", async () => {
     const { ask, result } = run([noAnswer("req_1"), noAnswer("req_2")]);
 

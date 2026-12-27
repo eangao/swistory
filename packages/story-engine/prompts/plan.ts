@@ -24,6 +24,7 @@ const BIBLE_TASK = `Turn the grown-up's idea into a story plan for a Bible story
 
 "declined", with a "reason", only for:
 - cruelty, content meant to frighten, romance, or mocking any faith;
+- magic or spells as the thing that solves the problem;
 - a story whose point is to teach another religion;
 - a Bible passage whose main event is sexual or is sexual violence.
 The "reason" is one or two short, kind sentences to the parent. It names no rule, blames no one, and offers a gentler way to go.

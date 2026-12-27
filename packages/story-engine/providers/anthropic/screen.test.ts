@@ -1,5 +1,5 @@
 import { screenPrompt } from "../../prompts";
-import type { AskReply } from "./ask";
+import type { Ask, AskReply } from "./ask";
 import { createScreen } from "./screen";
 import { playing, recorded } from "./testing";
 
@@ -77,6 +77,19 @@ describe("the safety check", () => {
       code: "job_ended",
     });
     expect(ask.requests).toEqual([]);
+  });
+
+  it("the time allowed covers the second try too", async () => {
+    let requests = 0;
+    const ask: Ask = () => {
+      requests += 1;
+      return requests === 1 ? Promise.resolve(answering({ allowed: "no" })) : new Promise(() => {});
+    };
+
+    await expect(createScreen(ask, "claude-haiku-5-5").check({ text }, { timeoutMs: 20 })).rejects.toMatchObject({
+      code: "provider_timeout",
+    });
+    expect(requests).toBe(2);
   });
 
   it("costs its tokens at the model's rates", async () => {

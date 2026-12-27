@@ -56,9 +56,12 @@ const repairMessage = (problems: string[]) =>
     "Send the whole answer again with these put right. Keep everything else as it was.",
   ].join("\n");
 
+/** What comes before the first colon. A problem with no colon names no place, so it is the answer's. */
+const placeOf = (problem: string) => (problem.includes(":") ? problem.split(":")[0]! : "answer");
+
 /** The reasons may quote the answer, so only the places are named. */
 function misfit(what: string, problems: string[]): ProviderError {
-  const places = [...new Set(problems.map((problem) => problem.split(":")[0]))];
+  const places = [...new Set(problems.map(placeOf))];
   const where = places.length > 0 ? `does not fit at ${places.join(", ")}` : "did not come";
   return new ProviderError("invalid_output", `The answer of ${what} ${where}, after asking twice`);
 }
