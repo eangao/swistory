@@ -27,13 +27,13 @@ import type { Place, TitleAnswer } from "@/server/cover-title";
 import { ApprovePart } from "./approve-part";
 import { CostButton } from "./cost-button";
 import { CoverPicture } from "./cover-picture";
-import { UnreachableLine } from "./messages";
+import { BOOK_BUSY, UnreachableLine } from "./messages";
 import { SaveChange } from "./save-change";
 import { useBook, type BookHold } from "./use-book";
+import { useLeaveWarning } from "./use-leave-warning";
 import { usePress } from "./use-press";
 import { useSend } from "./use-send";
 
-const BUSY = "Something is still being made for this book. Try again in a moment.";
 const CHANGED = "This cover changed. Please look again.";
 
 /** Why a new place was not drawn, or null. Without art the choice is saved all the same. */
@@ -44,7 +44,7 @@ function placeTrouble(answer: TitleAnswer | null): string | null {
     case "no_art":
       return null;
     case "busy":
-      return BUSY;
+      return BOOK_BUSY;
     case "changed":
       return CHANGED;
     case "gone":
@@ -57,7 +57,7 @@ function placeTrouble(answer: TitleAnswer | null): string | null {
 /** Where the title sits and whether the reference shows. Each press draws the cover again. */
 function usePlace(hold: BookHold) {
   const { id: bookId, cover } = hold.shown.book;
-  const { working, answer, send } = useSend<TitleAnswer>(hold.refresh);
+  const { working, answer, send, forget } = useSend<TitleAnswer>(hold.refresh);
   const [pressed, setPressed] = useState<Place>(cover);
   // What was pressed shows until the book that is read says what became of it.
   const { titlePosition, showReference } = working ? pressed : cover;
@@ -66,6 +66,7 @@ function usePlace(hold: BookHold) {
     place: { titlePosition, showReference },
     drawing: working,
     trouble: placeTrouble(answer),
+    forget,
     choose(change: Partial<Place>) {
       const next = { titlePosition, showReference, ...change };
       if (next.titlePosition === titlePosition && next.showReference === showReference) return;
@@ -107,12 +108,16 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
   const { id: bookId, kind, state, title: saved } = shown.book;
   const titleId = useId();
   const title = useTypedTitle(saved);
-  const { place, drawing, trouble, choose } = usePlace(hold);
-  const newCover = usePress(hold);
+  const { place, drawing, trouble, forget, choose } = usePlace(hold);
+  const newCover = usePress(hold, BOOK_BUSY);
+  const [savingTitle, setSavingTitle] = useState(false);
+  useLeaveWarning(title.isChanged);
 
   const isHeld = !canChangeCover(shown);
-  // A title that is being drawn by itself, or for a new place, is waited for.
-  const isOff = isHeld || drawing || hold.title === "drawing";
+  // Saving the title draws it too.
+  const isDrawing = drawing || savingTitle;
+  // A title that is being drawn by itself is also waited for.
+  const isOff = isHeld || isDrawing || hold.title === "drawing";
   const failed = lastTryWords(shown, "cover");
   const problem = title.isChanged && !title.value.trim() ? "Write a title for the book" : null;
 
@@ -134,11 +139,14 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
       </div>
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          <CoverPicture hold={hold} />
+          <CoverPicture hold={hold} isDrawing={isDrawing} />
           {failed && <p className="font-bold text-swi-warning-ink">{failed}</p>}
         </div>
         <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
-          {isHeld && <p className="font-bold text-swi-ink-muted">{BUSY}</p>}
+          {/* Always there, so a screen reader hears what is put into it. */}
+          <p role="status" className={isHeld ? "font-bold text-swi-ink-muted" : "sr-only"}>
+            {isHeld ? BOOK_BUSY : null}
+          </p>
           <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor={titleId} className="font-bold">
               Title
@@ -163,7 +171,12 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
               isChanged={title.isChanged}
               canSave={!problem && !drawing && !isHeld}
               changed={CHANGED}
-              save={() => saveBookTitle({ bookId, title: title.value.trim() })}
+              save={() => {
+                forget();
+                return saveBookTitle({ bookId, title: title.value.trim() });
+              }}
+              busy={BOOK_BUSY}
+              onWorking={setSavingTitle}
               onPutBack={title.putBack}
             />
           </div>
@@ -225,7 +238,10 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
             hint={approveCoverHint(shown, title.isChanged)}
             label="Approve cover"
             changed={CHANGED}
-            approve={() => approveCover({ bookId, seen: seenCover(shown) })}
+            approve={() => {
+              forget();
+              return approveCover({ bookId, seen: seenCover(shown) });
+            }}
           />
           {state !== "approved" && (
             <div className="flex flex-col gap-2 border-t-(length:--swi-border-width) border-swi-border pt-4">

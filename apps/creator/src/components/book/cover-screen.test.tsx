@@ -299,3 +299,200 @@ describe("approving the cover", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("This cover changed. Please look again.");
   });
 });
+
+/** Reads the book again, as a picture's new address does, and finds `next`. */
+async function readAgain(next: BookShown) {
+  serverHas(next);
+  await act(async () => void fireEvent.error(screen.getByRole("img")));
+}
+
+const coverJob = { cover: { open: "cover", failure: null, lastTryFailed: null, newPictureFree: false } } as const;
+const busyLine = () => screen.getByText(BUSY);
+const saveTitle = () => button("Save title");
+
+describe("a book that stops being one that can be checked", () => {
+  it.each(["failed", "draft"] as const)("turns every control off with the line when it reads as %s", async (state) => {
+    open(shownBook());
+    const status = screen.getAllByRole("status");
+    await readAgain(shownBook({ book: { state }, time: 2 }));
+
+    expect(busyLine()).toHaveAttribute("role", "status");
+    expect(status).toContain(busyLine());
+    expect(newPicture()).toBeDisabled();
+    expect(approve()).toBeDisabled();
+    expect(top()).toHaveAttribute("aria-disabled", "true");
+    expect(reference()).toHaveAttribute("aria-disabled", "true");
+    expect(titleBox()).toHaveAttribute("readonly");
+  });
+});
+
+describe("while the screen draws", () => {
+  const trouble = () => button("Try again");
+
+  async function failedTitle() {
+    drawCover.mockResolvedValueOnce({ status: "error" });
+    open(shownBook({ cover: { titled: null } }));
+    await screen.findByText("The title could not be put on the cover.");
+  }
+
+  it("holds Try again while a pressed place is drawn", async () => {
+    await failedTitle();
+    drawCover.mockReturnValue(later().promise);
+    await press("Bottom");
+    expect(trouble()).toBeDisabled();
+    await userEvent.click(trouble());
+    expect(drawCover).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds Try again and the place while the title is saved", async () => {
+    await failedTitle();
+    saveBookTitle.mockReturnValue(later().promise);
+    await userEvent.type(titleBox(), " again");
+    await press("Save title");
+
+    expect(trouble()).toBeDisabled();
+    expect(top()).toHaveAttribute("aria-disabled", "true");
+    expect(reference()).toHaveAttribute("aria-disabled", "true");
+    await press("Bottom");
+    await userEvent.click(reference());
+    expect(drawCover).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the switch while it is off", () => {
+  it("sends nothing while a job holds the cover", async () => {
+    open(shownBook({ parts: coverJob }));
+    await userEvent.click(reference());
+    expect(drawCover).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing while the title is drawn by itself", async () => {
+    drawCover.mockReturnValue(later().promise);
+    open(shownBook({ cover: { titled: null } }));
+    await userEvent.click(reference());
+    expect(drawCover).toHaveBeenCalledOnce();
+  });
+
+  it("keeps focus after a press", async () => {
+    drawCover.mockReturnValue(later().promise);
+    open(shownBook());
+    await userEvent.click(reference());
+    expect(drawCover).toHaveBeenCalledOnce();
+    expect(reference()).toHaveFocus();
+    expect(reference()).toHaveAttribute("tabindex", "0");
+  });
+});
+
+describe("saving the title while it cannot be saved", () => {
+  it("is off while a place is drawn", async () => {
+    drawCover.mockReturnValue(later().promise);
+    open(shownBook());
+    await userEvent.type(titleBox(), " again");
+    await press("Bottom");
+    expect(saveTitle()).toBeDisabled();
+  });
+
+  it("is off once the cover is held", async () => {
+    open(shownBook());
+    await userEvent.type(titleBox(), " again");
+    await readAgain(shownBook({ parts: coverJob, time: 2 }));
+    expect(saveTitle()).toBeDisabled();
+  });
+
+  it("shows a newer title when only a space was added to the old one", async () => {
+    open(shownBook());
+    await userEvent.type(titleBox(), " ");
+    await readAgain(shownBook({ book: { title: "Found" }, time: 2 }));
+    expect(titleBox()).toHaveValue("Found");
+  });
+});
+
+describe("busy words and old messages", () => {
+  it("says book, not page, for a new picture and for the title", async () => {
+    open(shownBook());
+    makeNewCover.mockResolvedValue({ status: "busy" });
+    await press(/New cover picture/);
+    expect(screen.getByRole("alert")).toHaveTextContent(BUSY);
+    cleanup();
+
+    open(shownBook());
+    saveBookTitle.mockResolvedValue({ status: "busy" });
+    await userEvent.type(titleBox(), " again");
+    await press("Save title");
+    expect(screen.getByRole("alert")).toHaveTextContent(BUSY);
+  });
+
+  it.each([
+    [
+      "a title save",
+      async () => {
+        await userEvent.type(titleBox(), " again");
+        saveBookTitle.mockReturnValue(later().promise);
+        await press("Save title");
+      },
+    ],
+    [
+      "an approval",
+      async () => {
+        approveCover.mockReturnValue(later().promise);
+        await press("Approve cover");
+      },
+    ],
+  ])("forgets what was said of a place when %s begins", async (_, begin) => {
+    open(shownBook());
+    answers(drawCover, "error");
+    await press("Bottom");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await begin();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("focus on a button that goes off", () => {
+  it("stays on New cover picture once it has started", async () => {
+    open(shownBook());
+    makeNewCover.mockResolvedValue({ status: "started" });
+    serverHas(shownBook({ parts: coverJob }));
+    await press(/New cover picture/);
+
+    expect(newPicture()).toHaveFocus();
+    expect(newPicture()).toHaveAttribute("aria-disabled", "true");
+    expect(newPicture()).not.toBeDisabled();
+    await userEvent.click(newPicture());
+    expect(makeNewCover).toHaveBeenCalledOnce();
+
+    await userEvent.tab();
+    expect(newPicture()).toBeDisabled();
+  });
+
+  it("stays on Save title when the cover becomes held", async () => {
+    open(shownBook());
+    saveBookTitle.mockResolvedValue({ status: "busy" });
+    serverHas(shownBook({ parts: coverJob }));
+    await userEvent.type(titleBox(), " again");
+    await press("Save title");
+
+    expect(saveTitle()).toHaveFocus();
+    expect(saveTitle()).not.toBeDisabled();
+    await userEvent.click(saveTitle());
+    expect(saveBookTitle).toHaveBeenCalledOnce();
+  });
+});
+
+describe("leaving with a title not saved", () => {
+  const leave = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("makes the browser warn only while something is typed", async () => {
+    open(shownBook());
+    expect(leave()).toBe(false);
+    await userEvent.type(titleBox(), " again");
+    expect(leave()).toBe(true);
+    await press("Put back the title");
+    expect(leave()).toBe(false);
+  });
+});

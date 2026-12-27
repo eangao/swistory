@@ -5,6 +5,9 @@ import { START_WORDS } from "@/lib/review-rules";
 
 export type PressAnswer = WorkAnswer | StopAnswer;
 
+/** For a screen of the whole book or its cover, where "this page" would be wrong. */
+export const BOOK_BUSY = "Something is still being made for this book. Try again in a moment.";
+
 /** What is said after a press. Null when it did what was asked. */
 export const PRESS_WORDS: Record<PressAnswer["status"], string | null> = {
   ...START_WORDS,

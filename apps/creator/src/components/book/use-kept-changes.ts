@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { BookView } from "@swistory/story-engine/contract";
 import { MOST_QUESTIONS } from "@/lib/book-limits";
+import { useLeaveWarning } from "./use-leave-warning";
 
 // What a grown-up typed on the review screen and has not saved. It is kept for this tab, so it is
 // still there after another page, another screen, or a reload.
@@ -123,12 +124,7 @@ export function useKeptChanges(book: BookView): {
   const isUnsaved =
     book.pages.some(({ id }) => isPageUnsaved(id)) || !isSameList(changes.questions ?? book.questions, book.questions);
 
-  useEffect(() => {
-    if (!isUnsaved) return;
-    const onClose = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", onClose);
-    return () => window.removeEventListener("beforeunload", onClose);
-  }, [isUnsaved]);
+  useLeaveWarning(isUnsaved);
 
   const savedPage = (pageId: string) => book.pages.find(({ id }) => id === pageId);
   return {

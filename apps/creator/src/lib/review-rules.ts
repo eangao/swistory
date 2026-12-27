@@ -86,16 +86,22 @@ export function firstToCheck(shown: BookShown, after = 0): number | null {
   return inTurn.find(canCheck) ?? null;
 }
 
+/** Ready to check, or approved. A screen left open can read a book that is neither any more. */
+const isMade = ({ book }: BookShown) => book.state === "in_review" || book.state === "approved";
+
+/** A page can also be approved while the rest of the book is still being made. */
+const takesPageApprovals = (shown: BookShown) => isMade(shown) || shown.book.state === "making";
+
 /** Words, labels, and a new picture: not while the book is being made, or a job holds the page. */
 export const canChange = (shown: BookShown, pageNumber: number) =>
-  !isBeingMade(shown) && pageHeld(shown, pageNumber).open === null;
+  isMade(shown) && !isBeingMade(shown) && pageHeld(shown, pageNumber).open === null;
 
 export const canApprovePage = (shown: BookShown, pageNumber: number, unsaved: boolean) =>
-  !unsaved && isAtRest(pageHeld(shown, pageNumber));
+  !unsaved && takesPageApprovals(shown) && isAtRest(pageHeld(shown, pageNumber));
 
 /** Never without the titled picture: a title nobody was shown would be printed. */
 export const canApproveCover = (shown: BookShown, unsaved: boolean) =>
-  !unsaved && shown.book.cover.titled !== null && isAtRest(coverHeld(shown));
+  !unsaved && isMade(shown) && shown.book.cover.titled !== null && isAtRest(coverHeld(shown));
 
 export function canApproveAll(shown: BookShown, unsaved: boolean): boolean {
   const { pages } = shown.book;
@@ -108,6 +114,7 @@ export function approveHint(shown: BookShown, pageNumber: number, unsaved: boole
   if (canApprovePage(shown, pageNumber, unsaved)) return null;
   const held = pageHeld(shown, pageNumber);
   if (unsaved) return "Save what you typed, or put it back, before you approve this page.";
+  if (!takesPageApprovals(shown)) return "You can approve this page when the book is ready to check.";
   if (isHeldBy(held, CHANGING)) return "You can approve this page when it is ready.";
   if (!held.ready) return "You can approve this page once it has a picture.";
   // Its picture in this job failed, and the job may still be carried on.
@@ -121,6 +128,7 @@ export function approveCoverHint(shown: BookShown, unsaved: boolean): string | n
   const held = coverHeld(shown);
   if (unsaved) return "Save what you typed, or put it back, before you approve the cover.";
   if (isHeldBy(held, CHANGING)) return "You can approve the cover when it is ready.";
+  if (!isMade(shown)) return "You can approve the cover when the book is ready to check.";
   if (!held.ready) return "You can approve the cover once it has a picture.";
   if (shown.book.cover.titled === null) return "The title is not on the cover yet.";
   // Its picture in this job failed, and the job may still be carried on.
@@ -128,7 +136,8 @@ export function approveCoverHint(shown: BookShown, unsaved: boolean): string | n
 }
 
 /** The title, its place, and a new cover: not while the book is being made, or a job holds the cover. */
-export const canChangeCover = (shown: BookShown) => !isBeingMade(shown) && coverHeld(shown).open === null;
+export const canChangeCover = (shown: BookShown) =>
+  isMade(shown) && !isBeingMade(shown) && coverHeld(shown).open === null;
 
 /** Why the whole book cannot be approved now. Null when it can. */
 export function approveAllHint(shown: BookShown, unsaved: boolean): string | null {
@@ -163,10 +172,9 @@ export const seenBook = (shown: BookShown): SeenBook => ({ ...seenCover(shown), 
 
 /** Whether the screen has the title drawn on the cover now. */
 export function needsTitle(shown: BookShown): boolean {
-  const { state, cover } = shown.book;
-  const isMade = state === "in_review" || state === "approved";
+  const { cover } = shown.book;
   const { ready, open } = coverHeld(shown);
-  return isMade && ready && open === null && cover.titled === null;
+  return isMade(shown) && ready && open === null && cover.titled === null;
 }
 
 /** Read mode plays any narration that fits the words, in any voice. */

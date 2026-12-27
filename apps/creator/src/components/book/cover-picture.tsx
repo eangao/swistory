@@ -7,7 +7,16 @@ import { ShownPicture } from "./page-picture";
 import type { BookHold } from "./use-book";
 
 /** The cover as it will be read: with its title on it, never the picture without. */
-export function CoverPicture({ hold, className }: { hold: BookHold; className?: string }) {
+export function CoverPicture({
+  hold,
+  isDrawing,
+  className,
+}: {
+  hold: BookHold;
+  /** The screen is having the title drawn: no second try then. */
+  isDrawing?: boolean;
+  className?: string;
+}) {
   const { shown, title, onPictureError } = hold;
   const { cover, title: name } = shown.book;
   const isTitleMissing = cover.titled === null && cover.artState === "ready" && title !== "failed";
@@ -26,18 +35,18 @@ export function CoverPicture({ hold, className }: { hold: BookHold; className?: 
         onPictureError={onPictureError}
         className={className}
       />
-      <TitleTrouble hold={hold} />
+      <TitleTrouble hold={hold} isDrawing={isDrawing} />
     </div>
   );
 }
 
 /** The title could not be drawn on the cover, and nothing can be approved without it. */
-export function TitleTrouble({ hold: { title, drawTitle } }: { hold: BookHold }) {
+export function TitleTrouble({ hold: { title, drawTitle }, isDrawing }: { hold: BookHold; isDrawing?: boolean }) {
   if (title !== "failed") return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Alert>The title could not be put on the cover.</Alert>
-      <Button size="sm" variant="outline" onClick={drawTitle}>
+      <Button size="sm" variant="outline" disabled={isDrawing} onClick={drawTitle}>
         Try again
       </Button>
     </div>

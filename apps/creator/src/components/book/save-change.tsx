@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
 import { Spinner } from "@/components/create/spinner";
@@ -8,10 +8,11 @@ import { START_WORDS } from "@/lib/review-rules";
 import type { EditAnswer } from "@/server/book-edits";
 import type { BookHold } from "./use-book";
 import { useFocusAfter } from "./use-focus-after";
+import { useKeepsFocus } from "./use-keeps-focus";
 import { useSend } from "./use-send";
 
 /** Why words were not saved, or null. */
-function troubleOf(answer: EditAnswer | null, changed: string): string | null {
+function troubleOf(answer: EditAnswer | null, changed: string, busy: string): string | null {
   switch (answer?.status) {
     case undefined:
     case "saved":
@@ -19,7 +20,7 @@ function troubleOf(answer: EditAnswer | null, changed: string): string | null {
     case "refused":
       return answer.reason;
     case "busy":
-      return START_WORDS.busy;
+      return busy;
     case "error":
       return START_WORDS.error;
     default:
@@ -41,6 +42,8 @@ export function SaveChange({
   changed,
   save,
   onPutBack,
+  busy = START_WORDS.busy,
+  onWorking,
 }: {
   /** Names the buttons: "Save words", "Put back the words". */
   what: "words" | "label" | "questions" | "title";
@@ -54,6 +57,10 @@ export function SaveChange({
   changed: string;
   save: () => Promise<EditAnswer>;
   onPutBack: () => void;
+  /** Said when a job holds what was to be saved. */
+  busy?: string;
+  /** Told when a save begins and ends. Must be the same function at every draw. */
+  onWorking?: (working: boolean) => void;
 }) {
   const { working, answer, send, forget } = useSend<EditAnswer>(refresh);
   const [isPutBack, setIsPutBack] = useState(false);
@@ -61,7 +68,9 @@ export function SaveChange({
   const isSaved = answer?.status === "saved" && !isChanged;
   const isStale = answer?.status === "look_again" || answer?.status === "gone";
   // Once nothing is left to save, only a book that changed is still news.
-  const trouble = isChanged || isStale ? troubleOf(answer, changed) : null;
+  const trouble = isChanged || isStale ? troubleOf(answer, changed, busy) : null;
+
+  useEffect(() => onWorking?.(working), [onWorking, working]);
 
   let status: string | null = null;
   if (working) status = "Saving...";
@@ -122,14 +131,15 @@ function Buttons({
   onPutBack: () => void;
 }) {
   const part = useFocusAfter(focusAfter);
+  const keepsFocus = useKeepsFocus(working);
 
   return (
     <div ref={part} className="flex flex-wrap gap-2">
-      {/* It keeps focus while it works, so what is said next is heard from here. */}
+      {/* It keeps focus while it works, and if it goes off afterwards, so what is said next is heard from here. */}
       <Button
         size="sm"
         disabled={working || !canSave}
-        focusableWhenDisabled={working}
+        {...keepsFocus}
         onClick={onSave}
         className="data-disabled:opacity-50"
       >

@@ -13,7 +13,11 @@ const SHOWN_BY_THE_BOOK: readonly PressAnswer["status"][] = ["look_again", "no_p
 const looksOf = (shown: BookShown) => JSON.stringify(shown, (name, value: unknown) => (name === "url" ? undefined : value));
 
 /** One button that starts work on a book, or stops it. The button then shows the price of now. */
-export function usePress({ shown, refresh }: Pick<BookHold, "shown" | "refresh">): {
+export function usePress(
+  { shown, refresh }: Pick<BookHold, "shown" | "refresh">,
+  /** Said when something holds what was to be made. */
+  busy = PRESS_WORDS.busy,
+): {
   working: boolean;
   /** What to say by the button. */
   trouble: string | null;
@@ -29,5 +33,7 @@ export function usePress({ shown, refresh }: Pick<BookHold, "shown" | "refresh">
   }
 
   const isShown = answer !== null && SHOWN_BY_THE_BOOK.includes(answer.status) && looksOf(shown) !== pressedOn;
-  return { working, trouble: answer && !isShown ? PRESS_WORDS[answer.status] : null, press };
+  let trouble: string | null = null;
+  if (answer && !isShown) trouble = answer.status === "busy" ? busy : PRESS_WORDS[answer.status];
+  return { working, trouble, press };
 }

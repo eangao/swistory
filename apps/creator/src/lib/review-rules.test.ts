@@ -11,6 +11,7 @@ import {
   canApproveCover,
   canApprovePage,
   canChange,
+  canChangeCover,
   coverLabel,
   firstToCheck,
   isPictureComing,
@@ -384,5 +385,22 @@ describe("why the cover cannot be approved", () => {
     ],
   ])("when %s", (_, shown, unsaved, hint) => {
     expect(approveCoverHint(shown, unsaved)).toBe(hint);
+  });
+});
+
+describe.each(["failed", "draft"] as const)("a book that reads as %s", (state) => {
+  const read = shownBook({ book: { state } });
+
+  it("takes no change and no approval", () => {
+    expect(canChange(read, 1)).toBe(false);
+    expect(canChangeCover(read)).toBe(false);
+    expect(canApprovePage(read, 1, false)).toBe(false);
+    expect(canApproveCover(read, false)).toBe(false);
+    expect(canApproveAll(read, false)).toBe(false);
+  });
+
+  it("says why", () => {
+    expect(approveHint(read, 1, false)).toBe("You can approve this page when the book is ready to check.");
+    expect(approveCoverHint(read, false)).toBe("You can approve the cover when the book is ready to check.");
   });
 });

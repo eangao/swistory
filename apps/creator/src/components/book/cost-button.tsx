@@ -7,6 +7,7 @@ import { Spinner } from "@/components/create/spinner";
 import { pressWords } from "@/lib/making-words";
 import { START_WORDS } from "@/lib/review-rules";
 import type { BookCost } from "@/server/book-costs";
+import { useKeepsFocus } from "./use-keeps-focus";
 
 /** A button that starts work, with what it costs. Off when no price row says. */
 export function CostButton({
@@ -31,14 +32,15 @@ export function CostButton({
   const noteId = useId();
   const shownCost = free ? null : cost;
   const isPriced = free || cost !== null;
+  const keepsFocus = useKeepsFocus(working);
 
   return (
     <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
-      {/* It keeps focus while it works, so what is said next is heard from here. */}
+      {/* It keeps focus while it works, and if it goes off afterwards, so what is said next is heard from here. */}
       <Button
         {...look}
         disabled={disabled || working || !isPriced}
-        focusableWhenDisabled={working}
+        {...keepsFocus}
         aria-describedby={isPriced ? undefined : noteId}
         onClick={() => onPress(shownCost)}
         className={cn("max-w-full py-2 leading-tight text-balance whitespace-normal data-disabled:opacity-50", className)}
