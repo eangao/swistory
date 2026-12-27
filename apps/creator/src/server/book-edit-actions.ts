@@ -5,6 +5,7 @@ import { z } from "zod";
 import { PAGE_COUNTS } from "@swistory/shared/db/values";
 import { coverSchema, MAX_CHARACTERS, tapTargetSchema } from "@swistory/story-engine/contract";
 import type { SeenBook, SeenCover, SeenPage } from "@swistory/story-engine/store";
+import { MOST_QUESTIONS, TAP_LABEL_LETTERS } from "@/lib/book-limits";
 import { approveAllOf, approveCoverOf, approvePageOf, type ApproveAnswer } from "./approvals";
 import {
   passageOf,
@@ -49,11 +50,10 @@ const drawSchema = z.object({ bookId: z.uuid(), place: z.object(placeShape).opti
 const bookSchema = z.object({ bookId: z.uuid() });
 const onPageShape = { bookId: z.uuid(), pageId: z.uuid() };
 const wordsSchema = z.object({ ...onPageShape, text: z.string().max(MAX_CHARACTERS.pageText) });
-// The most `tapLabel` takes.
-const labelSchema = z.object({ ...onPageShape, label: z.string().max(80) });
+const labelSchema = z.object({ ...onPageShape, label: z.string().max(TAP_LABEL_LETTERS) });
 const questionsSchema = z.object({
   bookId: z.uuid(),
-  questions: z.array(z.string().max(MAX_CHARACTERS.question)).max(5),
+  questions: z.array(z.string().max(MAX_CHARACTERS.question)).max(MOST_QUESTIONS),
 });
 const titleSchema = z.object({ bookId: z.uuid(), title: z.string().max(MAX_CHARACTERS.title) });
 

@@ -5,13 +5,11 @@ import { MAX_CHARACTERS } from "@swistory/story-engine/contract";
 import { Button } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
 import { TextBox } from "@/components/create/text-box";
+import { MOST_QUESTIONS } from "@/lib/book-limits";
 import { saveBookQuestions } from "@/server/book-edit-actions";
 import { SaveChange } from "./save-change";
 import type { BookHold } from "./use-book";
 import type { KeptChanges } from "./use-kept-changes";
-
-/** The most a book may have. */
-const MOST = 5;
 
 /** The end of the book: the closing verse, and the questions to talk about. */
 export function LastPage({ hold, kept, lookOnly }: { hold: BookHold; kept: KeptChanges; lookOnly: boolean }) {
@@ -96,7 +94,7 @@ function Questions({ hold, kept, lookOnly }: { hold: BookHold; kept: KeptChanges
           />
         </div>
       ))}
-      {questions.length < MOST && (
+      {questions.length < MOST_QUESTIONS && (
         <Button
           variant="outline"
           disabled={lookOnly}

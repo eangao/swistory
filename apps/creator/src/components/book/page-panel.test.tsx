@@ -257,7 +257,7 @@ describe("the approval", () => {
     await press("Approve this page");
     noButton("Approve this page");
     expect(words()).toHaveAccessibleName("Words on page 1");
-    expect(document.activeElement).toHaveTextContent("Approved");
+    expect(screen.getByText("Approved", { selector: "[role=status]" })).toHaveFocus();
 
     await press("Next page to check");
     expect(screen.getByRole("heading", { name: "Page 2" })).toHaveFocus();

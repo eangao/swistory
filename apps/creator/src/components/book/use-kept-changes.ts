@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { BookView } from "@swistory/story-engine/contract";
+import { MOST_QUESTIONS } from "@/lib/book-limits";
 
 // What a grown-up typed on the review screen and has not saved. It is kept for this tab, so it is
 // still there after another page, another screen, or a reload.
@@ -14,8 +15,7 @@ const keyOf = (bookId: string) => `swistory:review:${bookId}`;
 const keptSchema = z.object({
   words: z.record(z.string(), z.string()),
   labels: z.record(z.string(), z.string()),
-  // The most a book may have.
-  questions: z.array(z.string()).max(5).nullable(),
+  questions: z.array(z.string()).max(MOST_QUESTIONS).nullable(),
 });
 
 const isNothing = ({ words, labels, questions }: Changes) =>

@@ -9,11 +9,12 @@ export function useFocusAfter(next: RefObject<HTMLElement | null>): RefObject<HT
   const part = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = part.current;
-    const after = next.current;
-    // Runs while the part is still on the page.
-    return () => {
-      if (element?.contains(document.activeElement)) after?.focus();
+    // Runs while the part is still on the page. `next` is looked up only then: where it is drawn after
+    // the part, it is not there yet when the part comes.
+    const moveOn = () => {
+      if (element?.contains(document.activeElement)) next.current?.focus();
     };
+    return moveOn;
   }, [next]);
   return part;
 }

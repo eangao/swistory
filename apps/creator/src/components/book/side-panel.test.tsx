@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BookShown } from "@/lib/book-shown";
-import { approveAll, later, readBook, resetActions, serverHas } from "@/testing/book-actions";
+import { approveAll, later, readBook, resetActions, savePageWords, serverHas } from "@/testing/book-actions";
 import { BOOK_ID, fileAt, shownBook } from "@/testing/shown";
 import { BookScreen } from "./book-screen";
 
@@ -83,7 +83,8 @@ describe("Approve all", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("This book changed. Please look again.");
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("Newer words")).toBeInTheDocument();
-    expect(document.activeElement).toContainElement(screen.getByRole("alert"));
+    // The line round the alert, which is there before it.
+    expect(screen.getByRole("alert").parentElement).toHaveFocus();
     await press(ALL);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -102,12 +103,77 @@ describe("Approve all", () => {
     expect(box).toHaveFocus();
   });
 
-  it("closes the question when something is typed", async () => {
+  describe("closes the question for good when something is typed", () => {
+    const box = () => screen.getByRole("textbox", { name: "Words on page 1" });
+    const isClosed = () => expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    beforeEach(async () => {
+      open(shownBook());
+      await press(ALL);
+      await userEvent.type(box(), "!");
+      isClosed();
+      expect(button(ALL)).toBeDisabled();
+    });
+
+    it("and taken away again", async () => {
+      await userEvent.type(box(), "{Backspace}");
+      isClosed();
+      expect(button(ALL)).toBeEnabled();
+      expect(box()).toHaveFocus();
+    });
+
+    it("and saved", async () => {
+      const slow = later();
+      savePageWords.mockReturnValue(slow.promise);
+      await press("Save words");
+      box().focus();
+      serverHas(shownBook({ page: { text: "The words of page 1.!" } }));
+      await act(async () => slow.give({ status: "saved" }));
+      isClosed();
+      expect(button(ALL)).toBeEnabled();
+      expect(box()).toHaveFocus();
+    });
+
+    it("and put back", async () => {
+      await press("Put back the words");
+      isClosed();
+      expect(button(ALL)).toBeEnabled();
+      expect(screen.getByText("Put back")).toHaveFocus();
+    });
+  });
+
+  it("closes the question for good when a poll brings a job, and leaves focus alone", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     open(shownBook());
     await press(ALL);
-    await userEvent.type(screen.getByRole("textbox", { name: "Words on page 1" }), " More");
-    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "Words on page 1" });
+    // A picture that does not load has the book read again.
+    serverHas(shownBook({ part: { open: "narration" } }));
+    await act(async () => void fireEvent.error(screen.getByRole("img", { name: "The picture on page 1" })));
     expect(button(ALL)).toBeDisabled();
+    box.focus();
+    serverHas(shownBook());
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(button(ALL)).toBeEnabled();
+    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    expect(box).toHaveFocus();
+    vi.useRealTimers();
+  });
+
+  it("does not take focus when the button is drawn anew after the question was dismissed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    open(shownBook());
+    await press(ALL);
+    await press("Not yet");
+    const box = screen.getByRole("textbox", { name: "Words on page 1" });
+    const picture = () => screen.getByRole("img", { name: "The picture on page 1" });
+    serverHas(shownBook({ book: { state: "approved" } }));
+    await act(async () => void fireEvent.error(picture()));
+    expect(screen.getByRole("link", { name: "Read the book" })).toBeInTheDocument();
+    box.focus();
+    await userEvent.type(box, "!");
+    expect(button(ALL)).toBeInTheDocument();
+    expect(box).toHaveFocus();
+    vi.useRealTimers();
   });
 
   it.each<[string, Parameters<typeof shownBook>[0], string]>([

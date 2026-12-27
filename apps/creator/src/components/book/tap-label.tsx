@@ -3,15 +3,12 @@
 import { useId } from "react";
 import { countWords } from "@swistory/story-engine/contract";
 import { Input } from "@swistory/ui/components/input";
+import { TAP_LABEL_LETTERS, TAP_LABEL_WORDS } from "@/lib/book-limits";
 import { canChange, START_WORDS } from "@/lib/review-rules";
 import { savePageTapLabel } from "@/server/book-edit-actions";
 import { SaveChange } from "./save-change";
 import type { BookHold } from "./use-book";
 import type { KeptChanges } from "./use-kept-changes";
-
-/** The contract's limits of a tap label. */
-const MOST_WORDS = 4;
-const MOST_LETTERS = 80;
 
 /** What the child is asked to tap. Only the words: the object and its spot stay as they are. */
 export function TapLabel({
@@ -35,7 +32,7 @@ export function TapLabel({
 
   let problem: string | null = null;
   if (isChanged && !label) problem = "Write what the child taps";
-  else if (isChanged && countWords(label) > MOST_WORDS) problem = "At most four words";
+  else if (isChanged && countWords(label) > TAP_LABEL_WORDS) problem = "At most four words";
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -46,7 +43,7 @@ export function TapLabel({
       <Input
         id={id}
         value={typed}
-        maxLength={MOST_LETTERS}
+        maxLength={TAP_LABEL_LETTERS}
         readOnly={lookOnly}
         aria-invalid={problem ? true : undefined}
         aria-describedby={`${id}-problem`}

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { creditKind, PAGE_COUNTS } from "@swistory/shared/db/values";
 import { characterSchema } from "@swistory/story-engine/contract";
+import { MOST_CHARACTERS } from "@/lib/book-limits";
 import type { BookShown } from "@/lib/book-shown";
 import { readShown } from "./book-shown";
 import {
@@ -45,8 +46,7 @@ const charactersSchema = z.object({
         description: z.string().trim().pipe(characterSchema.shape.description),
       }),
     )
-    // The most characters a book may have.
-    .max(4),
+    .max(MOST_CHARACTERS),
   shownCost,
 });
 

@@ -20,14 +20,7 @@ const WIDE = "min-h-13 w-full py-2 text-center leading-tight whitespace-normal";
 
 /** "Approve all and open book". It asks first, and sends everything as it is shown. */
 export function ApproveAll({ hold, unsaved }: { hold: BookHold; unsaved: boolean }) {
-  const { shown } = hold;
-  const { id: bookId, state } = shown.book;
-  const hintId = useId();
-  const said = useRef<HTMLDivElement>(null);
-  const question = useQuestion();
-  const { working, answer, send, forget } = useSend<ApproveAnswer>(hold.refresh);
-  const trouble = approveTrouble(answer, "This book changed. Please look again.");
-  const hint = approveAllHint(shown, unsaved);
+  const { id: bookId, state } = hold.shown.book;
 
   if (state === "approved" && !unsaved) {
     return (
@@ -36,6 +29,23 @@ export function ApproveAll({ hold, unsaved }: { hold: BookHold; unsaved: boolean
       </Link>
     );
   }
+  // By itself, so that it starts anew, with nothing open, when it takes the link's place.
+  return <AskForAll hold={hold} unsaved={unsaved} />;
+}
+
+function AskForAll({ hold, unsaved }: { hold: BookHold; unsaved: boolean }) {
+  const { shown } = hold;
+  const bookId = shown.book.id;
+  const hintId = useId();
+  const said = useRef<HTMLDivElement>(null);
+  const question = useQuestion();
+  const { working, answer, send, forget } = useSend<ApproveAnswer>(hold.refresh);
+  const trouble = approveTrouble(answer, "This book changed. Please look again.");
+  const hint = approveAllHint(shown, unsaved);
+  const canApprove = canApproveAll(shown, unsaved);
+
+  // Closed, not hidden: it would come back by itself, and take focus from where the grown-up works.
+  if (question.isOpen && !canApprove) question.close({ quietly: true });
 
   async function approve() {
     const ended = await send(() => approveAll({ bookId, seen: seenBook(shown) }), { status: "error" });
@@ -50,12 +60,12 @@ export function ApproveAll({ hold, unsaved }: { hold: BookHold; unsaved: boolean
       <div ref={said} tabIndex={-1} className="rounded-swi-field outline-none">
         {trouble && <Alert>{trouble}</Alert>}
       </div>
-      {question.isOpen && canApproveAll(shown, unsaved) ? (
+      {question.isOpen ? (
         <Asking focusAfter={said} working={working} onConfirm={approve} onDismiss={() => question.close()} />
       ) : (
         <Button
           {...question.opener}
-          disabled={!canApproveAll(shown, unsaved)}
+          disabled={working || !canApprove}
           aria-describedby={hint ? hintId : undefined}
           onClick={() => {
             forget();
