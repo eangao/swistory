@@ -16,6 +16,8 @@ export const accountSettingsSchema = z.object({
   movement: z.boolean().default(true),
   tapSounds: z.boolean().default(true),
   autoPageTurn: z.boolean().default(false),
+  /** The family's church, in the grown-up's words. Null: only what all churches share. */
+  church: z.string().trim().min(1).max(CHURCH_MAX).nullable().default(null),
 });
 
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;

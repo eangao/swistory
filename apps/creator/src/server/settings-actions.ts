@@ -6,10 +6,14 @@ import { z } from "zod";
 import { getDb } from "@swistory/shared/db";
 import { accountSettingsSchema, type AccountSettings } from "@swistory/shared/db/account-settings";
 import { accounts } from "@swistory/shared/db/schema";
+import { ProviderError } from "@swistory/story-engine/providers";
+import { CHURCH_REFUSED, NAMED_CHURCHES } from "@/lib/church-choices";
 import { JESUS_CHOICES, VOICE_CHOICES } from "@/lib/setting-choices";
 import { errorCodes, requireAccount } from "./gate";
+import { checkText } from "./plan";
 
 export type SettingChange = { field: keyof AccountSettings; value: unknown };
+export type SettingAnswer = { status: "saved" } | { status: "error" } | { status: "refused"; reason: string };
 
 const changeSchema = z.object({ field: accountSettingsSchema.keyof(), value: z.unknown() });
 
@@ -29,11 +33,32 @@ function readChange(input: unknown): Partial<AccountSettings> | null {
   return { [field]: value.data };
 }
 
+/** A typed church goes into what the writer is asked, so it is checked first. Null when it may be saved. */
+async function checkChurch(accountId: string, church: string): Promise<Exclude<SettingAnswer, { status: "saved" }> | null> {
+  try {
+    const safety = await checkText(accountId, null, church);
+    return safety.allowed ? null : { status: "refused", reason: safety.reason ?? CHURCH_REFUSED };
+  } catch (error) {
+    if (error instanceof ProviderError && error.code === "provider_refused") {
+      return { status: "refused", reason: CHURCH_REFUSED };
+    }
+    console.error("Checking a church failed:", errorCodes(error)[0] ?? "unknown");
+    return { status: "error" };
+  }
+}
+
 /** Saves one setting and leaves the others as they are. */
-export async function saveSetting(input: SettingChange): Promise<{ status: "saved" } | { status: "error" }> {
+export async function saveSetting(input: SettingChange): Promise<SettingAnswer> {
   const { id } = await requireAccount();
   const change = readChange(input);
   if (!change) return { status: "error" };
+
+  const { church } = change;
+  if (church && !NAMED_CHURCHES.some((name) => name === church)) {
+    // Before the transaction: no lock is held while the check is out.
+    const stopped = await checkChurch(id, church);
+    if (stopped) return stopped;
+  }
 
   try {
     await getDb().transaction(async (tx) => {

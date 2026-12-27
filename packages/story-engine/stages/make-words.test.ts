@@ -1,4 +1,4 @@
-import { providerCalls } from "@swistory/shared/db/schema";
+import { accounts, providerCalls } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import { lookUpPassage } from "../bible";
 import type { Book, MethodInput, StoryDraft } from "../contract";
@@ -15,6 +15,9 @@ const world = openWorld();
 const read = async (book: Book) => (await getBook(world.db, book.id))!;
 const answer = <T>(output: T) => async () => ({ output, costUsd: 0, providerRequestId: null });
 const LONG = "word ".repeat(26).trim();
+
+const setChurch = (church: string) =>
+  world.db.update(accounts).set({ settings: { church } }).where(eq(accounts.id, world.accountId));
 
 async function start(book: Book, parts: Progress["parts"], adapters: Overrides["adapters"] = {}) {
   const ctx = await startedRun(world, book, { kind: parts[0]!.kind === "words" ? "page_words" : "book", progress: { parts } });
@@ -203,5 +206,66 @@ describe("a page's new words", () => {
     expect(await makePart(ctx, words)).toBe("failed");
     expect((await progress()).parts).toEqual([{ ...words, state: "failed", code }]);
     expect(await read(book)).toEqual(book);
+  });
+});
+
+describe("the family's church", () => {
+  const story = newPart("story");
+  const check = newPart("check");
+  const words = newPart("words", 3);
+  const kinds = [
+    ["bible", {}],
+    ["character", honestyChoices],
+  ] as const;
+  const inputs = (rows: { capability: string; request: unknown }[]) =>
+    Object.fromEntries(rows.map(({ capability, request }) => [capability, (request as { input: object }).input]));
+
+  it.each(kinds)("is given to the story and to a rewrite, and never to the check (%s)", async (kind, choices) => {
+    await setChurch("Catholic");
+    const written = await start(await draftBook(world, choices), [story, check]);
+    expect(await makePart(written.ctx, story)).toBe("done");
+    expect(inputs(await written.calls()).story).toMatchObject({ kind, church: "Catholic" });
+
+    const rewritten = await start(await wholeBook(world, { choices }), [words]);
+    expect(await makePart(rewritten.ctx, words)).toBe("done");
+    const { rewrite, faithfulness } = inputs(await rewritten.calls());
+    expect(rewrite).toMatchObject({ kind, church: "Catholic" });
+    if (kind === "bible") expect(faithfulness).toHaveProperty("pages");
+    expect(faithfulness ?? {}).not.toHaveProperty("church");
+  });
+
+  it("is not given to the check that follows a story", async () => {
+    await setChurch("Catholic");
+    const { ctx, calls } = await start(await writtenBook(world), [check]);
+    expect(await makePart(ctx, check)).toBe("done");
+    const { faithfulness } = inputs(await calls());
+    expect(faithfulness).toHaveProperty("pages");
+    expect(faithfulness).not.toHaveProperty("church");
+  });
+
+  it.each(kinds)("is left out when there is none (%s)", async (_, choices) => {
+    const written = await start(await draftBook(world, choices), [story]);
+    await makePart(written.ctx, story);
+    const rewritten = await start(await wholeBook(world, { choices }), [words]);
+    await makePart(rewritten.ctx, words);
+    const asked = { ...inputs(await written.calls()), ...inputs(await rewritten.calls()) };
+    for (const each of [asked.story, asked.rewrite]) {
+      expect(each).toHaveProperty("kind");
+      expect(each).not.toHaveProperty("church");
+    }
+  });
+
+  it("is the one set now, not the one the story was written with", async () => {
+    await setChurch("Catholic");
+    const book = await draftBook(world, honestyChoices);
+    const written = await start(book, [story]);
+    await makePart(written.ctx, story);
+    expect(inputs(await written.calls()).story).toMatchObject({ church: "Catholic" });
+
+    await setChurch("Iglesia ni Cristo");
+    const page = newPart("words", 1);
+    const rewritten = await start(await read(book), [page]);
+    expect(await makePart(rewritten.ctx, page)).toBe("done");
+    expect(inputs(await rewritten.calls()).rewrite).toMatchObject({ church: "Iglesia ni Cristo" });
   });
 });

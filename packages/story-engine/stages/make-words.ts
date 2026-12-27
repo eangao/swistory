@@ -1,3 +1,6 @@
+import { accountSettingsSchema } from "@swistory/shared/db/account-settings";
+import { accounts } from "@swistory/shared/db/schema";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { lookUpPassage } from "../bible";
 import { pageTextFor, storyDraftSchemaFor, type Book, type FaithfulnessNote, type Page } from "../contract";
@@ -22,11 +25,18 @@ async function passageOf(book: Book): Promise<{ scriptureRef: string; passageTex
   return { scriptureRef, passageText: passage.text };
 }
 
+/** The owner's church as it is now, since it may change while a job runs. No key when there is none. */
+async function churchOf({ deps }: PartContext, book: Book): Promise<{ church?: string }> {
+  const [owner] = await deps.db.select({ settings: accounts.settings }).from(accounts).where(eq(accounts.id, book.ownerId));
+  const { church } = accountSettingsSchema.parse(owner?.settings ?? {});
+  return church === null ? {} : { church };
+}
+
 export async function makeStory(ctx: PartContext, book: Book): Promise<Made> {
   const { kind, storyPlan: plan, ageBand, pageCount } = book;
   const passage = kind === "bible" ? await passageOf(book) : { scriptureRef: null, passageText: null };
-  const answer = await withTries(ctx, "story.writeStory", () =>
-    callProvider(ctx, "story", "writeStory", { kind, plan, ageBand, pageCount, ...passage }),
+  const answer = await withTries(ctx, "story.writeStory", async () =>
+    callProvider(ctx, "story", "writeStory", { kind, plan, ageBand, pageCount, ...passage, ...(await churchOf(ctx, book)) }),
   );
   const draft = fitting(storyDraftSchemaFor(book), answer, "story.writeStory");
   return {
@@ -67,8 +77,8 @@ export async function makeWords(ctx: PartContext, book: Book, page: Page): Promi
   const { kind, ageBand } = book;
   const { pageNumber } = page;
   const pages = book.pages.map((each) => each.text);
-  const answer = await withTries(ctx, "rewrite.rewritePage", () =>
-    callProvider(ctx, "rewrite", "rewritePage", { kind, ageBand, pages, pageNumber }),
+  const answer = await withTries(ctx, "rewrite.rewritePage", async () =>
+    callProvider(ctx, "rewrite", "rewritePage", { kind, ageBand, pages, pageNumber, ...(await churchOf(ctx, book)) }),
   );
   const text = fitting(pageTextFor(ageBand), answer.text, "rewrite.rewritePage");
   const rewritten = pages.map((each, index) => (index === pageNumber - 1 ? text : each));

@@ -1,4 +1,4 @@
-import { accountSettingsSchema } from "./account-settings";
+import { accountSettingsSchema, CHURCH_MAX } from "./account-settings";
 
 describe("account settings", () => {
   it("an empty column reads as every default, so a new setting needs no migration", () => {
@@ -9,6 +9,7 @@ describe("account settings", () => {
       movement: true,
       tapSounds: true,
       autoPageTurn: false,
+      church: null,
     });
   });
 
@@ -22,5 +23,18 @@ describe("account settings", () => {
 
   it("refuses a translation the lookup does not have", () => {
     expect(accountSettingsSchema.safeParse({ translation: "niv" }).success).toBe(false);
+  });
+
+  it("keeps a church as it was typed, without the spaces around it", () => {
+    expect(accountSettingsSchema.parse({ church: " Catholic " }).church).toBe("Catholic");
+    expect(accountSettingsSchema.parse({ church: "a".repeat(CHURCH_MAX) }).church).toHaveLength(80);
+    expect(accountSettingsSchema.parse({ church: null }).church).toBeNull();
+  });
+
+  it.each([
+    ["only spaces", "   "],
+    ["81 characters", "a".repeat(81)],
+  ])("refuses a church of %s", (_, church) => {
+    expect(accountSettingsSchema.safeParse({ church }).success).toBe(false);
   });
 });
