@@ -59,7 +59,7 @@ npm run making -- <command>                       # from the repo root; no comma
 - `goTo()` works by throwing. Never call it inside a `try` that catches everything.
 - A database error's message quotes the values of the query. Log only `errorCodes(error)[0]`.
 - React empties a `<form action={...}>` after the action. A form with controlled fields sends from `onSubmit` in `startTransition` (see `src/components/consent-form.tsx`).
-- Call a server action whose answer may take long through `useAsk()` (`src/components/use-ask.ts`), never awaited inside a transition: React would hold every link on the page until the answer. Expect the answer late: drop it when what it was asked for has changed.
+- Call a server action whose answer may take long through `useAsk()` (`src/components/use-ask.ts`), never awaited inside a transition: React would hold every link on the page until the answer. Expect the answer late, and decide which changes make it useless: a change of the kind of story drops a plan or an idea, a change of the age does not. A late answer never takes focus from where the grown-up now works.
 - Saving a draft renders `/create` again while the grown-up types. So `CreateScreen` reads `draft` once and has no `key` made from it: a new key would throw away what was typed since.
 - A live region (`role="status"`) is on the page before its text, empty and `sr-only` until then. Some screen readers skip one that arrives with its words.
 - `buttonVariants({ className })` only joins the classes. To change a button's look on a link, use `cn(buttonVariants({ ... }), "...")`.

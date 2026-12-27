@@ -71,36 +71,24 @@ function ReplaceQuestion({
   onReplace,
   onKeep,
 }: {
-  offer: Offer | null;
+  offer: Offer;
   onReplace: (offer: Offer) => void;
   onKeep: (offer: Offer) => void;
 }) {
   return (
-    <div
-      className={
-        offer
-          ? "flex flex-col gap-3 rounded-swi-field border-(length:--swi-border-width) border-swi-accent-border bg-swi-accent-tint p-4"
-          : "contents"
-      }
-    >
-      {/* Always there, so a screen reader hears what is put into it. */}
-      <div role="status" className={offer ? "flex flex-col gap-1 wrap-anywhere" : "sr-only"}>
-        {offer && (
-          <>
-            <p className="font-bold">Replace your idea?</p> <p>{offer.idea}</p>
-          </>
-        )}
+    <div className="flex flex-col gap-3 rounded-swi-field border-(length:--swi-border-width) border-swi-accent-border bg-swi-accent-tint p-4">
+      <div className="flex flex-col gap-1 wrap-anywhere">
+        <p className="font-bold">Replace your idea?</p>
+        <p>{offer.idea}</p>
       </div>
-      {offer && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => onReplace(offer)}>
-            Replace it
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onKeep(offer)}>
-            Keep mine
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => onReplace(offer)}>
+          Replace it
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => onKeep(offer)}>
+          Keep mine
+        </Button>
+      </div>
     </div>
   );
 }
@@ -115,7 +103,8 @@ export function IdeaHelpers({
   kind: StoryKind;
   ageBand: AgeBand;
   idea: string;
-  onFill: (idea: string) => void;
+  /** `goThere` is false when the grown-up is busy somewhere else on the page. */
+  onFill: (idea: string, goThere: boolean) => void;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -154,19 +143,29 @@ export function IdeaHelpers({
     if (!answer || request !== lastRequest.current) return null;
     const failed = answer.status === "error" ? helper : null;
     setHelp((now) => ({ ...now, working: null, failed, said: null }));
+    // The panel may have been closed meanwhile.
+    if (failed) setOpen(true);
     return answer;
   }
 
   /** Fills an empty box at once. Words in it are asked about first. */
-  function fill(offer: Offer) {
-    const free = !box.current.trim() || box.current === offer.idea;
-    setHelp((now) => ({ ...now, offer: free ? null : offer }));
-    if (free) onFill(offer.idea);
+  function fill(offer: Offer, goThere: boolean) {
+    if (box.current.trim() && box.current !== offer.idea) {
+      setHelp((now) => ({ ...now, offer, said: `Replace your idea? ${offer.idea}` }));
+      setOpen(true);
+      return;
+    }
+    setHelp((now) => ({ ...now, offer: null, said: goThere ? null : "Your idea is ready" }));
+    onFill(offer.idea, goThere);
   }
 
   async function writeFromChips(opener: HTMLElement) {
     const answer = await work("chips", () => writeIdeaFromChips({ kind, ageBand, chips }));
-    if (answer?.status === "ready") fill({ from: "chips", idea: answer.idea, opener });
+    if (answer?.status !== "ready") return;
+    // Focus moves only if nobody took it elsewhere, or the next keys typed there would land in the
+    // idea. Safari leaves it on nothing after a tap.
+    const waiting = document.activeElement === opener || document.activeElement === document.body;
+    fill({ from: "chips", idea: answer.idea, opener }, waiting);
   }
 
   async function inspire() {
@@ -181,23 +180,25 @@ export function IdeaHelpers({
 
   const { working, failed, offer, ideas, said } = help;
   const noChips = Object.keys(chips).length === 0;
-  const question = (from: Helper) => (
-    <ReplaceQuestion
-      offer={offer?.from === from ? offer : null}
-      onReplace={(taken) => {
-        setHelp((now) => ({ ...now, offer: null }));
-        onFill(taken.idea);
-      }}
-      onKeep={({ opener }) => {
-        // The question goes away, and focus would go with it.
-        opener.focus();
-        setHelp((now) => ({ ...now, offer: null }));
-      }}
-    />
-  );
+  const question = (from: Helper) =>
+    offer?.from === from && (
+      <ReplaceQuestion
+        offer={offer}
+        onReplace={(taken) => {
+          setHelp((now) => ({ ...now, offer: null, said: null }));
+          onFill(taken.idea, true);
+        }}
+        onKeep={({ opener }) => {
+          // The question goes away, and focus would go with it.
+          opener.focus();
+          setHelp((now) => ({ ...now, offer: null, said: null }));
+        }}
+      />
+    );
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      {/* Always there, and outside the panel, so a screen reader hears what is put into it. */}
       <p role="status" className="sr-only">
         {said}
       </p>
@@ -260,7 +261,7 @@ export function IdeaHelpers({
             <button
               key={index}
               type="button"
-              onClick={(event) => fill({ from: "ideas", idea: one, opener: event.currentTarget })}
+              onClick={(event) => fill({ from: "ideas", idea: one, opener: event.currentTarget }, true)}
               className="min-h-swi-touch cursor-pointer rounded-swi-field border-(length:--swi-border-width) border-swi-border bg-swi-surface-soft px-3.5 py-3 text-left outline-none wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid disabled:cursor-default disabled:opacity-50"
             >
               {one}

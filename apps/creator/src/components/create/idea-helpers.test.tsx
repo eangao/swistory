@@ -252,13 +252,17 @@ describe("a box that has words", () => {
     noQuestion();
   });
 
-  it("has a region for the question on the page before it is asked", async () => {
+  it("has a region for the question on the page before it is asked, also when the panel is closed", async () => {
     show("mine");
     await press("Inspire me");
-    const regions = screen.getAllByRole("status");
+    const region = screen.getByRole("status");
+    expect(region.closest("section")).toBeNull();
     await press(three[0]!);
 
-    expect(regions).toContain(screen.getByText("Replace your idea?").closest('[role="status"]'));
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region).toHaveTextContent(`Replace your idea? ${three[0]}`);
+    await press("Keep mine");
+    expect(region).toBeEmptyDOMElement();
   });
 });
 
@@ -317,6 +321,25 @@ describe("while a helper works", () => {
     await idea.answer({ status: "ready", idea: written });
 
     expect(onFill).not.toHaveBeenCalled();
+  });
+});
+
+describe("a panel closed on a phone while a helper works", () => {
+  it.each<[string, IdeaAnswer]>([
+    ["a question", { status: "ready", idea: written }],
+    ["a failure", { status: "error" }],
+  ])("opens again for %s", async (_, given) => {
+    const idea = later<IdeaAnswer>();
+    writeIdeaFromChips.mockReturnValueOnce(idea.promise);
+    show("mine");
+    await press("Help me write an idea");
+    await press("Esther");
+    await userEvent.click(writeButton());
+    await press("Help me write an idea");
+    expect(button("Help me write an idea")).toHaveAttribute("aria-expanded", "false");
+    await idea.answer(given);
+
+    expect(button("Help me write an idea")).toHaveAttribute("aria-expanded", "true");
   });
 });
 

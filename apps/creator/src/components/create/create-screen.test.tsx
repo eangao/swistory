@@ -424,6 +424,16 @@ describe("changing the choices of a plan", () => {
     expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
 
+  it("has a region for that note on the page before it is said", async () => {
+    await askReady();
+    const regions = screen.getAllByRole("status");
+    await press("3 to 5");
+
+    const note = screen.getByText(/^This plan was written for/);
+    expect(regions).toContain(note.closest('[role="status"]'));
+    expect(note.parentElement!.closest('[role="status"] [role="status"]')).toBeNull();
+  });
+
   it("removes the plan with a change of kind, and turns the start off", async () => {
     await askReady();
     await press(/^Character-building story/);
@@ -455,6 +465,39 @@ describe("the helpers", () => {
     expect(ideaBox()).toHaveValue("A lost lamb");
     expect(ideaBox()).toHaveFocus();
     expect(writeButton()).toBeEnabled();
+  });
+
+  it("fill the box but leave the focus with a grown-up who works on the plan", async () => {
+    const idea = later<IdeaAnswer>();
+    writeIdeaFromChips.mockReturnValueOnce(idea.promise);
+    show({ draft });
+    await userEvent.clear(ideaBox());
+    await press("Esther");
+    await press("Write the idea for me");
+    await userEvent.type(planBox(), " One is");
+    await idea.answer({ status: "ready", idea: "Esther is brave." });
+    expect(planBox()).toHaveFocus();
+    expect(announced()).toContain("Your idea is ready");
+    await userEvent.keyboard(" lost.");
+
+    expect(planBox()).toHaveValue("A shepherd counts his sheep. One is lost.");
+    expect(ideaBox()).toHaveValue("Esther is brave.");
+  });
+
+  it.each([
+    ["the button", () => {}],
+    ["nothing, as Safari leaves it after a tap", () => (document.activeElement as HTMLElement).blur()],
+  ])("go to the idea they wrote when the focus is still on %s", async (_, leave) => {
+    const idea = later<IdeaAnswer>();
+    writeIdeaFromChips.mockReturnValueOnce(idea.promise);
+    show();
+    await press("Esther");
+    await press("Write the idea for me");
+    leave();
+    await idea.answer({ status: "ready", idea: "Esther is brave." });
+
+    expect(ideaBox()).toHaveFocus();
+    expect(announced()).not.toContain("Your idea is ready");
   });
 
   it("save a new idea with the plan that stands", async () => {

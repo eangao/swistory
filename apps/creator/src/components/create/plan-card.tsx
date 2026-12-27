@@ -34,6 +34,7 @@ function PlanEditor({
   const id = useId();
   const refused = useRef<HTMLDivElement>(null);
   const empty = !plan.text.trim();
+  const note = outOfDate && plan.writtenFor ? outOfDateNote(plan.writtenFor) : null;
 
   // The start button is far below, so the reason is brought to the grown-up.
   useEffect(() => {
@@ -72,9 +73,16 @@ function PlanEditor({
           {refusal.reason}
         </Alert>
       )}
-      {outOfDate && plan.writtenFor && (
-        <div className="flex flex-col gap-3 rounded-swi-field bg-swi-surface p-3">
-          <Alert tone="notice">{outOfDateNote(plan.writtenFor)}</Alert>
+      <div className={note ? "flex flex-col gap-3 rounded-swi-field bg-swi-surface p-3" : "contents"}>
+        {/* Always there, so a screen reader hears what is put into it. The notice itself is then no status. */}
+        <div role="status" className={note ? undefined : "sr-only"}>
+          {note && (
+            <Alert tone="notice" role={undefined}>
+              {note}
+            </Alert>
+          )}
+        </div>
+        {note && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => onWrite()}>
               Write it again
@@ -83,8 +91,8 @@ function PlanEditor({
               Keep this plan
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={() => onWrite()}>
           Try another version

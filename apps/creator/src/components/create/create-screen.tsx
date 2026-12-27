@@ -123,9 +123,9 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
             kind={state.kind}
             ageBand={state.ageBand}
             idea={state.idea}
-            onFill={(idea) => {
+            onFill={(idea, goThere) => {
               dispatch({ type: "idea", idea });
-              ideaBox.current?.focus();
+              if (goThere) ideaBox.current?.focus();
             }}
           />
         </div>
