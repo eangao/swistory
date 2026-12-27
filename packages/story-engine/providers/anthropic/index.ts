@@ -1,0 +1,21 @@
+import { anthropicApiKey } from "@swistory/shared/env";
+import type { Capability } from "../../contract";
+import type { Adapter } from "../adapter";
+import type { Builders } from "../build-adapter";
+import type { Ask } from "./ask";
+import { createAsk } from "./client";
+import { isAnthropicModel, type AnthropicModel } from "./models";
+import { createScreen } from "./screen";
+
+// The key is read at the first call, so an adapter can be built with none set.
+const ask = createAsk({ apiKey: anthropicApiKey });
+
+const build =
+  <C extends Capability>(create: (ask: Ask, model: AnthropicModel) => Adapter<C>) =>
+  (model: string) =>
+    isAnthropicModel(model) ? create(ask, model) : null;
+
+/** What this provider can do, for PROVIDERS in `build-adapter.ts`. */
+export const anthropic: Builders = {
+  screen: build(createScreen),
+};

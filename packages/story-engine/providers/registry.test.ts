@@ -62,3 +62,33 @@ describe("it fails closed", () => {
     expect(resolveProvider("picture_check", env).provider).toBe("mock");
   });
 });
+
+describe("the words service, with no key set", () => {
+  const models = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
+  const capabilities: Capability[] = ["screen"];
+
+  beforeEach(() => {
+    vi.stubEnv("ANTHROPIC_API_KEY", undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(capabilities.flatMap((name) => models.map((model) => [name, model] as const)))(
+    "%s builds on %s",
+    (name, model) => {
+      const adapter = resolveProvider(name, { [names[name]]: `anthropic:${model}` });
+      expect(adapter).toMatchObject({ capability: name, provider: "anthropic", model });
+    },
+  );
+
+  it("a model that is not in the table is an error naming the variable", () => {
+    const env = { PROVIDER_SCREEN: "anthropic:claude-opus-4-8" };
+    expect(() => resolveProvider("screen", env)).toThrow(/^PROVIDER_SCREEN /);
+  });
+
+  it("a capability it does not have is an error naming the variable", () => {
+    const env = { PROVIDER_PICTURE: "anthropic:claude-opus-5-6" };
+    expect(() => resolveProvider("picture", env)).toThrow(/^PROVIDER_PICTURE /);
+  });
+});
