@@ -13,8 +13,8 @@ import { startNarration } from "./making";
 import { checkText } from "./plan";
 
 // What a grown-up changes by hand: a page's words and tap label, the questions, and the title. Each
-// is checked for safety with no transaction open, then saved under the book's lock, unless a job
-// holds that part of the book. And the passage a Bible story comes from, to read beside it.
+// is checked for safety with no transaction open, then saved under the book's lock. Nothing is saved
+// while a job holds that part of the book. And the passage a Bible story comes from, to read beside it.
 
 export type EditAnswer =
   | { status: "refused"; reason: string }
@@ -39,15 +39,25 @@ type Edit<T> = {
   write: (tx: Db, book: Book, value: T) => Promise<unknown>;
 };
 
+/** Why nothing can be saved over `book` as it is now, or null. */
+async function whyNot<T>(db: Db, book: Book, { isThere, isHeld }: Edit<T>): Promise<"look_again" | "busy" | null> {
+  const isMade = book.state === "in_review" || book.state === "approved";
+  if (!isMade || (isThere && !isThere(book))) return "look_again";
+  const parts = await getOpenParts({ db }, { accountId: book.ownerId, bookId: book.id });
+  return !parts || isHeld(parts, book) ? "busy" : null;
+}
+
 async function edit<T>(accountId: string, bookId: string, typed: unknown, change: Edit<T>): Promise<EditAnswer> {
-  const { schema, texts, isThere = () => true, isHeld, write } = change;
+  const { schema, texts, write } = change;
   const owner = { ownerId: accountId };
   try {
     const read = await getBook(getDb(), bookId, owner);
     if (!read) return { status: "gone" };
     const asked = schema(read).safeParse(typed);
     if (!asked.success) return { status: "error" };
-    if (!isThere(read)) return { status: "look_again" };
+    // Looked at now, so that nothing is checked for a save that cannot happen, and again under the lock.
+    const early = await whyNot(getDb(), read, change);
+    if (early) return { status: early };
 
     const checks = await Promise.all(texts(asked.data).map((text) => checkText(accountId, read.id, text)));
     for (const check of checks) {
@@ -57,10 +67,8 @@ async function edit<T>(accountId: string, bookId: string, typed: unknown, change
     return await getDb().transaction(async (tx): Promise<EditAnswer> => {
       const book = await lockBook(tx, read.id, owner);
       if (!book) return { status: "gone" };
-      const isMade = book.state === "in_review" || book.state === "approved";
-      if (!isMade || !isThere(book)) return { status: "look_again" };
-      const parts = await getOpenParts({ db: tx }, { accountId, bookId: book.id });
-      if (!parts || isHeld(parts, book)) return { status: "busy" };
+      const late = await whyNot(tx, book, change);
+      if (late) return { status: late };
       await write(tx, book, asked.data);
       return { status: "saved" };
     });

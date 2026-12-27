@@ -9,6 +9,7 @@ import { openTestDb, testDb } from "@/testing/db";
 import { bookFiles } from "./book-files";
 import { passageOf, saveQuestions, saveTapLabel, saveTitle, saveWords } from "./book-edits";
 import { drawTitle } from "./cover-title";
+import { startNarration } from "./making";
 import { checkText } from "./plan";
 
 const triggerRuns = { start: vi.fn(), cancel: vi.fn(), look: vi.fn() };
@@ -27,6 +28,15 @@ vi.mock("@/trigger/runs", async (original) => ({
 vi.mock("./plan", async (original) => {
   const real = await original<typeof import("./plan")>();
   return { ...real, checkText: vi.fn(real.checkText) };
+});
+
+vi.mock("./making", async (original) => {
+  const real = await original<typeof import("./making")>();
+  return { ...real, startNarration: vi.fn(real.startNarration) };
+});
+vi.mock("@swistory/story-engine/bible", async (original) => {
+  const real = await original<typeof import("@swistory/story-engine/bible")>();
+  return { ...real, lookUpPassage: vi.fn(real.lookUpPassage) };
 });
 
 openTestDb();
@@ -142,15 +152,24 @@ describe("saveWords", () => {
   });
 
   it.each(["page_picture", "page_words", "narration"] as const)(
-    "is busy while a %s job holds the page, and not for another page's",
+    "is busy while a %s job holds the page, and checks nothing",
+    async (kind) => {
+      const { accountId, book, pageId } = await own();
+      await holdPage(book.id, kind, 1);
+
+      expect(await saveWords(accountId, book.id, pageId, "A monster.")).toEqual({ status: "busy" });
+      expect(checkText).not.toHaveBeenCalled();
+      expect((await page(book.id)).text).toBe(book.pages[0]!.text);
+    },
+  );
+
+  it.each(["page_picture", "page_words", "narration"] as const)(
+    "saves while a %s job holds another page",
     async (kind) => {
       const { accountId, book, pageId } = await own();
       await holdPage(book.id, kind, 2);
 
       expect(await saveWords(accountId, book.id, pageId, "New words.")).toEqual({ status: "saved" });
-
-      await holdPage(book.id, kind, 1);
-      expect(await saveWords(accountId, book.id, pageId, "Other words.")).toEqual({ status: "busy" });
       expect((await page(book.id)).text).toBe("New words.");
     },
   );
@@ -173,6 +192,23 @@ describe("saveWords", () => {
     expect((await page(book.id)).text).toBe(book.pages[0]!.text);
   });
 
+  it("asks for another look when the book starts being made while the words are checked", async () => {
+    const { accountId, book, pageId } = await own();
+    await whileChecking(() => setState(book.id, "making"));
+
+    expect(await saveWords(accountId, book.id, pageId, "New words.")).toEqual({ status: "look_again" });
+  });
+
+  it("is saved all the same, with a code and nothing more in the log, when the voice throws", async () => {
+    const { accountId, book, pageId } = await own();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(startNarration).mockRejectedValueOnce(Object.assign(new Error("its words"), { code: "ECONNRESET" }));
+
+    expect(await saveWords(accountId, book.id, pageId, "New words.")).toEqual({ status: "saved" });
+    expect((await page(book.id)).text).toBe("New words.");
+    expect(logged.mock.calls).toEqual([["Starting a page's voice failed:", "ECONNRESET"]]);
+  });
+
   it("answers gone for another account, and checks nothing", async () => {
     const { book, pageId } = await own();
 
@@ -186,7 +222,8 @@ describe("saveWords", () => {
 
     expect(await saveWords(accountId, book.id, other.pages[0]!.id, "New words.")).toEqual({ status: "look_again" });
     await setState(book.id, "making");
-    expect(await saveWords(accountId, book.id, pageId, "New words.")).toEqual({ status: "look_again" });
+    expect(await saveWords(accountId, book.id, pageId, "A monster.")).toEqual({ status: "look_again" });
+    expect(checkText).not.toHaveBeenCalled();
     expect((await page(other.id)).text).toBe(other.pages[0]!.text);
   });
 });
@@ -216,6 +253,7 @@ describe("saveTapLabel", () => {
     await holdPage(book.id, "page_picture", 1);
 
     expect(await saveTapLabel(accountId, book.id, pageId, "the sheep")).toEqual({ status: "busy" });
+    expect(checkText).not.toHaveBeenCalled();
     expect((await page(book.id)).tapTarget).toEqual(book.pages[0]!.tapTarget);
   });
 });
@@ -261,7 +299,9 @@ describe("saveQuestions", () => {
     expect(await saveQuestions(accountId, book.id, ["Who?"])).toEqual({ status: "saved" });
 
     await holdCharacters(book.id);
+    vi.mocked(checkText).mockClear();
     expect(await saveQuestions(accountId, book.id, ["Why?"])).toEqual({ status: "busy" });
+    expect(checkText).not.toHaveBeenCalled();
     expect((await read(book.id)).questions).toEqual(["Who?"]);
   });
 });
@@ -297,12 +337,33 @@ describe("saveTitle", () => {
     expect(await read(book.id)).toMatchObject({ title: "The Lost Lamb", cover: { titled: null } });
   });
 
+  it("keeps the old title and its picture when the safety check refuses", async () => {
+    const { accountId, book } = await own("approved");
+
+    expect(await saveTitle(accountId, book.id, "The Monster")).toEqual({ status: "refused", reason: REFUSED });
+    expect(await read(book.id)).toMatchObject({
+      title: book.title,
+      state: "approved",
+      cover: { titled: book.cover.titled },
+    });
+  });
+
+  it("is busy while the characters are redrawn", async () => {
+    const { accountId, book } = await own();
+    await holdCharacters(book.id);
+
+    expect(await saveTitle(accountId, book.id, "The Lost Lamb")).toEqual({ status: "busy" });
+    expect(checkText).not.toHaveBeenCalled();
+    expect((await read(book.id)).title).toBe(book.title);
+  });
+
   it("is busy while the cover is being made, and takes no title too long", async () => {
     const { accountId, book } = await own();
 
     expect(await saveTitle(accountId, book.id, "a".repeat(121))).toEqual({ status: "error" });
     await holdCover(book.id);
     expect(await saveTitle(accountId, book.id, "The Lost Lamb")).toEqual({ status: "busy" });
+    expect(checkText).not.toHaveBeenCalled();
     expect((await read(book.id)).title).toBe(book.title);
   });
 });
@@ -320,6 +381,22 @@ describe("passageOf", () => {
       text: passage.text,
       absent: passage.absent,
     });
+  });
+
+  it("has none when the lookup finds nothing", async () => {
+    const { accountId, book } = await own();
+    vi.mocked(lookUpPassage).mockResolvedValueOnce({ found: false, reason: "no_such_verse", otherVersion: null });
+
+    expect(await passageOf(accountId, book.id)).toEqual({ status: "not_found" });
+  });
+
+  it("answers an error, with a code and nothing more in the log, when the lookup throws", async () => {
+    const { accountId, book } = await own();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(lookUpPassage).mockRejectedValueOnce(new Error("its words"));
+
+    expect(await passageOf(accountId, book.id)).toEqual({ status: "error" });
+    expect(logged.mock.calls).toEqual([["Reading a passage failed:", "unknown"]]);
   });
 
   it("has none for a character-building story, or for another account", async () => {
