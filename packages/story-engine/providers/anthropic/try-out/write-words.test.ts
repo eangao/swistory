@@ -1,12 +1,13 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lookUpPassage } from "../../../bible";
 import type { Ask, AskReply } from "../ask";
 import { createAsk } from "../client";
+import type { AnthropicModel } from "../models";
 import { playing, recorded } from "../testing";
 import { TRY_OUT_IDEAS, type TryOutIdea } from "./ideas";
-import { writeWords } from "./write-words";
+import { readArguments, writeWords } from "./write-words";
 
 // Ages 3 to 5, so that the recorded stories of 6 pages fit.
 const bible: TryOutIdea = { idea: "The lost sheep", kind: "bible", ageBand: "3-5", expect: "Ready" };
@@ -28,15 +29,19 @@ afterAll(async () => {
 });
 
 let runs = 0;
-async function write(ask: Ask, ideas: TryOutIdea[]) {
-  const folder = join(parent, String(++runs), "new");
+async function write(
+  ask: Ask,
+  ideas: TryOutIdea[],
+  folder = join(parent, String(++runs), "new"),
+  model: AnthropicModel = "claude-opus-5-6",
+) {
   const said: string[] = [];
-  const done = writeWords({ folder, ask, model: "claude-opus-5-6", ideas, say: (line) => said.push(line) });
+  const done = writeWords({ folder, ask, model, ideas, say: (line) => said.push(line) });
   const files = async () => {
     const names = (await readdir(folder)).sort();
     return Promise.all(names.map(async (name) => ({ name, text: await readFile(join(folder, name), "utf8") })));
   };
-  return { done, said, files };
+  return { folder, done, said, files };
 }
 
 const noAnswer = (name: string): AskReply => {
@@ -86,7 +91,7 @@ it("says each call's model, tokens, and cost, the running cost, and the total", 
   expect(said).toContain("claude-opus-5-6, 1180 tokens in, 640 out, $0.0175");
   expect(said).toContain("claude-opus-5-6, 1720 tokens in, 3150 out, $0.0699");
   expect(run.said.filter((line) => line.startsWith("So far:"))).toEqual(["So far: $0.1049", "So far: $0.1174"]);
-  expect(run.said.at(-1)).toBe("Total: $0.1174");
+  expect(run.said.at(-1)).toBe("Total: $0.1174. Calls that failed with no answer are not counted in it.");
 });
 
 it("asks for no check of a character-building story, and writes its closing verse", async () => {
@@ -157,7 +162,7 @@ it("stops at the first idea when no key is set", async () => {
   const files = await run.files();
   expect(files).toHaveLength(1);
   expect(files[0]!.text).toContain("provider_error: ANTHROPIC_API_KEY is not set");
-  expect(run.said.at(-1)).toBe("Total: $0.0000");
+  expect(run.said.at(-1)).toContain("Total: $0.0000");
 });
 
 it("has the design's ten ideas, the Mary one run with a church and with none", async () => {
@@ -177,7 +182,60 @@ it("has the design's ten ideas, the Mary one run with a church and with none", a
   await run.done;
   const names = (await run.files()).map(({ name }) => name);
   expect(names).toEqual([
-    "01-mary-helps-a-girl-who-is-afraid-catholic.md",
-    "02-mary-helps-a-girl-who-is-afraid.md",
+    "01-mary-helps-a-girl-who-is-afraid-catholic-claude-opus-5-6.md",
+    "02-mary-helps-a-girl-who-is-afraid-claude-opus-5-6.md",
   ]);
+});
+
+it("asks nothing when a file it would write is already there", async () => {
+  const declined = recorded("plan-declined");
+  const two = [bible, { ...bible, idea: "A scary one" }];
+  const first = await write(playing(declined, declined), two);
+  await first.done;
+  const [kept, second] = await first.files();
+  // Only the second idea's file is left, and it still stops the run before the first call.
+  await rm(join(first.folder, kept!.name));
+  await writeFile(join(first.folder, second!.name), "paid for");
+
+  const ask = playing();
+  const again = await write(ask, two, first.folder);
+  await expect(again.done).rejects.toThrow(`${second!.name} is already there`);
+  expect(ask.requests).toHaveLength(0);
+  expect(await again.files()).toEqual([{ name: second!.name, text: "paid for" }]);
+});
+
+it("writes another model's run beside the first", async () => {
+  const declined = recorded("plan-declined");
+  const first = await write(playing(declined), [bible]);
+  await first.done;
+  const other = await write(playing(declined), [bible], first.folder, "claude-haiku-5-5");
+  await other.done;
+
+  expect((await other.files()).map(({ name }) => name)).toEqual([
+    "01-the-lost-sheep-claude-haiku-5-5.md",
+    "01-the-lost-sheep-claude-opus-5-6.md",
+  ]);
+});
+
+describe("the arguments", () => {
+  it("takes a folder, and Opus when no model is named", () => {
+    expect(readArguments(["out"])).toEqual({ folder: "out", model: "claude-opus-5-6" });
+    expect(readArguments(["out", "claude-haiku-5-5"])).toEqual({ folder: "out", model: "claude-haiku-5-5" });
+  });
+
+  it.each([
+    ["nothing", []],
+    ["an empty folder", [""]],
+    ["--help", ["--help"]],
+    ["-h", ["-h"]],
+    ["a flag before a model", ["--dry-run", "claude-haiku-5-5"]],
+    ["a model and no folder", ["claude-haiku-5-5"]],
+    ["a model where the folder goes", ["claude-haiku-5-5", "out"]],
+    ["a model not in the table", ["out", "no-such-model"]],
+    ["an empty model", ["out", ""]],
+    ["a flag after the folder", ["out", "--help"]],
+    ["a third argument", ["out", "claude-haiku-5-5", "more"]],
+  ])("shows the help for %s", (_, args) => {
+    expect(readArguments(args)).toBeNull();
+  });
 });

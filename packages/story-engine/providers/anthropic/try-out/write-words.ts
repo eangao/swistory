@@ -2,7 +2,7 @@
 // real calls that cost money. From the repo root:
 //   npx tsx --env-file=apps/creator/.env.local packages/story-engine/providers/anthropic/try-out/write-words.ts <folder> [model]
 // Nothing it writes is committed.
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { anthropicApiKey } from "@swistory/shared/env";
@@ -86,20 +86,34 @@ async function tryIdea(ask: Ask, model: AnthropicModel, idea: TryOutIdea, lines:
   lines.push("## Notes", ...(notes.length > 0 ? notes.map((n) => `- Page ${n.pageNumber}: ${n.note}`) : ["None"]));
 }
 
-const fileName = ({ idea, church }: TryOutIdea, index: number) => {
-  const slug = `${idea} ${church ?? ""}`
+/** A file of an earlier run that this one would write over. It was paid for. */
+class AlreadyThere extends Error {}
+
+const fileName = ({ idea, church }: TryOutIdea, index: number, model: AnthropicModel) => {
+  const slug = `${idea} ${church ?? ""} ${model}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   return `${String(index + 1).padStart(2, "0")}-${slug}.md`;
 };
 
+const isThere = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
 /**
  * One Markdown file for each idea. A `provider_error` is a bad key or setting, which would fail every
- * idea, so it is thrown on; any other failure is written down and the next idea runs.
+ * idea, so it is thrown on; any other failure is written down and the next idea runs. Nothing is
+ * asked when one of the files is already there.
  */
 export async function writeWords({ folder, ask, model, ideas, say }: Options): Promise<{ costUsd: number }> {
   await mkdir(folder, { recursive: true });
+  const paths = ideas.map((idea, index) => join(folder, fileName(idea, index, model)));
+  for (const path of paths) {
+    if (await isThere(path)) throw new AlreadyThere(`${path} is already there. Name another folder.`);
+  }
   let costUsd = 0;
   // Counted at each call, so that the calls of an idea that fails are counted too.
   const counted: Ask = async (request) => {
@@ -129,18 +143,27 @@ export async function writeWords({ folder, ask, model, ideas, say }: Options): P
       say(failure);
       if (error.code === "provider_error") stop = error;
     }
-    await writeFile(join(folder, fileName(idea, index)), `${lines.join("\n\n")}\n`);
+    await writeFile(paths[index]!, `${lines.join("\n\n")}\n`);
     if (stop) break;
     say(`So far: ${dollars(costUsd)}`);
   }
 
-  say(`Total: ${dollars(costUsd)}`);
+  say(`Total: ${dollars(costUsd)}. Calls that failed with no answer are not counted in it.`);
   if (stop) throw stop;
   return { costUsd };
 }
 
-async function run(folder: string | undefined, model = "claude-opus-5-6") {
-  if (!folder || !isAnthropicModel(model)) {
+/** The folder and the model, or null when the help is wanted: a run costs money, so no guessing. */
+export function readArguments(args: string[]): { folder: string; model: AnthropicModel } | null {
+  const [folder, model = "claude-opus-5-6", ...more] = args;
+  // A model's name where the folder goes means the folder was forgotten.
+  if (!folder || folder.startsWith("-") || isAnthropicModel(folder)) return null;
+  return isAnthropicModel(model) && more.length === 0 ? { folder, model } : null;
+}
+
+async function run(args: string[]) {
+  const read = readArguments(args);
+  if (!read) {
     console.error("This makes real, paid calls. Say which folder to write into, and the model if not Opus:");
     console.error(
       "  npx tsx --env-file=apps/creator/.env.local packages/story-engine/providers/anthropic/try-out/write-words.ts <folder> [model]",
@@ -149,13 +172,15 @@ async function run(folder: string | undefined, model = "claude-opus-5-6") {
     return;
   }
   const ask = createAsk({ apiKey: () => anthropicApiKey() });
+  const { folder, model } = read;
   try {
     await writeWords({ folder: resolve(folder), ask, model, ideas: TRY_OUT_IDEAS, say: console.log });
   } catch (error) {
-    // Already said. Anything else is a fault of this script.
-    if (!(error instanceof ProviderError)) throw error;
+    if (error instanceof AlreadyThere) console.error(error.message);
+    // A ProviderError is already said. Anything else is a fault of this script.
+    else if (!(error instanceof ProviderError)) throw error;
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await run(process.argv[2], process.argv[3]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) await run(process.argv.slice(2));
