@@ -83,7 +83,7 @@ export function PageWords({
           The words could not be rewritten. Your picture credit came back.
         </p>
       )}
-      {isChanged && (
+      {isChanged && book.kind === "bible" && (
         <p className="text-sm text-swi-ink-muted">
           {"Please use your own words here. Most Bible versions need their publisher's permission."}
         </p>

@@ -94,6 +94,13 @@ describe("the picture", () => {
 });
 
 describe("the words", () => {
+  it("have no line about Bible versions on a character-building story", async () => {
+    open(shownBook({ book: { kind: "character", value: "honesty", scriptureRef: null } }));
+    await userEvent.type(words(), " More");
+    expect(button("Save words")).toBeEnabled();
+    expect(screen.queryByText(VERSION)).not.toBeInTheDocument();
+  });
+
   it("offer to be saved only once they differ, with a count and the line about versions", async () => {
     open(shownBook());
     expect(screen.getByText("5 of 25 words")).toBeInTheDocument();
