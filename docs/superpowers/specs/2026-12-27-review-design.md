@@ -183,7 +183,7 @@ Under the notes, always: "These notes are from the last check of this page. Word
 
 **The characters,** on the right or under the page on a phone: each one's picture, name, and look, "These stay the same on every page", and "Edit characters".
 
-**The progress:** "3 of 7 approved" with a bar; the cover counts as one. **"Approve all and open book"** is on only when every picture and the cover's art are ready, no job is open, and nothing is unsaved. It sends everything the screen was showing to `approveAll(db, book.id, seen)`, then opens Read mode, `/books/<id>/read` **(the engineer agreed)**. A `changed` error is answered as for one page.
+**The progress:** "3 of 7 approved" with a bar; the cover counts as one. **"Approve all and open book"** is on only when every picture and the cover's art are ready, no job is open, and nothing is unsaved. It asks first, "Approve every page and the cover? Do this only if you have looked at each one." **(my call, not discussed)**, then sends everything the screen was showing to `approveAll(db, book.id, seen)` and opens Read mode, `/books/<id>/read` **(the engineer agreed)**. A `changed` error is answered as for one page.
 
 **An approved book that is opened here** says first: "This book is approved. Changing it means checking it again." **(the engineer agreed)**
 
