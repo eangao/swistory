@@ -5,6 +5,7 @@ import { toBookView } from "@swistory/story-engine/contract";
 import { getBook } from "@swistory/story-engine/store";
 import { ReadMode, toReadBook } from "@swistory/ui/read-mode";
 import { READING_SECONDS, bookFiles } from "@/server/book-files";
+import { closingVerseOf } from "@/server/closing-verse";
 import { requireAccount } from "@/server/gate";
 import { goTo } from "@/server/go-to";
 
@@ -18,6 +19,7 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
 
   const files = bookFiles();
   const view = await toBookView(book, (key) => files.urlFor(key, { expiresInSeconds: READING_SECONDS }));
+  const verse = await closingVerseOf(book);
 
   const { voiceId, movement, tapSounds, autoPageTurn } = accountSettingsSchema.parse(account.settings);
 
@@ -25,8 +27,10 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
     <ReadMode
       book={toReadBook(view, { voiceId })}
       settings={{ movement, tapSounds, autoPageTurn }}
-      backHref="/books"
+      backHref={`/books/${book.id}/share`}
       moreBooksHref="/books"
+      // Left out when the lookup has no words: the end page then gives the reference alone.
+      {...(verse?.words && { closingVerseText: verse.words })}
     />
   );
 }

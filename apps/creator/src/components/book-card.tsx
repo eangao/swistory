@@ -19,7 +19,11 @@ type State = {
 };
 
 /** The state badge and the one button, by what the book is waiting for. */
-function stateOf({ id, state, pageCount, approvedPages }: BookCard): State {
+function stateOf({ id, state, pageCount, approvedPages }: BookCard, stopped: boolean): State {
+  // A stopped book is kept as `failed`, but nothing went wrong with it.
+  if (state === "failed" && stopped) {
+    return { badge: "Stopped", tone: "warning", button: "Carry on", href: `/books/${id}` as Route };
+  }
   switch (state) {
     case "draft":
       return { badge: "Draft idea", tone: "accent", button: "Keep writing", href: `/create?book=${id}` as Route };
@@ -39,8 +43,15 @@ function stateOf({ id, state, pageCount, approvedPages }: BookCard): State {
   }
 }
 
-export function BookCardTile({ book, coverUrl }: { book: BookCard; coverUrl: string | null }) {
-  const { badge, tone, button, href } = stateOf(book);
+type TileProps = {
+  book: BookCard;
+  coverUrl: string | null;
+  /** Its last job was stopped by the grown-up. */
+  stopped?: boolean;
+};
+
+export function BookCardTile({ book, coverUrl, stopped = false }: TileProps) {
+  const { badge, tone, button, href } = stateOf(book, stopped);
   const draft = book.state === "draft";
   // A draft has no title until its story is written, so its idea names it.
   const title = draft ? firstWords(book.idea, 80) : book.title || "Untitled story";

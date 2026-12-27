@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
-import { accounts } from "@swistory/shared/db/schema";
+import { accounts, books } from "@swistory/shared/db/schema";
 import { addAuthUser } from "@swistory/shared/db/testing";
 import { createMemoryStore } from "@swistory/shared/storage";
+import { lookUpClosingVerse } from "@swistory/story-engine/bible";
 import type { Book } from "@swistory/story-engine/contract";
 import { makeSampleBook } from "@swistory/story-engine/sample";
 import { approveAll, ensureAccount } from "@swistory/story-engine/store";
@@ -58,12 +59,29 @@ const press = (name: string) => userEvent.click(screen.getByRole("button", { nam
 const open = (bookId: string) => ReadPage({ params: Promise.resolve({ bookId }) });
 
 describe("reading a book", () => {
-  it("opens the owner's approved book at its cover, with a way back to My books", async () => {
+  it("opens the owner's approved book at its cover, with a way back to its share screen", async () => {
     render(await open(approved.id));
 
     expect(screen.getByRole("heading", { level: 1, name: approved.title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/books");
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", `/books/${approved.id}/share`);
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+  });
+
+  const withVerse = (closingVerseRef: string | null) =>
+    testDb().db.update(books).set({ closingVerseRef }).where(eq(books.id, approved.id));
+
+  it("gives Read mode the words of the closing verse, from the lookup", async () => {
+    await withVerse("Psalm 23:1");
+    const found = await lookUpClosingVerse("Psalm 23:1", approved.translation);
+    if (!found.found) throw new Error("The verse was not found");
+
+    expect((await open(approved.id)).props.closingVerseText).toBe(found.text);
+  });
+
+  it.each([null, "Psalm 999:1"])("gives no words for the closing verse %s", async (reference) => {
+    await withVerse(reference);
+
+    expect((await open(approved.id)).props).not.toHaveProperty("closingVerseText");
   });
 
   it("offers more books at the end", async () => {

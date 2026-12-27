@@ -25,8 +25,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 5 | The Bible lookup | 2 | 2 | Done (2026-12-25, #11) |
 | 6 | The making job | 2 | 2 | Done (2026-12-26, #12) |
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
-| 8 | Create and the story plan | 3 | 3 | PR open |
-| 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | To do |
+| 8 | Create and the story plan | 3 | 3 | Done (2026-12-27, #14) |
+| 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | PR open |
 | 10 | Real words | 3 | 5, 6 | To do |
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
@@ -266,8 +266,11 @@ A draft is saved once a plan is ready and after every change, and is found again
 
 The making screen, the review screen with approve per page, new picture, rewrite words, the faithfulness list, the cover screen, the character screen, Approve all, and the Download part of the Share screen on item 7's functions (item 7's design, section 8). Editing an approved page unapproves it. On mock providers.
 
-**Owns:** `apps/creator/` (books: making, review, cover, characters, share). **Needs:** 3, 6, 7.
-**Terminal:** with the dev worker running, walk from "Create my story book" through the making screen to an approved book; approve, new picture, and rewrite words on one page; edit an approved page and see it need checking again; the title at the top and the bottom of the cover; every download on the Share screen; the character screen's warning and its cost; desktop and 360 wide.
+It also shows a stopped book as Stopped in My books, passes the closing verse to Read mode, and lets a book be deleted (the design, section 11). In the cloud it is built after item 8 and on top of it, since both change the My books card.
+
+**Owns:** `apps/creator/` (books: making, review, cover, characters, share, the download route). **Needs:** 3, 6, 7.
+**Terminal:** with the dev worker running, walk from "Create my story book" through the making screen to an approved book; approve, new picture, and rewrite words on one page; edit an approved page and see it need checking again; the title at the top and the bottom of the cover; every download on the Share screen; the character screen's warning and its cost; desktop and 360 wide. The design's section 14 has the full list.
+**Design:** `specs/2026-12-27-review-design.md`.
 
 ### 10. Real words
 
