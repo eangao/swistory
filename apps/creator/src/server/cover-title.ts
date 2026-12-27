@@ -61,7 +61,7 @@ async function draw(accountId: string, bookId: string, place: Place | undefined)
   // When the save throws the file stays: the book may hold it all the same.
   const saved = await save(read, { titled, titlePosition, showReference });
   if (saved === "saved") return "drawn";
-  await remove([titled]);
+  await removeTitles([titled]);
   return saved;
 }
 
@@ -85,12 +85,12 @@ async function save(read: Book, title: Title): Promise<"saved" | "drawn" | "busy
     replaced = await setCoverTitle(tx, read.id, title);
     return "saved";
   });
-  await remove(replaced);
+  await removeTitles(replaced);
   return saved;
 }
 
 /** A file left behind does no harm, so one that cannot be removed is only logged. */
-async function remove(unused: FileRef[]): Promise<void> {
+export async function removeTitles(unused: FileRef[]): Promise<void> {
   for (const { key } of unused) {
     try {
       await bookFiles().remove(key);
