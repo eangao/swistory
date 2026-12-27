@@ -3,6 +3,7 @@ import {
   choicesOf,
   createReducer,
   firstState,
+  hasOwnWords,
   isOutOfDate,
   NOT_FOR_A_BOOK,
   outOfDateNote,
@@ -84,6 +85,7 @@ describe("the screen when it opens", () => {
         scriptureRef: null,
         value: "sharing",
         suggested: [],
+        written: null,
         writtenFor: null,
         keptFor: null,
         failed: false,
@@ -295,6 +297,7 @@ describe("the answer", () => {
       scriptureRef: "Luke 15:3-7",
       value: null,
       suggested: ["paper-cutout", "clay-3d"],
+      written: ready.plan,
       writtenFor: { ageBand: "6-8", pageCount: 6 },
       keptFor: null,
       failed: false,
@@ -397,5 +400,35 @@ describe("the words about a plan", () => {
 
   it("has words for an idea no book can be made from", () => {
     expect(NOT_FOR_A_BOOK).toBe("That idea is not one we can make into a children's book. Try a different one.");
+  });
+});
+
+describe("whether a new version would lose the grown-up's own words", () => {
+  const edited = (text: string) => after(planned(), { type: "plan", text });
+
+  it("is so once the plan differs from what was written", () => {
+    expect(hasOwnWords(planned())).toBe(false);
+    expect(hasOwnWords(edited("My own plan."))).toBe(true);
+    expect(hasOwnWords(after(edited("My own plan."), { type: "plan", text: ready.plan }))).toBe(false);
+  });
+
+  it("is not so for an emptied plan, or with no plan", () => {
+    expect(hasOwnWords(edited("  "))).toBe(false);
+    expect(hasOwnWords(writing())).toBe(false);
+  });
+
+  it("is so for a reopened draft, since nothing says what was changed", () => {
+    expect(hasOwnWords(firstState(draft))).toBe(true);
+  });
+
+  it("is not asked twice: trying again after a failure goes on from the yes", () => {
+    const failed = after(
+      edited("My own plan."),
+      { type: "write", request: 2 },
+      answer(2, { status: "error", otherVersion: null }),
+    );
+    expect(readyPlan(failed).text).toBe("My own plan.");
+    expect(hasOwnWords(failed)).toBe(false);
+    expect(hasOwnWords(after(failed, { type: "plan", text: "Other words." }))).toBe(true);
   });
 });

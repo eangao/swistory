@@ -58,6 +58,7 @@ const planBox = () => screen.getByRole("textbox", { name: "Story plan, made from
 const noPlanBox = () => expect(screen.queryByRole("textbox", { name: /^Story plan/ })).not.toBeInTheDocument();
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const press = (name: string | RegExp) => userEvent.click(button(name));
+const styles = () => within(screen.getByRole("group", { name: "Picture style" }));
 const writeButton = () => button("Write my story plan");
 const startButton = () => button(/^Create my story book/);
 const isOff = (element: HTMLElement) =>
@@ -126,7 +127,7 @@ describe("an empty screen", () => {
     expect(startButton()).toBeDisabled();
     expect(startButton()).toHaveAccessibleDescription("Write a story plan first");
     expect(screen.getByText("We will suggest two once your story plan is ready")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Picture style" })).getAllByRole("button")).toHaveLength(8);
+    expect(styles().getAllByRole("button")).toHaveLength(8);
     expect(button("Soft watercolor")).toHaveAttribute("aria-pressed", "true");
     expect(saveDraft).not.toHaveBeenCalled();
   });
@@ -150,13 +151,46 @@ describe("an empty screen", () => {
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 
-  it("describes the chosen age", async () => {
+  it("asks who the book is for, and describes every age", async () => {
     show();
-    expect(screen.getByText("Short paragraphs, starting to read alone.")).toBeInTheDocument();
+    const ages = within(screen.getByRole("group", { name: "Who is it for?" }));
+    expect(ages.getByRole("button", { name: "3 to 5 A sentence or two per page, read aloud to them." })).toBeInTheDocument();
+    expect(ages.getByRole("button", { name: "6 to 8 Short paragraphs, starting to read alone." })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
-    await press("9 to 12");
-    expect(button("9 to 12")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Fuller pages, reads alone.")).toBeInTheDocument();
+    await press("9 to 12 Fuller pages, reads alone.");
+    expect(button(/^9 to 12/)).toHaveAttribute("aria-pressed", "true");
+    expect(button(/^6 to 8/)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows each length with its pages, reading time, and cost", () => {
+    show();
+    const lengths = within(screen.getByRole("group", { name: "Length" })).getAllByRole("button");
+
+    expect(lengths.map((each) => each.textContent)).toEqual([
+      "Short 6 pages · about 2 minutes to read · 1 picture credit",
+      "Medium Suggested 10 pages · about 3 minutes to read · 2 picture credits",
+      "Long 14 pages · about 4 minutes to read · 3 picture credits There is more to check before a child can read it.",
+    ]);
+    expect(button(/^Short/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("suggests a length for the age, and leaves the choice alone", async () => {
+    show();
+    await press(/^9 to 12/);
+    expect(button(/^Long Suggested 14 pages/)).toBeEnabled();
+    expect(button(/^Medium 10 pages/)).toBeEnabled();
+    expect(button(/^Short/)).toHaveAttribute("aria-pressed", "true");
+
+    await press(/^3 to 5/);
+    expect(button(/^Short Suggested 6 pages · about 1 minute to read/)).toBeInTheDocument();
+  });
+
+  it("leaves the cost out of a length with no price", () => {
+    show({ costs: { ...costs, 10: null } });
+    expect(button("Medium Suggested 10 pages · about 3 minutes to read")).toBeInTheDocument();
   });
 
   it("gives back an idea that a reload would lose", async () => {
@@ -199,7 +233,7 @@ describe("writing a plan", () => {
     expect(screen.getByText("Bible story · Luke 15:3-7")).toBeInTheDocument();
     expect(button("Try another version")).toBeInTheDocument();
     expect(screen.getByText("You can change these words. Your book is made from this plan.")).toBeInTheDocument();
-    expect(screen.getAllByText("Suggested")).toHaveLength(2);
+    expect(styles().getAllByText("Suggested")).toHaveLength(2);
     expect(button("Paper cut-out Suggested")).toHaveAttribute("aria-pressed", "true");
     expect(button("Clay 3D Suggested")).toHaveAttribute("aria-pressed", "false");
     expect(startButton()).toBeEnabled();
@@ -406,18 +440,78 @@ describe("when there is no plan to show", () => {
   });
 });
 
+describe("a new version of a plan the grown-up changed", () => {
+  const question = "Replace your story plan?";
+  const changePlan = async () => {
+    await askReady();
+    await userEvent.type(planBox(), " He is glad.");
+    writeStoryPlan.mockClear();
+  };
+
+  it.each(["Try another version", "Write my story plan"])("asks first when %s is pressed", async (name) => {
+    await changePlan();
+    await press(name);
+
+    expect(screen.getByText(question)).toHaveFocus();
+    expect(writeStoryPlan).not.toHaveBeenCalled();
+    expect(planBox()).toHaveValue("A shepherd looks for one lost sheep. He is glad.");
+
+    await press("Replace it");
+    expect(writeStoryPlan).toHaveBeenCalledOnce();
+    expect(screen.queryByText(question)).not.toBeInTheDocument();
+  });
+
+  it("asks first when the plan is written again for another age", async () => {
+    await changePlan();
+    await press(/^3 to 5/);
+    await press("Write it again");
+
+    expect(screen.getByText(question)).toBeInTheDocument();
+    expect(writeStoryPlan).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plan, and the focus near it", async () => {
+    await changePlan();
+    await press("Try another version");
+    await press("Keep mine");
+
+    expect(screen.queryByText(question)).not.toBeInTheDocument();
+    expect(planBox()).toHaveValue("A shepherd looks for one lost sheep. He is glad.");
+    expect(screen.getByRole("region", { name: "Your story plan" })).toHaveFocus();
+    expect(writeStoryPlan).not.toHaveBeenCalled();
+  });
+
+  it("does not carry the question over to the next plan", async () => {
+    await changePlan();
+    await press("Try another version");
+    await press(/^Character-building story/);
+    await userEvent.click(writeButton());
+
+    await waitFor(() => expect(planBox()).toBeInTheDocument());
+    expect(screen.queryByText(question)).not.toBeInTheDocument();
+  });
+
+  it("asks for a reopened draft, whose first words nobody kept", async () => {
+    show({ draft });
+    await press("Try another version");
+
+    expect(screen.getByText(question)).toBeInTheDocument();
+    expect(writeStoryPlan).not.toHaveBeenCalled();
+  });
+});
+
 describe("changing the choices of a plan", () => {
   it("says what the plan was written for, and can keep it or write it again", async () => {
     const note = "This plan was written for ages 6 to 8 and 6 pages";
     await askReady();
-    await press("3 to 5");
+    await press(/^3 to 5/);
     expect(screen.getByText(note)).toBeInTheDocument();
     expect(startButton()).toBeEnabled();
 
     await press("Keep this plan");
     expect(screen.queryByText(note)).not.toBeInTheDocument();
 
-    await press("10 pages");
+    await press(/^Medium/);
     expect(screen.getByText(note)).toBeInTheDocument();
     await press("Write it again");
     expect(writeStoryPlan).toHaveBeenLastCalledWith(expect.objectContaining({ ageBand: "3-5", pageCount: 10 }));
@@ -427,7 +521,7 @@ describe("changing the choices of a plan", () => {
   it("has a region for that note on the page before it is said", async () => {
     await askReady();
     const regions = screen.getAllByRole("status");
-    await press("3 to 5");
+    await press(/^3 to 5/);
 
     const note = screen.getByText(/^This plan was written for/);
     expect(regions).toContain(note.closest('[role="status"]'));
@@ -457,7 +551,7 @@ describe("the helpers", () => {
   it("fill the idea and go to it, for the kind and the age chosen", async () => {
     show();
     await press(/^Character-building story/);
-    await press("3 to 5");
+    await press(/^3 to 5/);
     await press("Inspire me");
     expect(suggestIdeas).toHaveBeenCalledExactlyOnceWith({ kind: "character", ageBand: "3-5" });
     await press("A lost lamb");
@@ -578,10 +672,10 @@ describe("a saved draft", () => {
 
     expect(ideaBox()).toHaveValue("the lost sheep");
     expect(planBox()).toHaveValue("A shepherd counts his sheep.");
-    for (const name of ["3 to 5", "10 pages", "Flat pastel"]) {
+    for (const name of [/^3 to 5/, /^Medium/, "Flat pastel"]) {
       expect(button(name)).toHaveAttribute("aria-pressed", "true");
     }
-    expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
+    expect(styles().queryByText("Suggested")).not.toBeInTheDocument();
     expect(screen.getByText(/^You mentioned the NIV\./)).toBeInTheDocument();
     expect(saveDraft).not.toHaveBeenCalled();
   });
@@ -612,7 +706,7 @@ describe("a saved draft", () => {
   it("says when it could not save, and tries again", async () => {
     saveDraft.mockResolvedValueOnce({ status: "error" });
     show({ draft });
-    await press("6 pages");
+    await press(/^Short/);
     await alertSaying("Could not save. Try again.");
 
     await press("Try again");
@@ -626,7 +720,7 @@ describe("a saved draft", () => {
   ])("says when a save finds it $status", async (answer, words, link, href) => {
     saveDraft.mockResolvedValue(answer);
     show({ draft });
-    await press("6 pages");
+    await press(/^Short/);
 
     await alertSaying(words);
     expect(screen.getByRole("link", { name: link })).toHaveAttribute("href", href);
@@ -635,7 +729,7 @@ describe("a saved draft", () => {
   it("says when a save finds no passage", async () => {
     saveDraft.mockResolvedValue({ status: "no_passage" });
     show({ draft });
-    await press("6 pages");
+    await press(/^Short/);
 
     await alertSaying("We could not find a Bible passage for this idea. Try saying it another way.");
   });
@@ -673,6 +767,7 @@ describe("a reload of a draft with no plan showing", () => {
     writeStoryPlan.mockReturnValueOnce(new Promise(() => {}));
     show({ draft });
     await press("Try another version");
+    await press("Replace it");
     await retype("the lost coin");
     reload();
 
@@ -714,7 +809,7 @@ describe("Create my story book", () => {
     show({ draft });
     expect(startButton()).toHaveTextContent("Create my story book · 2 picture credits");
 
-    await press("6 pages");
+    await press(/^Short/);
     expect(startButton()).toHaveTextContent(/^Create my story book · 1 picture credit$/);
   });
 
@@ -723,7 +818,7 @@ describe("Create my story book", () => {
     expect(startButton()).toBeDisabled();
     expect(startButton()).toHaveAccessibleDescription("Prices are not set up yet");
 
-    await press("6 pages");
+    await press(/^Short/);
     expect(startButton()).toBeEnabled();
   });
 
@@ -738,7 +833,7 @@ describe("Create my story book", () => {
     expect(announced()).toContain("Starting your story book...");
     expect(planBox()).toBeDisabled();
     expect(ideaBox()).toBeDisabled();
-    expect(button("6 pages")).toBeDisabled();
+    expect(button(/^Short/)).toBeDisabled();
     expect(startStoryBook).toHaveBeenCalledExactlyOnceWith({ bookId: id, choices: draft.choices });
 
     await start.answer({ status: "not_switched_on" });
@@ -810,7 +905,7 @@ describe("Create my story book", () => {
     await userEvent.click(startButton());
     await alertSaying("Something went wrong. Try again.");
 
-    await press("6 pages");
+    await press(/^Short/);
     await waitFor(() => expect(saveDraft).toHaveBeenCalledOnce());
   });
 
@@ -835,7 +930,7 @@ describe("Create my story book", () => {
     await userEvent.click(startButton());
     await alertSaying("Making books is not switched on here yet.");
 
-    await press("6 pages");
+    await press(/^Short/);
     await waitFor(() =>
       expect(saveDraft).toHaveBeenCalledExactlyOnceWith({ bookId: id, choices: { ...draft.choices, pageCount: 6 } }),
     );

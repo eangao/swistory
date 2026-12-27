@@ -35,6 +35,8 @@ export type Made = { ageBand: AgeBand; pageCount: PageCount };
 export type ReadyPlan = {
   step: "ready";
   text: string;
+  /** The words as they were written for the grown-up. Null on a reopened draft: no column keeps them. */
+  written: string | null;
   scriptureRef: string | null;
   value: string | null;
   suggested: readonly PictureStyle[];
@@ -109,6 +111,7 @@ export function firstState(draft: OpenDraft | null): CreateState {
     plan: {
       step: "ready",
       text: storyPlan,
+      written: null,
       scriptureRef,
       value,
       suggested: [],
@@ -147,6 +150,7 @@ function answered(state: CreateState, request: number, answer: PlanAnswer): Crea
         plan: {
           step: "ready",
           text: answer.plan,
+          written: answer.plan,
           scriptureRef: answer.scriptureRef,
           value: answer.value,
           suggested: answer.suggestedStyleIds,
@@ -217,6 +221,14 @@ export function choicesOf(state: CreateState): DraftChoices | null {
     pageCount,
     styleId,
   };
+}
+
+/**
+ * A new version would take the place of words the grown-up wrote. A reopened draft counts, since
+ * nothing says what was changed in it. After a failed try the yes was already given.
+ */
+export function hasOwnWords({ plan }: CreateState): boolean {
+  return plan.step === "ready" && !plan.failed && plan.text.trim() !== "" && plan.text !== plan.written;
 }
 
 /** The plan was written for another age or length, and the grown-up has not said to keep it. */

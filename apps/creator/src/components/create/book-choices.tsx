@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import Image from "next/image";
 import {
   ageBand,
@@ -10,20 +10,24 @@ import {
 } from "@swistory/shared/db/values";
 import { AGE_BANDS } from "@swistory/story-engine/contract";
 import { cn } from "@swistory/ui/lib/utils";
+import { costWords } from "@/lib/labels";
 import { stylePicture } from "@/lib/style-pictures";
+import type { BookCosts } from "@/server/book-costs";
 
-function ChoiceRow<T extends string | number>({
+type Choice<T> = { value: T; name: string; about: string; note?: string; suggested?: boolean };
+
+const SUGGESTED = "rounded-swi-pill bg-swi-ink px-2 py-0.5 text-xs text-swi-surface";
+
+function ChoiceList<T extends string | number>({
   label,
   choices,
   chosen,
   onChoose,
-  children,
 }: {
   label: string;
-  choices: readonly { value: T; name: string }[];
+  choices: readonly Choice<T>[];
   chosen: T;
   onChoose: (value: T) => void;
-  children?: ReactNode;
 }) {
   const id = useId();
 
@@ -32,23 +36,35 @@ function ChoiceRow<T extends string | number>({
       <h2 id={id} className="font-bold">
         {label}
       </h2>
-      <div className="flex gap-2">
-        {choices.map(({ value, name }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={value === chosen}
-            onClick={() => onChoose(value)}
-            className={cn(
-              "min-h-12 min-w-0 flex-1 cursor-pointer rounded-swi-tile border-(length:--swi-border-width) border-swi-border bg-swi-surface px-1 font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid disabled:cursor-default disabled:opacity-50",
-              value === chosen && "border-swi-accent-border bg-swi-accent",
-            )}
-          >
+      {choices.map(({ value, name, about, note, suggested }) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={value === chosen}
+          onClick={() => onChoose(value)}
+          className={cn(
+            "flex min-h-12 min-w-0 cursor-pointer flex-col gap-0.5 rounded-swi-tile border-(length:--swi-border-width) border-swi-border bg-swi-surface px-3.5 py-2.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid disabled:cursor-default disabled:opacity-50",
+            value === chosen && "border-swi-accent-border bg-swi-accent",
+          )}
+        >
+          <span className="flex flex-wrap items-center gap-2 font-bold">
             {name}
-          </button>
-        ))}
-      </div>
-      {children}
+            {suggested && (
+              <>
+                {" "}
+                <span className={SUGGESTED}>Suggested</span>
+              </>
+            )}
+          </span>{" "}
+          <span className="text-sm">{about}</span>
+          {note && (
+            <>
+              {" "}
+              <span className="text-sm">{note}</span>
+            </>
+          )}
+        </button>
+      ))}
     </div>
   );
 }
@@ -93,16 +109,42 @@ function StyleTile({
       )}
       <span className="w-full">{name}</span>{" "}
       {suggested && (
-        <span className="absolute top-1.5 left-1.5 rounded-swi-pill bg-swi-ink px-2 py-0.5 text-xs text-swi-surface">
-          Suggested
-        </span>
+        <span className={cn("absolute top-1.5 left-1.5", SUGGESTED)}>Suggested</span>
       )}
     </button>
   );
 }
 
-const AGES = ageBand.options.map((value) => ({ value, name: value.replace("-", " to ") }));
-const LENGTHS = PAGE_COUNTS.map((value) => ({ value, name: `${value} pages` }));
+const AGES = ageBand.options.map((value) => ({
+  value,
+  name: value.replace("-", " to "),
+  about: AGE_BANDS[value].description,
+}));
+const LENGTH_NAMES: Record<PageCount, string> = { 6: "Short", 10: "Medium", 14: "Long" };
+const LONGEST = Math.max(...PAGE_COUNTS);
+
+/** A slow, warm pace for reading to a child. */
+const WORDS_READ_A_MINUTE = 100;
+
+/** Rough: the words the age's pages aim at, read aloud. */
+function readingTime(age: AgeBand, pageCount: PageCount): string {
+  const { min, max } = AGE_BANDS[age].targetWords;
+  const minutes = Math.max(1, Math.round((((min + max) / 2) * pageCount) / WORDS_READ_A_MINUTE));
+  return `about ${minutes} ${minutes === 1 ? "minute" : "minutes"} to read`;
+}
+
+function lengthsFor(age: AgeBand, costs: BookCosts): Choice<PageCount>[] {
+  return PAGE_COUNTS.map((value) => {
+    const cost = costs[value];
+    return {
+      value,
+      name: LENGTH_NAMES[value],
+      about: [`${value} pages`, readingTime(age, value), ...(cost ? [costWords(cost)] : [])].join(" · "),
+      note: value === LONGEST ? "There is more to check before a child can read it." : undefined,
+      suggested: value === AGE_BANDS[age].suggestedPageCount,
+    };
+  });
+}
 
 /** The age, the length, and the picture style. */
 export function BookChoices({
@@ -111,6 +153,7 @@ export function BookChoices({
   styleId,
   suggested,
   hasPlan,
+  costs,
   onAge,
   onLength,
   onStyle,
@@ -120,6 +163,7 @@ export function BookChoices({
   styleId: PictureStyle;
   suggested: readonly PictureStyle[];
   hasPlan: boolean;
+  costs: BookCosts;
   onAge: (ageBand: AgeBand) => void;
   onLength: (pageCount: PageCount) => void;
   onStyle: (styleId: PictureStyle) => void;
@@ -131,10 +175,8 @@ export function BookChoices({
   return (
     <>
       <div className="flex flex-wrap gap-6">
-        <ChoiceRow label="Child's age" choices={AGES} chosen={age} onChoose={onAge}>
-          <p className="text-sm text-swi-ink-muted">{AGE_BANDS[age].description}</p>
-        </ChoiceRow>
-        <ChoiceRow label="Length" choices={LENGTHS} chosen={pageCount} onChoose={onLength} />
+        <ChoiceList label="Who is it for?" choices={AGES} chosen={age} onChoose={onAge} />
+        <ChoiceList label="Length" choices={lengthsFor(age, costs)} chosen={pageCount} onChoose={onLength} />
       </div>
       <div role="group" aria-labelledby={id} className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-baseline gap-x-2.5">

@@ -12,7 +12,10 @@ import { NO_PASSAGE, WENT_WRONG } from "./trouble";
 /** What to write in place of the choices on the screen. */
 type Change = { kind?: StoryKind; idea?: string };
 type PlanActions = {
+  /** Asks first when the grown-up changed the plan. */
   onWrite: (change?: Change) => void;
+  onReplace: () => void;
+  onKeepMine: () => void;
   onEdit: (text: string) => void;
   onLeave: () => void;
   onKeep: () => void;
@@ -22,15 +25,49 @@ type PlanActions = {
 /** Why a start refused this plan. A new one each time, so that each is read out. */
 export type Refusal = { reason: string };
 
+/** Asked before a new version takes the place of the grown-up's own words. */
+function ReplaceQuestion({ onReplace, onKeepMine }: Pick<PlanActions, "onReplace" | "onKeepMine">) {
+  const question = useRef<HTMLParagraphElement>(null);
+
+  // The button pressed may be far from here, and the question should be read first.
+  useEffect(() => question.current?.focus(), []);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-swi-field border-(length:--swi-border-width) border-swi-accent-border bg-swi-surface p-4">
+      <div className="flex flex-col gap-1">
+        <p
+          ref={question}
+          tabIndex={-1}
+          className="rounded-swi-chip font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
+        >
+          Replace your story plan?
+        </p>
+        <p>A new version will take the place of the words you have now.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={onReplace}>
+          Replace it
+        </Button>
+        <Button size="sm" variant="outline" onClick={onKeepMine}>
+          Keep mine
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function PlanEditor({
   plan,
   outOfDate,
   refusal,
+  replacing,
   onWrite,
+  onReplace,
+  onKeepMine,
   onEdit,
   onLeave,
   onKeep,
-}: { plan: ReadyPlan; outOfDate: boolean; refusal: Refusal | null } & Omit<PlanActions, "onNewIdea">) {
+}: { plan: ReadyPlan; outOfDate: boolean; refusal: Refusal | null; replacing: boolean } & Omit<PlanActions, "onNewIdea">) {
   const id = useId();
   const refused = useRef<HTMLDivElement>(null);
   const empty = !plan.text.trim();
@@ -49,6 +86,7 @@ function PlanEditor({
         </label>
         <Badge className="bg-swi-surface wrap-anywhere">{planBadge(plan)}</Badge>
       </div>
+      {replacing && <ReplaceQuestion onReplace={onReplace} onKeepMine={onKeepMine} />}
       {plan.failed && (
         <div className="flex flex-wrap items-center gap-3">
           <Alert>{WENT_WRONG}</Alert>
@@ -151,8 +189,9 @@ export function PlanCard({
   plan,
   outOfDate,
   refusal,
+  replacing,
   ...actions
-}: { plan: PlanView; outOfDate: boolean; refusal: Refusal | null } & PlanActions) {
+}: { plan: PlanView; outOfDate: boolean; refusal: Refusal | null; replacing: boolean } & PlanActions) {
   const card = useRef<HTMLDivElement>(null);
   // The button pressed in here goes away, and focus would go with it.
   const stay =
@@ -188,7 +227,10 @@ export function PlanCard({
               plan={plan}
               outOfDate={outOfDate}
               refusal={refusal}
+              replacing={replacing}
               onWrite={onWrite}
+              onReplace={stay(actions.onReplace)}
+              onKeepMine={stay(actions.onKeepMine)}
               onEdit={actions.onEdit}
               onLeave={actions.onLeave}
               onKeep={stay(actions.onKeep)}

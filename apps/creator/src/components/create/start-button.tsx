@@ -1,10 +1,9 @@
 import { useId } from "react";
 import { Button } from "@swistory/ui/components/button";
 import type { BookCost } from "@/server/book-costs";
+import { costWords } from "@/lib/labels";
 import { Spinner } from "./spinner";
 import { NO_PRICE, Trouble, type TroubleKind } from "./trouble";
-
-const costWords = ({ credits, kind }: BookCost) => `${credits} ${kind} ${credits === 1 ? "credit" : "credits"}`;
 
 /** "Create my story book", with what it costs. */
 export function StartButton({

@@ -7,6 +7,7 @@ import {
   choicesOf,
   createReducer,
   firstState,
+  hasOwnWords,
   isOutOfDate,
   type CreateAction,
   type DraftChoices,
@@ -33,6 +34,8 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
   const [state, dispatch] = useReducer(createReducer, draft, firstState);
   const [starting, setStarting] = useState(false);
   const [refusal, setRefusal] = useState<StartAnswer | null>(null);
+  /** "Replace your story plan?" is on the screen. */
+  const [replacing, setReplacing] = useState(false);
   const ask = useAsk();
   const ideaBox = useRef<HTMLTextAreaElement>(null);
   const lastRequest = useRef(0);
@@ -59,6 +62,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
   /** A change to the book. What the last start said was about the book before it. */
   function change(action: CreateAction) {
     setRefusal(null);
+    setReplacing(false);
     dispatch(action);
   }
 
@@ -78,6 +82,12 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
     if (answer) dispatch({ type: "answer", request, answer });
   }
 
+  /** Words the grown-up wrote are not replaced without a yes. */
+  function askOrWrite(given?: { kind?: StoryKind; idea?: string }) {
+    if (hasOwnWords(state)) setReplacing(true);
+    else void write(given);
+  }
+
   /** Null when the draft could not be saved for the first time: the saved line says why. */
   async function saveAndStart(given: DraftChoices): Promise<StartAnswer | null> {
     const bookId = await saver.hold();
@@ -90,6 +100,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
     pressed.current = true;
     setStarting(true);
     setRefusal(null);
+    setReplacing(false);
     const ended = await ask(async () => ({ refusal: await saveAndStart(choices) }), { refusal: { status: "error" } });
     // On the way to the book the screen stays as it is, with the button off.
     if (!ended) return;
@@ -117,7 +128,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
             boxRef={ideaBox}
             onChange={(idea) => dispatch({ type: "idea", idea })}
             onLeave={saver.flush}
-            onWrite={() => write()}
+            onWrite={() => askOrWrite()}
           />
         </div>
         {/* Under the idea on a phone, the right column on a desktop. */}
@@ -139,7 +150,10 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
             plan={plan}
             outOfDate={isOutOfDate(state)}
             refusal={refusal?.status === "declined" ? refusal : null}
-            onWrite={write}
+            replacing={replacing}
+            onWrite={askOrWrite}
+            onReplace={() => write()}
+            onKeepMine={() => setReplacing(false)}
             onEdit={(text) => change({ type: "plan", text })}
             onLeave={saver.flush}
             onKeep={() => dispatch({ type: "keep" })}
@@ -155,6 +169,7 @@ export function CreateScreen({ draft, costs }: { draft: OpenDraft | null; costs:
             styleId={state.styleId}
             suggested={plan.step === "ready" ? plan.suggested : []}
             hasPlan={plan.step === "ready"}
+            costs={costs}
             onAge={(ageBand) => change({ type: "age", ageBand })}
             onLength={(pageCount) => change({ type: "length", pageCount })}
             onStyle={(styleId) => change({ type: "style", styleId })}
