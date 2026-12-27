@@ -4,6 +4,8 @@ From the cloud session (stage 1) to the terminal session (stage 2). Branch `feat
 
 Design: `docs/superpowers/specs/2026-12-27-create-design.md`. Plan: `docs/superpowers/plans/2026-12-27-create.md`. The plan was carried out with `subagent-driven-development`: a fresh subagent for each task, test first, a review after each, and a review of the whole branch at the end. The engineer was away, so the plan was not shown for approval first.
 
+> **The terminal stage (2026-12-27)** is recorded at the end of this file. It changed the age and length choices, and settled the question under "For the engineer to decide".
+
 ## What was built
 
 Everything in the design:
@@ -108,3 +110,30 @@ While building:
 - Press a link in the moment between "Create my story book" and its last save, and the start still goes; it may then bring the grown-up to the book.
 - A changed kind with an empty idea box is not kept over a reload. A reload in the instant between the first save and the address change opens an empty new story; the draft is in My books.
 - A kept idea can come back in a tab that left the page by typing another address.
+
+## The terminal stage (2026-12-27)
+
+**Changed**
+
+- **Age and length** now follow the book contract design (section 6, "For the items that build the Create screen"), which this item's design had left out: "Who is it for?" with every age's line; Short, Medium, and Long with the pages, a rough reading time, and the cost; "Suggested" on the length that suits the age; and on Long, "There is more to check before a child can read it."
+- **"Replace your story plan?"** comes before a new version takes the place of a plan the grown-up changed (the engineer's yes). "Try another version", "Write it again", and "Write my story plan" all ask.
+
+**Calls made without the engineer**
+
+1. The reading time is the middle of the age's target words, times the pages, at 100 words a minute, and at least 1 minute.
+2. A new story still opens on Short, though Medium is the one suggested for ages 6 to 8. Choosing an age still does not change the length.
+3. A reopened draft always asks before its plan is replaced: no column keeps the words as they were first written, so nobody can tell whether they were changed.
+4. "Try again" after a failed new version does not ask a second time. An emptied plan does not ask. A change of kind still removes the plan with no question, as designed.
+
+**Seen in Chrome, signed in on the dev project, on the mocks**
+
+- At desktop width: an idea to a plan, the NIV notice, the "written for" note, the question answered both ways, no matching passage, declined, the chips and "Inspire me" with "Replace your idea?".
+- Words typed right before a link was pressed were there after "Keep writing".
+- With the dev worker: "Create my story book" landed on the book's page, about 7 seconds after the press on a dev build.
+- At 360 wide, in a frame: the same states, with nothing wider than the page and no control under 44 high. A draft deleted from My books, with the focus on the heading after it.
+
+**Not seen**
+
+- The cost changing with the length: the placeholder prices are the same for all three. Tests hold it.
+- "That passage is too long" and a start with the worker's key missing: only tests here; the cloud session saw the second.
+- A second browser, two tabs, a real phone, and a screen reader.

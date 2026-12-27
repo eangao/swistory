@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Create and the story plan (roadmap item 8): a grown-up types an idea, or gets help with one, and it becomes a story plan they can change, with a Bible passage that was really looked up or the value it teaches. They choose who it is for, how long it is, and the picture style, and start the book from a button that names its cost. A draft saves itself, waits in My books, and can be deleted there. It runs on the mocks until the real providers come.
 - Downloads (roadmap item 7): an approved story book becomes one PDF for A4 paper, with its cover, every page, and the end page, and the cover (with or without its title) and each page's picture can be saved one at a time. No screen has the buttons yet.
 - The making job (roadmap item 6): a story book is made in the background, part by part, with progress that can be read at any moment. One bad picture does not lose the good ones, a book can be cancelled and carried on, and a book whose worker stopped is picked up again by itself. It runs on the mocks until the real providers come, and no screen uses it yet.
 - The Bible lookup (roadmap item 5): a written reference such as Luke 15:3-7 gives its exact words from the World English Bible or the King James Version, both kept in the repo, and a made-up reference is refused with the reason. No screen uses it yet.

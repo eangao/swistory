@@ -25,7 +25,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 5 | The Bible lookup | 2 | 2 | Done (2026-12-25, #11) |
 | 6 | The making job | 2 | 2 | Done (2026-12-26, #12) |
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
-| 8 | Create and the story plan | 3 | 3 | Design ready (`specs/2026-12-27-create-design.md`) |
+| 8 | Create and the story plan | 3 | 3 | PR open |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | To do |
 | 10 | Real words | 3 | 5, 6 | To do |
 | 11 | Real pictures | 3 | 6 | To do |
@@ -255,6 +255,8 @@ From an approved book: one PDF of the whole book (the cover, every page, the end
 The Create screen from the mock: the kind of story, the idea box, "Write my story plan", the editable plan card, no matching passage, declined, the helpers (chips, Inspire me), age, length, picture style with Suggested, and "Create my story book" with its cost on the button. On mock providers.
 
 A draft is saved once a plan is ready and after every change, and is found again in My books by its idea's first words, where it can be deleted (the engineer's calls, 2026-12-27).
+
+"Who is it for?" shows each age with its line. The lengths are Short, Medium, and Long, each with its pages, a rough reading time, and its cost, and the one that suits the age is marked Suggested (the book contract design, section 6). A new version of a plan the grown-up changed asks "Replace your story plan?" first (the engineer's yes, 2026-12-27).
 
 **Owns:** `apps/creator/` (create, and Delete on a draft's card in My books), and two small changes in `packages/story-engine/store/`: a function to change a draft, and the idea in the list behind My books (the design, section 4). **Needs:** 3.
 **Terminal:** walk every state at desktop and 360 wide: empty, plan ready, no matching passage, declined, and a plan with its "written for" note after age or length changes; the chips and Inspire me fill the idea box, and ask before replacing; the cost and the kind of credit show on the button and change with the length; leave with a plan, find the draft in My books, keep writing, and delete one; both notices under the idea box; with the dev worker running, press "Create my story book" and land on the book's page; signed in on the dev project.
