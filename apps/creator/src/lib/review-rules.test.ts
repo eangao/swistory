@@ -1,0 +1,275 @@
+import type { JobKind } from "@swistory/shared/db/values";
+import type { BookState } from "@swistory/story-engine/contract";
+import type { PictureView } from "@swistory/story-engine/stages";
+import type { BookShown } from "./book-shown";
+import {
+  canApproveAll,
+  canApproveCover,
+  canApprovePage,
+  canChange,
+  coverLabel,
+  firstToCheck,
+  needsTitle,
+  needsVoices,
+  newPictureCost,
+  pageLabel,
+  progressOf,
+  START_WORDS,
+  type PartLabel,
+} from "./review-rules";
+
+const ONE = { credits: 1, kind: "picture" } as const;
+const TWO = { credits: 2, kind: "picture" } as const;
+const file = { key: "a", url: "https://files.test/a" };
+
+type Voice = { voiceId: string; stale: boolean };
+type GivenPage = {
+  picture?: "ready" | "waiting" | "making" | "failed" | "blocked";
+  approved?: boolean;
+  open?: JobKind | null;
+  making?: PictureView["state"];
+  narrations?: Voice[];
+  free?: boolean;
+};
+type GivenCover = {
+  art?: GivenPage["picture"];
+  titled?: boolean;
+  approved?: boolean;
+  open?: JobKind | null;
+  making?: PictureView["state"];
+  free?: boolean;
+};
+type Given = {
+  state?: BookState;
+  /** An open job of the whole book or of the characters. */
+  whole?: "book" | "characters";
+  pages?: GivenPage[];
+  cover?: GivenCover;
+};
+
+const fresh = [{ voiceId: "a", stale: false }];
+
+function shown({ state, whole, pages = [{}, {}], cover = {} }: Given = {}): BookShown {
+  const { art = "ready", titled = true, approved = false } = cover;
+  return {
+    book: {
+      state: state ?? (whole === "book" ? "making" : "in_review"),
+      cover: { artState: art, art: art === "ready" ? file : null, titled: titled ? file : null, approved },
+      pages: pages.map(({ picture = "ready", approved = false, narrations = fresh }, index) => ({
+        pageNumber: index + 1,
+        pictureState: picture,
+        picture: picture === "ready" ? file : null,
+        approved,
+        narrations,
+      })),
+    },
+    making: whole
+      ? {
+          kind: whole,
+          status: "making",
+          cover: { state: cover.making ?? "ready" },
+          pages: pages.map(({ making = "ready" }, index) => ({ pageNumber: index + 1, state: making })),
+        }
+      : null,
+    parts: {
+      cover: { open: cover.open ?? (whole ?? null), newPictureFree: cover.free ?? false },
+      pages: pages.map(({ open, free = false }) => ({ open: open ?? whole ?? null, newPictureFree: free })),
+    },
+    costs: { "cost:new_picture": ONE, "cost:new_cover": TWO },
+  } as unknown as BookShown;
+}
+
+const onePage = (page: GivenPage, rest: Given = {}) => shown({ ...rest, pages: [page] });
+
+describe("pageLabel", () => {
+  const rows: [string, GivenPage, Given, PartLabel][] = [
+    ["a ready picture", {}, {}, "To check"],
+    ["an approved page", { approved: true }, {}, "Approved"],
+    ["no picture and no job", { picture: "failed" }, {}, "Could not be made"],
+    ["a blocked picture", { picture: "blocked" }, {}, "Could not be made"],
+    ["a picture a stop left waiting", { picture: "waiting" }, {}, "Could not be made"],
+    ["a new picture", { approved: true, open: "page_picture" }, {}, "Being made"],
+    ["new words", { open: "page_words" }, {}, "Being made"],
+    ["the missing pictures", { picture: "waiting", open: "book" }, {}, "Being made"],
+    ["a narration", { approved: true, open: "narration" }, {}, "Approved"],
+    ["the book being made, waiting", { picture: "waiting", making: "waiting" }, { whole: "book" }, "Being made"],
+    ["the book being made, drawing", { picture: "making", making: "drawing" }, { whole: "book" }, "Being made"],
+    ["the book being made, ready", {}, { whole: "book" }, "To check"],
+    ["the book being made, approved early", { approved: true }, { whole: "book" }, "Approved"],
+    ["the book being made, failed", { picture: "failed", making: "failed" }, { whole: "book" }, "Could not be made"],
+    ["characters redrawn, to come", { approved: true, making: "waiting" }, { whole: "characters" }, "Being made"],
+    ["characters redrawn, drawn", {}, { whole: "characters" }, "To check"],
+    ["characters redrawn, the old picture kept", { making: "failed" }, { whole: "characters" }, "To check"],
+  ];
+
+  it.each(rows)("%s", (_, page, rest, label) => {
+    expect(pageLabel(onePage(page, rest), 1)).toBe(label);
+  });
+});
+
+describe("coverLabel", () => {
+  const rows: [string, GivenCover, Given, PartLabel][] = [
+    ["ready art", {}, {}, "To check"],
+    ["approved", { approved: true }, {}, "Approved"],
+    ["no art", { art: "failed" }, {}, "Could not be made"],
+    ["a new cover picture", { open: "cover" }, {}, "Being made"],
+    ["the missing pictures", { art: "waiting", open: "book" }, {}, "Being made"],
+    ["the book being made, waiting", { art: "waiting", making: "waiting" }, { whole: "book" }, "Being made"],
+    ["the book being made, ready", {}, { whole: "book" }, "To check"],
+    ["characters redrawn, drawing", { making: "drawing" }, { whole: "characters" }, "Being made"],
+  ];
+
+  it.each(rows)("%s", (_, cover, rest, label) => {
+    expect(coverLabel(shown({ ...rest, cover }))).toBe(label);
+  });
+});
+
+describe("progressOf", () => {
+  it("counts the cover as one", () => {
+    expect(progressOf(shown())).toEqual({ approved: 0, of: 3 });
+    expect(progressOf(shown({ cover: { approved: true }, pages: [{ approved: true }, {}] }))).toEqual({ approved: 2, of: 3 });
+  });
+});
+
+describe("firstToCheck", () => {
+  const done = { approved: true };
+  const book = shown({ pages: [done, {}, done, {}, { picture: "failed" }] });
+
+  it.each<[number | undefined, number]>([
+    [undefined, 2],
+    [2, 4],
+    [4, 2],
+    [5, 2],
+  ])("after %s is page %s", (after, page) => {
+    expect(firstToCheck(book, after)).toBe(page);
+  });
+
+  it("comes back to the page it started from when that is the only one", () => {
+    expect(firstToCheck(shown({ pages: [done, {}] }), 2)).toBe(2);
+  });
+
+  it("is null when there is none", () => {
+    expect(firstToCheck(shown({ pages: [done, done] }))).toBeNull();
+    expect(firstToCheck(shown({ pages: [] }))).toBeNull();
+  });
+});
+
+describe("canChange", () => {
+  it.each<[string, BookShown, boolean]>([
+    ["a page at rest", onePage({}), true],
+    ["a page with no picture", onePage({ picture: "failed" }), true],
+    ["an open job for the page", onePage({ open: "page_words" }), false],
+    ["an open narration", onePage({ open: "narration" }), false],
+    ["the book being made", onePage({}, { whole: "book" }), false],
+    ["the characters being redrawn", onePage({}, { whole: "characters" }), false],
+  ])("%s", (_, given, expected) => {
+    expect(canChange(given, 1)).toBe(expected);
+  });
+});
+
+describe("canApprovePage", () => {
+  it.each<[string, BookShown, boolean, boolean]>([
+    ["a ready page", onePage({}), false, true],
+    ["unsaved words", onePage({}), true, false],
+    ["no ready picture", onePage({ picture: "failed" }), false, false],
+    ["an open narration", onePage({ open: "narration" }), false, false],
+    ["an open new picture", onePage({ open: "page_picture" }), false, false],
+    ["an early check, the page ready", onePage({}, { whole: "book" }), false, true],
+    ["an early check, the page waiting", onePage({ picture: "waiting", making: "waiting" }, { whole: "book" }), false, false],
+    ["characters redrawn, the page drawn", onePage({}, { whole: "characters" }), false, true],
+    ["characters redrawn, the old picture", onePage({ making: "waiting" }, { whole: "characters" }), false, false],
+  ])("%s", (_, given, unsaved, expected) => {
+    expect(canApprovePage(given, 1, unsaved)).toBe(expected);
+  });
+});
+
+describe("canApproveCover", () => {
+  it.each<[string, Given, boolean, boolean]>([
+    ["a titled cover", {}, false, true],
+    ["an unsaved title", {}, true, false],
+    ["no titled picture", { cover: { titled: false } }, false, false],
+    ["no ready art", { cover: { art: "failed" } }, false, false],
+    ["a cover being drawn", { cover: { open: "cover" } }, false, false],
+    ["characters redrawn, the cover to come", { whole: "characters", cover: { making: "waiting" } }, false, false],
+    ["characters redrawn, the cover drawn", { whole: "characters" }, false, true],
+  ])("%s", (_, given, unsaved, expected) => {
+    expect(canApproveCover(shown(given), unsaved)).toBe(expected);
+  });
+});
+
+describe("canApproveAll", () => {
+  it.each<[string, Given, boolean, boolean]>([
+    ["everything ready", {}, false, true],
+    ["unsaved words", {}, true, false],
+    ["no titled picture", { cover: { titled: false } }, false, false],
+    ["no ready art", { cover: { art: "failed" } }, false, false],
+    ["an open job on a page", { pages: [{}, { open: "narration" }] }, false, false],
+    ["an open job on the cover", { cover: { open: "cover" } }, false, false],
+    ["a picture not ready", { pages: [{}, { picture: "failed" }] }, false, false],
+    ["the book being made", { whole: "book" }, false, false],
+    ["no pages yet", { pages: [] }, false, false],
+  ])("%s", (_, given, unsaved, expected) => {
+    expect(canApproveAll(shown(given), unsaved)).toBe(expected);
+  });
+});
+
+describe("needsTitle", () => {
+  const untitled = { titled: false };
+
+  it.each<[string, Given, boolean]>([
+    ["a book ready to check", { cover: untitled }, true],
+    ["an approved book", { state: "approved", cover: untitled }, true],
+    ["a book being made", { whole: "book", cover: untitled }, false],
+    ["a stopped book", { state: "failed", cover: untitled }, false],
+    ["the characters being redrawn", { whole: "characters", cover: untitled }, false],
+    ["a cover job open", { cover: { ...untitled, open: "cover" } }, false],
+    ["no ready art", { cover: { ...untitled, art: "failed" } }, false],
+    ["a titled picture", {}, false],
+  ])("%s", (_, given, expected) => {
+    expect(needsTitle(shown(given))).toBe(expected);
+  });
+});
+
+describe("needsVoices", () => {
+  const stale = [{ voiceId: "a", stale: true }];
+
+  it.each<[string, Given, boolean]>([
+    ["every page read", {}, false],
+    ["a stale narration", { pages: [{}, { narrations: stale }] }, true],
+    ["no narration", { pages: [{}, { narrations: [] }] }, true],
+    ["one in another voice that fits", { pages: [{ narrations: [...stale, { voiceId: "b", stale: false }] }] }, false],
+    ["a job open", { pages: [{ narrations: [] }, { open: "page_picture" }] }, false],
+    ["a cover job open", { pages: [{ narrations: [] }], cover: { open: "cover" } }, false],
+    ["the book being made", { whole: "book", pages: [{ narrations: [] }] }, false],
+  ])("%s", (_, given, expected) => {
+    expect(needsVoices(shown(given))).toBe(expected);
+  });
+});
+
+describe("newPictureCost", () => {
+  it("is the price of a page's picture or of the cover's", () => {
+    expect(newPictureCost(shown(), 1)).toEqual({ free: false, cost: ONE });
+    expect(newPictureCost(shown(), "cover")).toEqual({ free: false, cost: TWO });
+  });
+
+  it("is free where the job would not charge", () => {
+    expect(newPictureCost(onePage({ free: true }), 1)).toEqual({ free: true, cost: null });
+    expect(newPictureCost(shown({ cover: { free: true } }), "cover")).toEqual({ free: true, cost: null });
+  });
+
+  it("says neither when the price row is missing", () => {
+    const given = { ...shown(), costs: { "cost:new_picture": null } } as unknown as BookShown;
+    expect(newPictureCost(given, 1)).toEqual({ free: false, cost: null });
+  });
+});
+
+it("has words for every refusal to start", () => {
+  expect(START_WORDS).toEqual({
+    busy: "Something is still being made for this page. Try again in a moment.",
+    not_switched_on: "Making books is not switched on here yet.",
+    not_enough_credits: "You do not have enough picture credits.",
+    no_price: "Prices are not set up yet",
+    price_changed: "The price of this has changed. Please look at the button again.",
+    error: "Something went wrong. Try again.",
+  });
+});
