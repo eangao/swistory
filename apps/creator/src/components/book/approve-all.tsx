@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef, type RefObject } from "react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button, buttonVariants } from "@swistory/ui/components/button";
@@ -24,7 +23,7 @@ export function ApproveAll({ hold, unsaved }: { hold: BookHold; unsaved: boolean
 
   if (state === "approved" && !unsaved) {
     return (
-      <Link href={`/books/${bookId}/read` as Route} className={cn(buttonVariants(), WIDE)}>
+      <Link href={`/books/${bookId}/read`} className={cn(buttonVariants(), WIDE)}>
         Read the book
       </Link>
     );

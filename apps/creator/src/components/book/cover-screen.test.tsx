@@ -61,14 +61,19 @@ describe("the cover screen", () => {
     expect(screen.queryByText(BUSY)).not.toBeInTheDocument();
   });
 
-  it("says the cover can be downloaded once every page is approved, only until it is", () => {
-    const line = "You can download the cover once every page is approved.";
-    open(shownBook());
-    expect(screen.getByText(line)).toBeInTheDocument();
-    cleanup();
+  it("says the cover can be downloaded once every page is approved, with no download until then", () => {
+    open(shownBook({ cover: { approved: true } }));
+    expect(screen.getByText("You can download the cover once every page is approved.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "With title" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Picture only" })).not.toBeInTheDocument();
+  });
 
+  it("offers the cover both ways once the book is approved", () => {
     open(shownBook({ book: { state: "approved" }, cover: { approved: true } }));
-    expect(screen.queryByText(line)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Download the cover" })).toBeInTheDocument();
+    expect(button("With title")).toBeEnabled();
+    expect(button("Picture only")).toBeEnabled();
+    expect(screen.queryByText("You can download the cover once every page is approved.")).not.toBeInTheDocument();
   });
 
   it("has no switch for a character-building story", () => {

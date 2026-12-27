@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, type RefObject } from "react";
-import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PICTURE_STYLES } from "@swistory/shared/db/values";
@@ -67,7 +66,7 @@ export function MakingScreen({ hold }: { hold: BookHold }) {
             {isBeingMade(shown) && <p className="text-swi-ink-muted">{LEAVE_LINE}</p>}
             {canCheckEarly(shown) && (
               <Link
-                href={`/books/${shown.book.id}?check=1` as Route}
+                href={`/books/${shown.book.id}?check=1`}
                 className={cn(buttonVariants({ size: "lg" }), "py-2 text-center leading-tight whitespace-normal")}
               >
                 Check the pages that are ready

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert } from "@swistory/ui/components/alert";
 import { charactersEndingOf } from "@/lib/making-words";
@@ -46,7 +45,7 @@ export function ReviewMessages({
         words={lookOnly && "You can look and approve now. Changes wait until the book is made."}
         more={
           <Link
-            href={`/books/${bookId}` as Route}
+            href={`/books/${bookId}`}
             className="inline-flex min-h-swi-touch items-center rounded-swi-chip font-bold text-swi-primary underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
           >
             See how it is coming along

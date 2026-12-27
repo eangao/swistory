@@ -27,6 +27,7 @@ import type { Place, TitleAnswer } from "@/server/cover-title";
 import { ApprovePart } from "./approve-part";
 import { CostButton } from "./cost-button";
 import { CoverPicture } from "./cover-picture";
+import { DownloadButton } from "./download-button";
 import { BOOK_BUSY, UnreachableLine } from "./messages";
 import { SaveChange } from "./save-change";
 import { useBook, type BookHold } from "./use-book";
@@ -243,12 +244,21 @@ export function CoverScreen({ initial }: { initial: BookShown }) {
               return approveCover({ bookId, seen: seenCover(shown) });
             }}
           />
-          {state !== "approved" && (
-            <div className="flex flex-col gap-2 border-t-(length:--swi-border-width) border-swi-border pt-4">
-              <h2 className="font-bold">Download the cover</h2>
+          <div className="flex flex-col gap-2 border-t-(length:--swi-border-width) border-swi-border pt-4">
+            <h2 className="font-bold">Download the cover</h2>
+            {state === "approved" ? (
+              <div className="flex flex-wrap items-start gap-2.5">
+                <DownloadButton bookId={bookId} part={{ part: "cover" }} variant="outline">
+                  With title
+                </DownloadButton>
+                <DownloadButton bookId={bookId} part={{ part: "cover-art" }} variant="outline">
+                  Picture only
+                </DownloadButton>
+              </div>
+            ) : (
               <p className="text-swi-ink-muted">You can download the cover once every page is approved.</p>
-            </div>
-          )}
+            )}
+          </div>
         </Card>
       </div>
     </>
