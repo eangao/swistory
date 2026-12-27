@@ -45,10 +45,14 @@ describe("DeleteBook", () => {
     ["busy", "Something is still being made for this book. Try again in a moment."],
     ["gone", "This book is already gone."],
     ["error", "We could not delete that. Try again."],
-  ])("says %s", async (status, words) => {
+  ])("says %s, and has the book read again", async (status, words) => {
     deleteStoryBook.mockResolvedValue({ status });
-    await ask();
+    const onRefused = vi.fn();
+    render(<DeleteBook bookId={BOOK_ID} title="The Lost Sheep" onRefused={onRefused} />);
+    await userEvent.click(button("Delete this book"));
+    expect(onRefused).not.toHaveBeenCalled();
     await userEvent.click(button("Delete"));
     expect(screen.getByRole("alert")).toHaveTextContent(words);
+    expect(onRefused).toHaveBeenCalledOnce();
   });
 });

@@ -32,6 +32,10 @@ const pageId = (pageNumber: number) => `00000000-0000-4000-8000-00000000000${pag
 type Given = {
   book?: Partial<BookView>;
   cover?: Partial<BookView["cover"]>;
+  /** Changes to the first page. */
+  page?: Partial<BookView["pages"][number]>;
+  /** Changes to what is open for the first page. */
+  part?: Partial<BookShown["parts"]["pages"][number]>;
   making?: Partial<Making> | null;
   parts?: Partial<BookShown["parts"]>;
   costs?: Partial<Costs>;
@@ -40,7 +44,7 @@ type Given = {
 };
 
 /** A Bible story of two pages, ready to check, with its titled cover. No job was ever kept. */
-export function shownBook({ book, cover, making, parts, costs, time = 1 }: Given = {}): BookShown {
+export function shownBook({ book, cover, page, part, making, parts, costs, time = 1 }: Given = {}): BookShown {
   const pages: BookView["pages"] = [1, 2].map((pageNumber) => ({
     id: pageId(pageNumber),
     pageNumber,
@@ -59,6 +63,7 @@ export function shownBook({ book, cover, making, parts, costs, time = 1 }: Given
         stale: false,
       },
     ],
+    ...(pageNumber === 1 && page),
   }));
   return {
     book: {
@@ -67,6 +72,10 @@ export function shownBook({ book, cover, making, parts, costs, time = 1 }: Given
       state: "in_review",
       title: "The Lost Sheep",
       scriptureRef: "Luke 15:3-7",
+      closingVerseRef: null,
+      translation: "web",
+      questions: ["Why did the shepherd look for the sheep?"],
+      faithfulness: null,
       value: null,
       ageBand: "3-5",
       pageCount: 6,
@@ -85,7 +94,16 @@ export function shownBook({ book, cover, making, parts, costs, time = 1 }: Given
       ...book,
     } as unknown as BookView,
     making: making ? openMaking(making) : null,
-    parts: { cover: freePart, pages: [1, 2].map((pageNumber) => ({ ...freePart, pageNumber, wordsFailure: null })), ...parts },
+    parts: {
+      cover: freePart,
+      pages: [1, 2].map((pageNumber) => ({
+        ...freePart,
+        pageNumber,
+        wordsFailure: null,
+        ...(pageNumber === 1 && part),
+      })),
+      ...parts,
+    },
     costs: { ...COSTS, ...costs },
     closingVerse: null,
   };

@@ -224,6 +224,16 @@ describe("a book that stopped or failed", () => {
     expect(heading()).toHaveFocus();
   });
 
+  it("is read again when it could not be deleted", async () => {
+    calls.deleteStoryBook.mockResolvedValue({ status: "busy" });
+    open(stopped());
+    await press("Delete this book");
+    serverHas(bookInMaking());
+    await press("Delete");
+    expect(calls.readBook).toHaveBeenCalledOnce();
+    expect(screen.getByText(LEAVE_LINE)).toBeInTheDocument();
+  });
+
   it("with nothing to try offers a new story and Delete", () => {
     open(stopped({ status: "failed", failureCode: "passage_missing", next: null }));
     expect(screen.getByText("We could not find this book's Bible passage.")).toBeInTheDocument();

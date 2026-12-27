@@ -3,12 +3,16 @@ import type { BookState } from "@swistory/story-engine/contract";
 import type { PictureView } from "@swistory/story-engine/stages";
 import type { BookShown } from "./book-shown";
 import {
+  approveAllHint,
+  approveHint,
   canApproveAll,
   canApproveCover,
   canApprovePage,
   canChange,
   coverLabel,
   firstToCheck,
+  isPictureComing,
+  lastTryWords,
   needsTitle,
   needsVoices,
   newPictureCost,
@@ -151,6 +155,90 @@ describe("firstToCheck", () => {
   it("is null when there is none", () => {
     expect(firstToCheck(shown({ pages: [done, done] }))).toBeNull();
     expect(firstToCheck(shown({ pages: [] }))).toBeNull();
+  });
+});
+
+describe("firstToCheck while the characters are drawn again", () => {
+  it("passes over a page whose redraw failed, which cannot be approved until the job ends", () => {
+    const pages: GivenPage[] = [{ making: "failed" }, { making: "waiting" }, {}];
+    expect(firstToCheck(shown({ whole: "characters", pages }))).toBe(3);
+    expect(firstToCheck(shown({ whole: "characters", pages: pages.slice(0, 2) }))).toBeNull();
+    expect(firstToCheck(shown({ pages }))).toBe(1);
+  });
+
+  it("passes over a page whose voice is being made", () => {
+    expect(firstToCheck(shown({ pages: [{ open: "narration" }, {}] }))).toBe(2);
+  });
+});
+
+describe("isPictureComing", () => {
+  it.each<[string, BookShown, boolean]>([
+    ["a page at rest", onePage({}), false],
+    ["a new picture", onePage({ open: "page_picture" }), true],
+    ["the missing pictures", onePage({ picture: "waiting", open: "book" }), true],
+    ["new words", onePage({ open: "page_words" }), false],
+    ["a narration", onePage({ open: "narration" }), false],
+    ["the book being made, waiting", onePage({ making: "waiting" }, { whole: "book" }), true],
+    ["the book being made, ready", onePage({}, { whole: "book" }), false],
+    ["characters redrawn, failed", onePage({ making: "failed" }, { whole: "characters" }), false],
+  ])("%s", (_, given, expected) => {
+    expect(isPictureComing(given, 1)).toBe(expected);
+  });
+
+  it("is the same for the cover", () => {
+    expect(isPictureComing(shown({ cover: { open: "cover" } }), "cover")).toBe(true);
+    expect(isPictureComing(shown(), "cover")).toBe(false);
+  });
+});
+
+describe("lastTryWords", () => {
+  const tried = (part: object, making: object | null = null) =>
+    ({ ...shown(), making, parts: { cover: part, pages: [part] } }) as unknown as BookShown;
+  const failed = { open: null, lastTryFailed: "run_failed", newPictureFree: false };
+
+  it("says the credit came back only where it did", () => {
+    const back = "The new picture could not be made. Your picture credit came back.";
+    expect(lastTryWords(tried(failed), 1)).toBe(back);
+    expect(lastTryWords(tried(failed), "cover")).toBe(back);
+    // A redraw for the characters was charged as a whole.
+    expect(lastTryWords(tried({ ...failed, newPictureFree: true }), 1)).toBe("The new picture could not be made.");
+    const stopped = { kind: "characters", status: "failed", failureCode: "run_failed", next: null, pages: [] };
+    expect(lastTryWords(tried(failed, stopped), 1)).toBe("The new picture could not be made.");
+  });
+
+  it("says nothing when nothing failed, or while a picture is drawn", () => {
+    expect(lastTryWords(tried({ ...failed, lastTryFailed: null }), 1)).toBeNull();
+    expect(lastTryWords(tried({ ...failed, open: "page_picture" }), 1)).toBeNull();
+  });
+});
+
+describe("why a page cannot be approved", () => {
+  it.each<[string, BookShown, boolean, RegExp | null]>([
+    ["it can", onePage({}), false, null],
+    ["unsaved words", onePage({}), true, /Save what you typed/],
+    ["no picture", onePage({ picture: "failed" }), false, /once it has a picture/],
+    ["a voice", onePage({ open: "narration" }), false, /voice/],
+    ["a new picture", onePage({ open: "page_picture" }), false, /when it is ready/],
+    ["a redraw that failed", onePage({ making: "failed" }, { whole: "characters" }), false, /old picture/],
+  ])("%s", (_, given, unsaved, words) => {
+    const hint = approveHint(given, 1, unsaved);
+    if (words) expect(hint).toMatch(words);
+    else expect(hint).toBeNull();
+  });
+});
+
+describe("why all cannot be approved", () => {
+  it.each<[string, Given, boolean, RegExp | null]>([
+    ["it can", {}, false, null],
+    ["unsaved words", {}, true, /Save what you typed/],
+    ["an open job", { pages: [{ open: "narration" }] }, false, /still being made/],
+    ["a page with no picture", { pages: [{ picture: "failed" }] }, false, /need a picture/],
+    ["a cover with no art", { cover: { art: "failed" } }, false, /need a picture/],
+    ["no title on the cover", { cover: { titled: false } }, false, /title/],
+  ])("%s", (_, given, unsaved, words) => {
+    const hint = approveAllHint(shown(given), unsaved);
+    if (words) expect(hint).toMatch(words);
+    else expect(hint).toBeNull();
   });
 });
 

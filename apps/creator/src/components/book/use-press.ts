@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useAsk } from "@/components/use-ask";
 import type { BookShown } from "@/lib/book-shown";
 import { PRESS_WORDS, type PressAnswer } from "./messages";
 import type { BookHold } from "./use-book";
+import { useSend } from "./use-send";
 
 /** Said only while the screen does not show the change itself. */
 const SHOWN_BY_THE_BOOK: readonly PressAnswer["status"][] = ["look_again", "no_price"];
@@ -12,33 +12,22 @@ const SHOWN_BY_THE_BOOK: readonly PressAnswer["status"][] = ["look_again", "no_p
 /** What is on the screen, without the addresses, which change by themselves. */
 const looksOf = (shown: BookShown) => JSON.stringify(shown, (name, value: unknown) => (name === "url" ? undefined : value));
 
-/**
- * One button that starts work on a book, or stops it. After any answer the book is read again, so that
- * the button shows the price of now, and only then is the button on again.
- */
+/** One button that starts work on a book, or stops it. The button then shows the price of now. */
 export function usePress({ shown, refresh }: Pick<BookHold, "shown" | "refresh">): {
   working: boolean;
   /** What to say by the button. */
   trouble: string | null;
   press(call: () => Promise<PressAnswer>): Promise<void>;
 } {
-  const ask = useAsk();
-  const [working, setWorking] = useState(false);
-  const [ended, setEnded] = useState<{ status: PressAnswer["status"]; pressedOn: string } | null>(null);
+  const { working, answer, send } = useSend<PressAnswer>(refresh);
+  const [pressedOn, setPressedOn] = useState("");
 
   async function press(call: () => Promise<PressAnswer>) {
     if (working) return;
-    const pressedOn = looksOf(shown);
-    setEnded(null);
-    setWorking(true);
-    const answer = await ask<PressAnswer>(call, { status: "error" });
-    // The page is on its way out.
-    if (!answer) return;
-    await refresh();
-    setEnded({ status: answer.status, pressedOn });
-    setWorking(false);
+    setPressedOn(looksOf(shown));
+    await send(call, { status: "error" });
   }
 
-  const isShown = ended !== null && SHOWN_BY_THE_BOOK.includes(ended.status) && looksOf(shown) !== ended.pressedOn;
-  return { working, trouble: ended && !isShown ? PRESS_WORDS[ended.status] : null, press };
+  const isShown = answer !== null && SHOWN_BY_THE_BOOK.includes(answer.status) && looksOf(shown) !== pressedOn;
+  return { working, trouble: answer && !isShown ? PRESS_WORDS[answer.status] : null, press };
 }

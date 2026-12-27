@@ -1,7 +1,9 @@
 import type { JobKind } from "@swistory/shared/db/values";
 import type { PictureView } from "@swistory/story-engine/stages";
+import type { SeenBook, SeenCover, SeenPage } from "@swistory/story-engine/store";
 import type { BookCost } from "@/server/book-costs";
 import { hasOpenJob, isBeingMade, type BookShown } from "./book-shown";
+import { charactersEndingOf } from "./making-words";
 
 // What the review and cover screens say of each part, and which of their buttons are on.
 
@@ -9,6 +11,9 @@ export type PartLabel = "Approved" | "To check" | "Being made" | "Could not be m
 
 /** The jobs that draw or write a part. A narration leaves what is looked at as it is. */
 const CHANGING: readonly JobKind[] = ["page_picture", "page_words", "cover", "book", "characters"];
+
+/** Those of them that bring a new picture. */
+const DRAWING: readonly JobKind[] = ["page_picture", "cover", "book", "characters"];
 
 /** One page, or the cover, as the rules see it. */
 type Held = {
@@ -43,13 +48,21 @@ function coverHeld(shown: BookShown): Held {
   };
 }
 
-function labelOf({ ready, approved, open, made }: Held): PartLabel {
-  // While the whole book is open every part is held by it, so its own state says more.
-  const isBeingDone = made ? made === "waiting" || made === "drawing" : open !== null && CHANGING.includes(open);
-  if (isBeingDone) return "Being made";
-  if (approved) return "Approved";
-  return ready ? "To check" : "Could not be made";
+const heldOf = (shown: BookShown, target: "cover" | number) =>
+  target === "cover" ? coverHeld(shown) : pageHeld(shown, target);
+
+/** While the whole book is open every part is held by it, so its own state says more. */
+const isHeldBy = ({ open, made }: Held, jobs: readonly JobKind[]) =>
+  made ? made === "waiting" || made === "drawing" : open !== null && jobs.includes(open);
+
+function labelOf(held: Held): PartLabel {
+  if (isHeldBy(held, CHANGING)) return "Being made";
+  if (held.approved) return "Approved";
+  return held.ready ? "To check" : "Could not be made";
 }
+
+/** A new picture is on its way. The old one, if there is one, stays until then. */
+export const isPictureComing = (shown: BookShown, target: "cover" | number) => isHeldBy(heldOf(shown, target), DRAWING);
 
 /** While the whole book is open a ready picture may be approved; at any other time an open job holds it. */
 const isAtRest = ({ ready, open, made }: Held) => ready && (made ? made === "ready" : open === null);
@@ -64,11 +77,13 @@ export function progressOf({ book }: BookShown): { approved: number; of: number 
   return { approved: parts.filter((part) => part.approved).length, of: parts.length };
 }
 
-/** The next page "To check" after `after`, round to the start. */
+/** The next page after `after`, round to the start, that is "To check" and can be approved now. */
 export function firstToCheck(shown: BookShown, after = 0): number | null {
   const count = shown.book.pages.length;
   const inTurn = Array.from({ length: count }, (_, index) => ((after + index) % count) + 1);
-  return inTurn.find((pageNumber) => pageLabel(shown, pageNumber) === "To check") ?? null;
+  const canCheck = (pageNumber: number) =>
+    pageLabel(shown, pageNumber) === "To check" && canApprovePage(shown, pageNumber, false);
+  return inTurn.find(canCheck) ?? null;
 }
 
 /** Words, labels, and a new picture: not while the book is being made, or a job holds the page. */
@@ -87,6 +102,49 @@ export function canApproveAll(shown: BookShown, unsaved: boolean): boolean {
   if (hasOpenJob(shown) || isBeingMade(shown) || pages.length === 0) return false;
   return canApproveCover(shown, unsaved) && pages.every((page) => canApprovePage(shown, page.pageNumber, unsaved));
 }
+
+/** Why a page cannot be approved now. Null when it can. */
+export function approveHint(shown: BookShown, pageNumber: number, unsaved: boolean): string | null {
+  if (canApprovePage(shown, pageNumber, unsaved)) return null;
+  const held = pageHeld(shown, pageNumber);
+  if (unsaved) return "Save what you typed, or put it back, before you approve this page.";
+  if (isHeldBy(held, CHANGING)) return "You can approve this page when it is ready.";
+  if (!held.ready) return "You can approve this page once it has a picture.";
+  // Its picture in this job failed, and the job may still be carried on.
+  if (held.made) return "This page still shows the old picture. You can approve it once the other pictures are done.";
+  return "The read-aloud voice of this page is being made. You can approve the page in a moment.";
+}
+
+/** Why the whole book cannot be approved now. Null when it can. */
+export function approveAllHint(shown: BookShown, unsaved: boolean): string | null {
+  if (canApproveAll(shown, unsaved)) return null;
+  if (unsaved) return "Save what you typed, or put it back, first.";
+  if (hasOpenJob(shown) || isBeingMade(shown)) return "Something is still being made for this book.";
+  const isReady = coverHeld(shown).ready && shown.book.pages.every((page) => pageHeld(shown, page.pageNumber).ready);
+  return isReady ? "The title is not on the cover yet." : "Every page and the cover need a picture first.";
+}
+
+// What an approval sends: what is on the screen, and of a picture only which one it is.
+
+const fileSeen = (file: { key: string } | null) => file && { key: file.key };
+
+export const seenPage = ({ text, tapTarget, picture }: BookShown["book"]["pages"][number]): SeenPage => ({
+  text,
+  tapTarget,
+  picture: fileSeen(picture),
+});
+
+export const seenCover = ({ book: { title, cover } }: BookShown): SeenCover => ({
+  title,
+  cover: {
+    titlePosition: cover.titlePosition,
+    showReference: cover.showReference,
+    art: fileSeen(cover.art),
+    titled: fileSeen(cover.titled),
+  },
+});
+
+export const seenBook = (shown: BookShown): SeenBook => ({ ...seenCover(shown), pages: shown.book.pages.map(seenPage) });
 
 /** Whether the screen has the title drawn on the cover now. */
 export function needsTitle(shown: BookShown): boolean {
@@ -108,6 +166,15 @@ export function newPictureCost(shown: BookShown, target: "cover" | number): { fr
   const free = part?.newPictureFree ?? false;
   const code = target === "cover" ? "cost:new_cover" : "cost:new_picture";
   return { free, cost: free ? null : shown.costs[code] };
+}
+
+/** The last new picture failed and the old one was kept. */
+export function lastTryWords(shown: BookShown, target: "cover" | number): string | null {
+  const part = target === "cover" ? shown.parts.cover : shown.parts.pages[target - 1];
+  if (!part?.lastTryFailed || isPictureComing(shown, target)) return null;
+  // A redraw of the whole book for its characters is charged as one, so no credit came back for this picture.
+  const wasRedraw = part.newPictureFree || charactersEndingOf(shown) !== null;
+  return `The new picture could not be made.${wasRedraw ? "" : " Your picture credit came back."}`;
 }
 
 export const START_WORDS: Record<

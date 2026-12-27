@@ -29,6 +29,15 @@ function missingTitle(shown: BookShown): string | null {
   return JSON.stringify([cover.art?.key, title, cover.titlePosition, cover.showReference]);
 }
 
+type Wanted = {
+  key: string | null;
+  tries: number;
+  failed: boolean;
+  /** Not asked for before this time. */
+  notBefore: number;
+};
+const newWanted = (key: string | null): Wanted => ({ key, tries: 0, failed: false, notBefore: 0 });
+
 class BookHolder {
   private snapshot: Snapshot;
   private readonly listeners = new Set<() => void>();
@@ -47,9 +56,11 @@ class BookHolder {
   /** Those who wait for the newest read. */
   private waiting: (() => void)[] = [];
 
-  /** The last title that was missing. */
-  private wanted: { key: string | null; tries: number; failed: boolean } = { key: null, tries: 0, failed: false };
+  /** The title that is missing. */
+  private wanted: Wanted = newWanted(null);
   private drawing = false;
+  /** The pause before the title is asked for again. */
+  private titleTimer: ReturnType<typeof setTimeout> | undefined;
 
   private onPage = false;
   /** The page is being sent elsewhere: nothing is asked any more. */
@@ -143,7 +154,7 @@ class BookHolder {
   };
 
   readonly drawTitle = () => {
-    this.wanted = { ...this.wanted, tries: 0, failed: false };
+    this.wanted = newWanted(this.wanted.key);
     this.lookAtTitle();
   };
 
@@ -151,16 +162,20 @@ class BookHolder {
   private lookAtTitle() {
     if (this.over || !this.onPage) return;
     const key = missingTitle(this.snapshot.shown);
-    if (key !== null && key !== this.wanted.key) this.wanted = { key, tries: 0, failed: false };
+    if (key !== this.wanted.key) this.wanted = newWanted(key);
     const { wanted } = this;
     if (key !== null && !this.drawing && wanted.tries >= TITLE_TRIES) wanted.failed = true;
 
     const title = key === null ? "idle" : wanted.failed ? "failed" : "drawing";
     if (title !== this.snapshot.title) this.set({ title });
-    if (title === "drawing" && !this.drawing) void this.askForTitle(wanted);
+    clearTimeout(this.titleTimer);
+    if (title !== "drawing" || this.drawing) return;
+    const pause = wanted.notBefore - Date.now();
+    if (pause > 0) this.titleTimer = setTimeout(() => this.lookAtTitle(), pause);
+    else void this.askForTitle(wanted);
   }
 
-  private async askForTitle(wanted: { tries: number; failed: boolean }) {
+  private async askForTitle(wanted: Wanted) {
     wanted.tries += 1;
     this.drawing = true;
     const answer = await this.ask<TitleAnswer>(() => drawCover({ bookId: this.bookId }), { status: "error" });
@@ -171,7 +186,9 @@ class BookHolder {
       wanted.failed = true;
       this.lookAtTitle();
     } else {
-      // Drawn, or not to be drawn as the cover is now: either way the book says what is next.
+      // Drawn, or not to be drawn as the cover is now: either way the book says what is next. When it
+      // looks the same, whatever was in the way is given time to end.
+      wanted.notBefore = Date.now() + PAUSE_MS;
       void this.refresh();
     }
   }
@@ -186,6 +203,7 @@ class BookHolder {
       document.removeEventListener("visibilitychange", this.onVisibility);
       this.onPage = false;
       this.stopReading();
+      clearTimeout(this.titleTimer);
     };
   };
 }

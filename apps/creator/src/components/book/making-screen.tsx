@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,6 +26,7 @@ import { CostButton } from "./cost-button";
 import { DeleteBook } from "./delete-book";
 import { Question, useQuestion } from "./question";
 import type { BookHold } from "./use-book";
+import { useFocusAfter } from "./use-focus-after";
 import { usePress } from "./use-press";
 
 /** A book being made, or one that stopped or failed (section 6 of the design). */
@@ -190,23 +191,6 @@ function Tile({
 
 type Part = { hold: BookHold; focusAfter: RefObject<HTMLElement | null> };
 
-/**
- * For a part that goes once its button has done its work: focus inside it moves on to what stays.
- * Focus that is elsewhere is left there.
- */
-function useFocusAfter(next: RefObject<HTMLElement | null>): RefObject<HTMLDivElement | null> {
-  const part = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = part.current;
-    const after = next.current;
-    // Runs while the part is still on the page.
-    return () => {
-      if (element?.contains(document.activeElement)) after?.focus();
-    };
-  }, [next]);
-  return part;
-}
-
 function Cancel({ hold, creditsBack, focusAfter }: Part & { creditsBack: boolean }) {
   const part = useFocusAfter(focusAfter);
   const question = useQuestion();
@@ -273,7 +257,7 @@ function WhatNext({ hold, ending: { next }, focusAfter }: Part & { ending: Endin
             Make a new story
           </Link>
         )}
-        <DeleteBook bookId={bookId} title={title} />
+        <DeleteBook bookId={bookId} title={title} onRefused={hold.refresh} />
       </div>
     </div>
   );

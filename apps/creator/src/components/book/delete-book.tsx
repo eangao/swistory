@@ -15,7 +15,16 @@ const MESSAGES: Record<Exclude<RemoveAnswer["status"], "deleted">, string> = {
 };
 
 /** "Delete this book". Which states offer it is the screen's to say. */
-export function DeleteBook({ bookId, title }: { bookId: string; title: string }) {
+export function DeleteBook({
+  bookId,
+  title,
+  onRefused,
+}: {
+  bookId: string;
+  title: string;
+  /** The book is still there, and may not be as it is shown: read it again. */
+  onRefused?: () => void;
+}) {
   const question = useQuestion();
   const [deleting, setDeleting] = useState(false);
   const [answer, setAnswer] = useState<RemoveAnswer["status"] | null>(null);
@@ -30,6 +39,7 @@ export function DeleteBook({ bookId, title }: { bookId: string; title: string })
     if (!ended) return;
     setDeleting(false);
     setAnswer(ended.status);
+    if (ended.status !== "deleted") onRefused?.();
   }
 
   if (!question.isOpen) {

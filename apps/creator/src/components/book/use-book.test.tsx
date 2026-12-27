@@ -406,4 +406,44 @@ describe("the title that is missing on the cover", () => {
     expect(drawCover).toHaveBeenCalledTimes(3);
     expect(hook.current.title).toBe("failed");
   });
+
+  it.each(["busy", "changed"])("waits two seconds after %s before it tries again", async (status) => {
+    drawCover.mockResolvedValueOnce({ status });
+    readBook.mockResolvedValue(answer(untitled()));
+    const hook = show(untitled());
+    await wait(1999);
+    expect(readBook).toHaveBeenCalledTimes(1);
+    expect(drawCover).toHaveBeenCalledTimes(1);
+    expect(hook.current.title).toBe("drawing");
+    readBook.mockResolvedValue(answer(shownBook()));
+    await wait(1);
+    expect(drawCover).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not try again once the screen is left", async () => {
+    drawCover.mockResolvedValue({ status: "busy" });
+    readBook.mockResolvedValue(answer(untitled()));
+    const { unmount } = renderHook(() => useBook(untitled()));
+    await wait(1000);
+    unmount();
+    await wait(MINUTE);
+    expect(drawCover).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts the tries anew once no title was missing", async () => {
+    drawCover.mockResolvedValue({ status: "error" });
+    const hook = show(untitled());
+    await wait(0);
+    expect(hook.current.title).toBe("failed");
+    readBook.mockResolvedValueOnce(answer(shownBook()));
+    await act(() => hook.current.refresh());
+    expect(hook.current.title).toBe("idle");
+
+    // The same art, title, and place, whose picture is gone again.
+    drawCover.mockResolvedValue({ status: "drawn" });
+    readBook.mockResolvedValueOnce(answer(untitled())).mockResolvedValue(answer(shownBook()));
+    await act(() => hook.current.refresh());
+    expect(drawCover).toHaveBeenCalledTimes(2);
+    expect(hook.current.title).toBe("idle");
+  });
 });

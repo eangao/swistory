@@ -77,7 +77,8 @@ export function Question({
  */
 export function useQuestion(): {
   isOpen: boolean;
-  close(): void;
+  /** Focus goes back to the opener, unless it is closed quietly: by an answer that came late. */
+  close(how?: { quietly: boolean }): void;
   opener: { autoFocus: boolean; onClick(): void };
 } {
   const [isOpen, setIsOpen] = useState(false);
@@ -85,8 +86,8 @@ export function useQuestion(): {
 
   return {
     isOpen,
-    close: () => {
-      setCameBack(true);
+    close: (how) => {
+      setCameBack(!how?.quietly);
       setIsOpen(false);
     },
     opener: { autoFocus: cameBack, onClick: () => setIsOpen(true) },
