@@ -10,8 +10,8 @@ Later items add the ledger and payments (item 13).
 
 | File | Owns |
 |---|---|
-| `lib/env/schema.ts` | One Zod schema per group of values: client, database, Trigger.dev, email, storage, providers |
-| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`, `triggerConfigured()` (whether background runs can be started), and for sign in `supabaseConfigured()`, `supabaseSecretKey()`, `turnstileSiteKey()`, `vercelEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
+| `lib/env/schema.ts` | One Zod schema per group of values: client, database, Trigger.dev, email, storage, providers, the words key |
+| `lib/env/index.ts` | `clientEnv()`, `dbEnv()`, `emailEnv()`, `storageEnv()` (null when no R2 value is set, an error when only some are), `providerEnv()`, `anthropicApiKey()` (null when unset), `triggerConfigured()` (whether background runs can be started), and for sign in `supabaseConfigured()`, `supabaseSecretKey()`, `turnstileSiteKey()`, `vercelEnv()`: parsed on first call, kept after. The only place `process.env` is read. |
 | `lib/env/parse.ts` | `parseEnv`: one error naming every missing or bad variable, never a value |
 | `lib/auth/supabase-server.ts` | `createSupabaseServerClient()` for server components, actions, and route handlers |
 | `lib/auth/supabase-browser.ts` | `createSupabaseBrowserClient()` for client components |
@@ -25,6 +25,7 @@ Later items add the ledger and payments (item 13).
 | `lib/email/resend.ts` | The Resend sender; the only file that imports `resend` |
 | `lib/email/index.ts` | `getEmailSender()`: Resend when `RESEND_API_KEY` is set, recording otherwise |
 | `lib/db/index.ts` | `getDb()`: Drizzle over postgres.js, connected on first call |
+| `lib/db/account-settings.ts` | What `accounts.settings` holds, each field with a default. `church` is the family's church in the grown-up's words, at most `CHURCH_MAX` characters; null means only what all churches share. Safe in a browser bundle. |
 | `lib/db/values.ts` | Every fixed value (states, kinds, age bands, styles) as Zod enums, used by the tables and the book contract |
 | `lib/db/schema/` | The tables for all of Release 1, one file per subject |
 | `lib/db/prices.ts`, `lib/db/seed-prices.ts` | The price codes, and their placeholder rows (`npm run db:seed`) |
