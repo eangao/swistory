@@ -1,9 +1,8 @@
 import { eq } from "drizzle-orm";
-import { accounts } from "@swistory/shared/db/schema";
-import { PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
 import { seedPlaceholderPrices } from "@swistory/shared/db/prices";
-import { books, jobs } from "@swistory/shared/db/schema";
-import { getBook, setPictureState } from "@swistory/story-engine/store";
+import { accounts, jobs } from "@swistory/shared/db/schema";
+import { PRIVACY_VERSION, TERMS_VERSION } from "@swistory/shared/legal";
+import { getBook, setPageWords, setPictureState } from "@swistory/story-engine/store";
 import { addJob, newAccount, setState, wholeBook } from "@/testing/books";
 import { openTestDb, testDb } from "@/testing/db";
 import { redirectFrom } from "@/testing/navigation";
@@ -125,6 +124,11 @@ describe("the buttons that start work", () => {
     expect(await drawMissingPictures({ bookId: first.id })).toEqual({ status: "started" });
 
     expect(await makeVoices({ bookId: first.id })).toEqual({ status: "busy" });
+
+    const second = await mine();
+    await setPageWords(testDb().db, second.pages[0]!.id, "The sheep ran home.");
+    expect(await makeVoices({ bookId: second.id })).toEqual({ status: "started" });
+    expect(await kindsOf(second.id)).toEqual(["narration"]);
   });
 
   it("carries on a stopped book", async () => {
@@ -138,8 +142,7 @@ describe("the buttons that start work", () => {
 
   it("goes to the book when its characters are being drawn again", async () => {
     const book = await mine();
-    const { id: characterId, name } = book.characters[0]!;
-    const changes = [{ characterId, name, description: "Wears a red hat." }];
+    const changes = [{ characterId: book.characters[0]!.id, description: "Wears a red hat." }];
 
     expect(await redirectFrom(() => changeCharacters({ bookId: book.id, changes, shownCost: ONE }))).toBe(
       `/books/${book.id}`,
@@ -169,7 +172,8 @@ describe("the buttons that start work", () => {
     expect(await makeVoices({ bookId: "" })).toEqual({ status: "error" });
     const blank = [{ characterId, name: " ", description: "A look." }];
     expect(await changeCharacters({ bookId, changes: blank, shownCost: ONE })).toEqual({ status: "error" });
-    expect(await stopMaking({ bookId: "" })).toEqual({ status: "error" });
+    expect(await changeCharacters({ bookId, changes: [{ characterId }], shownCost: ONE })).toEqual({ status: "error" });
+    expect(await stopMaking({ bookId } as never)).toEqual({ status: "error" });
     expect(await deleteStoryBook({ bookId: "" })).toEqual({ status: "error" });
     expect(await kindsOf(bookId)).toEqual([]);
   });
@@ -180,7 +184,7 @@ describe("the buttons that start work", () => {
     await seedPlaceholderPrices(testDb().db);
 
     expect(await makeNewPicture({ bookId, pageNumber: 1, shownCost: ONE })).toEqual({ status: "look_again" });
-    expect(await stopMaking({ bookId })).toEqual({ status: "look_again" });
+    expect(await stopMaking({ bookId, creditsBack: true })).toEqual({ status: "look_again" });
     expect(await deleteStoryBook({ bookId })).toEqual({ status: "gone" });
     expect(await kindsOf(bookId)).toEqual([]);
     expect(await getBook(testDb().db, bookId)).not.toBeNull();
@@ -191,9 +195,9 @@ describe("stopMaking and deleteStoryBook", () => {
   it("stops the making", async () => {
     const book = await mine();
     await addJob(book, { kind: "book", state: "running", progress: { picturesStarted: true } });
-    await testDb().db.update(books).set({ state: "making" }).where(eq(books.id, book.id));
+    await setState(book.id, "making");
 
-    expect(await stopMaking({ bookId: book.id })).toEqual({ status: "stopped" });
+    expect(await stopMaking({ bookId: book.id, creditsBack: false })).toEqual({ status: "stopped" });
     expect(revalidatePath).toHaveBeenCalledWith("/books");
   });
 

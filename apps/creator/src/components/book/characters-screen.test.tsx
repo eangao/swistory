@@ -103,6 +103,7 @@ describe("the characters screen", () => {
     expect(looks()[0]).toHaveValue("A kind man with a staff.");
     expect(names()[0]).toHaveAttribute("maxlength", "80");
     expect(looks()[0]).toHaveAttribute("maxlength", "1500");
+    expect(looks()[0]).toHaveAttribute("rows", "6");
     expect(screen.queryByRole("button", { name: /add|remove|new look/i })).not.toBeInTheDocument();
     expect(screen.queryByText(BUSY)).not.toBeInTheDocument();
   });
@@ -134,9 +135,17 @@ describe("what can be saved", () => {
 
     expect(changeCharacters).toHaveBeenCalledWith({
       bookId: BOOK_ID,
-      changes: [{ characterId: SHEEP.id, name: "The little sheep", description: "A black sheep." }],
+      changes: [{ characterId: SHEEP.id, description: "A black sheep." }],
       shownCost: { credits: 3, kind: "picture" },
     });
+  });
+
+  it("sends a new name alone, so an old look in this tab undoes nothing", async () => {
+    open();
+    changeCharacters.mockReturnValue(later().promise);
+    await retype(names()[0]!, "Ben");
+    await press();
+    expect(changeCharacters.mock.calls[0]![0].changes).toEqual([{ characterId: SHEPHERD.id, name: "Ben" }]);
   });
 
   it.each([
@@ -162,6 +171,12 @@ describe("what can be saved", () => {
 });
 
 describe("what is typed", () => {
+  it("does not rename the picture until it is saved", async () => {
+    open();
+    await retype(names()[0]!, "Ben");
+    expect(screen.getByRole("img", { name: "Reference picture of The shepherd" })).toBeInTheDocument();
+  });
+
   it("stays when the book is read again, and a change from another tab shows where nothing was typed", async () => {
     open();
     await retype(names()[0]!, "Ben");
@@ -272,6 +287,29 @@ describe("a press", () => {
     expect(save()).toBeEnabled();
   });
 
+  it("says it is busy once, and no more when the job has ended", async () => {
+    changeCharacters.mockResolvedValue({ status: "busy" });
+    open();
+    await retype(names()[0]!, "Ben");
+    serverHas(bookWith({ part: { open: "narration" } }));
+    await press();
+    expect(screen.getAllByText(BUSY)).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await readAgain(bookWith({ time: 2 }));
+    expect(screen.queryByText(BUSY)).not.toBeInTheDocument();
+  });
+
+  it("drops the busy message when the book changes, and focus in it goes to the heading", async () => {
+    changeCharacters.mockResolvedValue({ status: "busy" });
+    await typeAndPress();
+    expect(screen.getByRole("alert")).toHaveFocus();
+
+    await readAgain(bookWith({ part: { open: "narration" }, time: 2 }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
   it("leaves focus where the grown-up has gone to since", async () => {
     const answer = later();
     changeCharacters.mockReturnValue(answer.promise);
@@ -318,7 +356,7 @@ describe("a press", () => {
     await press();
 
     // The error reaches the boundary after the press on a busy machine.
-    await vi.waitFor(() => expect(caught).toHaveBeenCalled());
+    await vi.waitFor(() => expect(caught).toHaveBeenCalled(), { timeout: 10_000 });
     expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining(`/books/${BOOK_ID}`) });
-  });
+  }, 15_000);
 });

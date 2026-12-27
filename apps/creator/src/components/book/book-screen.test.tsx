@@ -153,9 +153,23 @@ describe("cancel", () => {
     serverHas(stopped());
     await press("Stop making it");
 
-    expect(calls.stopMaking).toHaveBeenCalledExactlyOnceWith({ bookId: BOOK_ID });
+    expect(calls.stopMaking).toHaveBeenCalledExactlyOnceWith({ bookId: BOOK_ID, creditsBack: true });
     expect(screen.getByText("You stopped this book. What was made is kept.")).toBeInTheDocument();
     expect(heading()).toHaveFocus();
+  });
+
+  it("asks again when the credits do not come back any more", async () => {
+    calls.stopMaking.mockResolvedValue({ status: "look_again" });
+    open(bookInMaking());
+    await press("Cancel");
+    serverHas(bookInMaking({ making: { cancel: { allowed: true, creditsBack: false } } }));
+    await press("Stop making it");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("This book changed. Please look again.");
+    expect(screen.getByText(/the picture credits do not come back/)).toBeInTheDocument();
+    expect(button("Stop making it")).toHaveFocus();
+    await press("Stop making it");
+    expect(calls.stopMaking).toHaveBeenLastCalledWith({ bookId: BOOK_ID, creditsBack: false });
   });
 
   it("does not take focus from elsewhere when the late answer comes", async () => {

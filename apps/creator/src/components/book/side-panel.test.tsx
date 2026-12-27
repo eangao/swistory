@@ -22,7 +22,10 @@ beforeEach(() => {
   resetActions();
   sessionStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 it("shows each character, and leads to changing them", () => {
   const characters = [
@@ -156,7 +159,6 @@ describe("Approve all", () => {
     expect(button(ALL)).toBeEnabled();
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
     expect(box).toHaveFocus();
-    vi.useRealTimers();
   });
 
   it("does not take focus when the button is drawn anew after the question was dismissed", async () => {
@@ -173,7 +175,6 @@ describe("Approve all", () => {
     await userEvent.type(box, "!");
     expect(button(ALL)).toBeInTheDocument();
     expect(box).toHaveFocus();
-    vi.useRealTimers();
   });
 
   it.each<[string, Parameters<typeof shownBook>[0], string]>([

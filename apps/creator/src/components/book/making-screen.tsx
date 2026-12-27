@@ -21,12 +21,15 @@ import {
   type MakingStep,
 } from "@/lib/making-words";
 import { continueBook, stopMaking } from "@/server/book-actions";
+import type { StopAnswer } from "@/server/book-work";
 import { CostButton } from "./cost-button";
 import { DeleteBook } from "./delete-book";
+import { PRESS_WORDS } from "./messages";
 import { Question, useQuestion } from "./question";
 import type { BookHold } from "./use-book";
 import { useFocusAfter } from "./use-focus-after";
 import { usePress } from "./use-press";
+import { useSend } from "./use-send";
 
 /** A book being made, or one that stopped or failed (section 6 of the design). */
 export function MakingScreen({ hold }: { hold: BookHold }) {
@@ -217,7 +220,9 @@ function CancelQuestion({
   creditsBack: boolean;
   onDismiss: () => void;
 }) {
-  const { working, trouble, press } = usePress(hold);
+  const { working, answer, send } = useSend<StopAnswer>(hold.refresh);
+  // Said also when the question reads differently now: it is to be read again before it is answered.
+  const trouble = answer && PRESS_WORDS[answer.status];
 
   return (
     <Question
@@ -226,7 +231,7 @@ function CancelQuestion({
       dismiss="Keep going"
       danger
       working={working}
-      onConfirm={() => press(() => stopMaking({ bookId: hold.shown.book.id }))}
+      onConfirm={() => void send(() => stopMaking({ bookId: hold.shown.book.id, creditsBack }), { status: "error" })}
       onDismiss={onDismiss}
     >
       {trouble && <Alert>{trouble}</Alert>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MAX_CHARACTERS, type BookView } from "@swistory/story-engine/contract";
@@ -12,9 +12,11 @@ import { cn } from "@swistory/ui/lib/utils";
 import { TextBox } from "@/components/create/text-box";
 import { hasOpenJob, type BookShown } from "@/lib/book-shown";
 import { changeCharacters } from "@/server/book-actions";
+import type { CharacterChange } from "@/server/book-work";
 import { CostButton } from "./cost-button";
 import { BOOK_BUSY, UnreachableLine } from "./messages";
 import { useBook, type BookHold } from "./use-book";
+import { useFocusAfter } from "./use-focus-after";
 import { isSame, stays } from "./use-kept-changes";
 import { useLeaveWarning } from "./use-leave-warning";
 import { usePress } from "./use-press";
@@ -49,12 +51,14 @@ function useTypedCharacters(saved: Character[]) {
   const shown = saved.map((character) => ({ ...character, ...typed[character.id] }));
   return {
     shown,
-    /** Those that differ from what is saved, spaces at the ends aside. */
-    changes: shown.flatMap(({ id, name, description }, index) => {
+    /** Only what differs from what is saved, spaces at the ends aside: the rest may be old by now. */
+    changes: shown.flatMap(({ id, name, description }, index): CharacterChange[] => {
       const now = saved[index]!;
-      return isSame(name, now.name) && isSame(description, now.description)
-        ? []
-        : [{ characterId: id, name: name.trim(), description: description.trim() }];
+      const change = {
+        ...(!isSame(name, now.name) && { name: name.trim() }),
+        ...(!isSame(description, now.description) && { description: description.trim() }),
+      };
+      return Object.keys(change).length > 0 ? [{ characterId: id, ...change }] : [];
     }),
     type: (id: string, field: Field, text: string) =>
       setTyped((all) => ({ ...all, [id]: { ...all[id], [field]: text } })),
@@ -63,12 +67,15 @@ function useTypedCharacters(saved: Character[]) {
 
 function CharacterCard({
   character,
+  savedName,
   readOnly,
   onType,
   onPictureError,
 }: {
   /** As typed. */
   character: Character;
+  /** The picture is of the one that is saved. */
+  savedName: string;
   readOnly: boolean;
   onType: (field: Field, text: string) => void;
   onPictureError: BookHold["onPictureError"];
@@ -85,7 +92,7 @@ function CharacterCard({
         <Image
           key={reference.key}
           src={reference.url}
-          alt={`Reference picture of ${name}`}
+          alt={`Reference picture of ${savedName}`}
           width={reference.width ?? 512}
           height={reference.height ?? 512}
           unoptimized
@@ -118,7 +125,7 @@ function CharacterCard({
         </label>
         <TextBox
           id={`${id}-look`}
-          rows={3}
+          rows={6}
           max={MAX_CHARACTERS.characterDescription}
           value={description}
           readOnly={readOnly}
@@ -135,6 +142,38 @@ function CharacterCard({
   );
 }
 
+/** Why nothing was started. It takes focus from the button, and gives it on when it goes by itself. */
+function Trouble({
+  words,
+  button,
+  focusAfter,
+}: {
+  words: string;
+  button: RefObject<HTMLElement | null>;
+  focusAfter: RefObject<HTMLElement | null>;
+}) {
+  const reason = useRef<HTMLDivElement>(null);
+  const part = useFocusAfter(focusAfter);
+
+  // A late answer never takes focus from where the grown-up now works.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (at === document.body || button.current?.contains(at)) reason.current?.focus();
+  }, [button, words]);
+
+  return (
+    <div ref={part}>
+      <Alert
+        ref={reason}
+        tabIndex={-1}
+        className="wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
+      >
+        {words}
+      </Alert>
+    </div>
+  );
+}
+
 /** How each character looks, and one button that draws the book again (section 9 of the design). */
 export function CharactersScreen({ initial }: { initial: BookShown }) {
   const hold = useBook(initial);
@@ -144,18 +183,12 @@ export function CharactersScreen({ initial }: { initial: BookShown }) {
   const { working, trouble, press } = usePress(hold, BOOK_BUSY);
   // Started: the page is on its way to the book, and nothing typed is left behind.
   const [isLeaving, setIsLeaving] = useState(false);
-  const reason = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const button = useRef<HTMLDivElement>(null);
   useLeaveWarning(typed.changes.length > 0 && !isLeaving);
 
   const isHeld = hasOpenJob(shown) || (state !== "in_review" && state !== "approved");
   const isBlank = typed.shown.some(({ name, description }) => !name.trim() || !description.trim());
-
-  // A late answer never takes focus from where the grown-up now works.
-  useEffect(() => {
-    const at = document.activeElement;
-    if (trouble && (at === document.body || button.current?.contains(at))) reason.current?.focus();
-  }, [trouble]);
 
   return (
     <>
@@ -167,7 +200,13 @@ export function CharactersScreen({ initial }: { initial: BookShown }) {
         Back to pages
       </Link>
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">Characters</h1>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="rounded-swi-chip font-display text-3xl leading-tight font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid sm:text-4xl"
+        >
+          Characters
+        </h1>
         <p className="text-lg text-swi-ink-muted">
           Each character keeps the same look on every page. Change the description to change how they are drawn.
         </p>
@@ -177,10 +216,11 @@ export function CharactersScreen({ initial }: { initial: BookShown }) {
         {isHeld ? BOOK_BUSY : null}
       </p>
       <ul className="flex min-w-0 flex-col gap-4">
-        {typed.shown.map((character) => (
+        {typed.shown.map((character, index) => (
           <CharacterCard
             key={character.id}
             character={character}
+            savedName={characters[index]!.name}
             readOnly={isHeld || working}
             onType={(field, text) => typed.type(character.id, field, text)}
             onPictureError={onPictureError}
@@ -193,15 +233,7 @@ export function CharactersScreen({ initial }: { initial: BookShown }) {
       >
         Saving a change redraws every picture in this book. Pages you already approved will need checking again.
       </p>
-      {trouble && (
-        <Alert
-          ref={reason}
-          tabIndex={-1}
-          className="wrap-anywhere outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-swi-primary focus-visible:outline-solid"
-        >
-          {trouble}
-        </Alert>
-      )}
+      {trouble && <Trouble words={trouble} button={button} focusAfter={heading} />}
       <div className="flex flex-wrap items-start gap-3">
         <div ref={button} className="max-w-full min-w-0">
           <CostButton

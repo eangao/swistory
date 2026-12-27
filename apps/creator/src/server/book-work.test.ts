@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { PRICE_CODES, seedPlaceholderPrices } from "@swistory/shared/db/prices";
-import { books, jobs, prices } from "@swistory/shared/db/schema";
+import { books, characters, jobs, prices } from "@swistory/shared/db/schema";
 import { ProviderError } from "@swistory/story-engine/providers";
 import { sampleBook } from "@swistory/story-engine/sample";
 import { createBook, getBook, setPageWords, setPictureState } from "@swistory/story-engine/store";
@@ -123,10 +123,8 @@ const PRICED: [string, Press, string, Code][] = [
 ];
 
 describe.each(PRICED)("a priced press: %s", (_name, press, kind, code) => {
-  const ready = () => own();
-
   it("starts its job once at the price shown", async () => {
-    const asked = await ready();
+    const asked = await own();
 
     expect(await press(asked, ONE)).toEqual({ status: "started" });
     expect(await kindsOf(asked.bookId)).toEqual([kind]);
@@ -134,14 +132,14 @@ describe.each(PRICED)("a priced press: %s", (_name, press, kind, code) => {
   });
 
   it("starts nothing when the button said free and it is charged now", async () => {
-    const asked = await ready();
+    const asked = await own();
 
     expect(await press(asked, null)).toEqual({ status: "price_changed" });
     expect(await kindsOf(asked.bookId)).toEqual([]);
   });
 
   it("starts nothing when the price row has changed", async () => {
-    const asked = await ready();
+    const asked = await own();
     await setCredits(code, 2);
 
     expect(await press(asked, ONE)).toEqual({ status: "price_changed" });
@@ -150,7 +148,7 @@ describe.each(PRICED)("a priced press: %s", (_name, press, kind, code) => {
   });
 
   it("starts nothing when there is no price row", async () => {
-    const asked = await ready();
+    const asked = await own();
     await dropPrice(code);
 
     expect(await press(asked, ONE)).toEqual({ status: "no_price" });
@@ -158,14 +156,14 @@ describe.each(PRICED)("a priced press: %s", (_name, press, kind, code) => {
   });
 
   it("finds no book of another account", async () => {
-    const { bookId } = await ready();
+    const { bookId } = await own();
 
     expect(await press({ accountId: await newAccount(), bookId }, ONE)).toEqual({ status: "look_again" });
     expect(await kindsOf(bookId)).toEqual([]);
   });
 
   it("says so when background runs are not switched on", async () => {
-    const asked = await ready();
+    const asked = await own();
     isConfigured = false;
 
     expect(await press(asked, ONE)).toEqual({ status: "not_switched_on" });
@@ -234,19 +232,24 @@ describe("the free presses", () => {
 
   it("asks for a new look when no picture or voice is missing", async () => {
     const { accountId, bookId } = await own();
-    await testDb().db.update(books).set({ state: "in_review" }).where(eq(books.id, bookId));
 
     expect(await drawPictures(accountId, bookId)).toEqual({ status: "look_again" });
   });
 
   it("makes the voices", async () => {
     const { accountId, bookId } = await own();
-    await testDb().db.update(books).set({ state: "in_review" }).where(eq(books.id, bookId));
     const { pages } = await read(bookId);
     await setPageWords(testDb().db, pages[0]!.id, "The sheep ran home.");
 
     expect(await readAloud(accountId, bookId)).toEqual({ status: "started" });
     expect(await kindsOf(bookId)).toEqual(["narration"]);
+  });
+
+  it("asks for a new look when every page has its voice", async () => {
+    const { accountId, bookId } = await own();
+
+    expect(await readAloud(accountId, bookId)).toEqual({ status: "look_again" });
+    expect(await kindsOf(bookId)).toEqual([]);
   });
 
   it("is refused for another account's book", async () => {
@@ -258,7 +261,7 @@ describe("the free presses", () => {
   });
 });
 
-/** A draft, started and then cancelled before its pictures. */
+/** A story plan that was never started. */
 async function newDraft() {
   const accountId = await newAccount();
   const { id: bookId } = await createBook(testDb().db, accountId, sampleBook);
@@ -368,6 +371,26 @@ describe("changing the characters", () => {
     expect(vi.mocked(checkText).mock.calls).toEqual([[accountId, bookId, `${changes[1].name}\nWears a red hat.`]]);
   });
 
+  it("fills in what was not sent from the book as it is now", async () => {
+    const { accountId, bookId, book } = await withCharacters();
+    const [first, second] = book.characters;
+    const changes = [
+      { characterId: first!.id, name: "Pip" },
+      { characterId: second!.id, description: "Wears a red hat." },
+    ];
+    // Another tab's new look, which this one has not read.
+    const look = "A tall man in a green coat.";
+    await testDb().db.update(characters).set({ description: look }).where(eq(characters.id, first!.id));
+
+    expect(await redrawCharacters(accountId, bookId, changes, ONE)).toEqual({ status: "started" });
+    const [job] = await jobsOf(bookId);
+    expect((job!.progress as Progress).changes).toEqual([
+      { position: first!.position, name: "Pip", description: look },
+      { position: second!.position, name: second!.name, description: "Wears a red hat." },
+    ]);
+    expect(checkText).toHaveBeenCalledWith(accountId, bookId, `Pip\n${look}`);
+  });
+
   it("starts nothing for the same names and looks, or a character that is not in the book", async () => {
     const { accountId, bookId, changes } = await withCharacters();
     const stranger = { characterId: crypto.randomUUID(), name: "Bo", description: "A dog." };
@@ -425,7 +448,7 @@ describe("stopping", () => {
     const asked = await newDraft();
     await startBook(asked);
 
-    expect(await stopBook(asked.accountId, asked.bookId)).toEqual({ status: "stopped" });
+    expect(await stopBook(asked.accountId, asked.bookId, true)).toEqual({ status: "stopped" });
     expect((await jobsOf(asked.bookId)).map((job) => job.state)).toEqual(["cancelled"]);
     expect((await read(asked.bookId)).state).toBe("failed");
   });
@@ -435,16 +458,19 @@ describe("stopping", () => {
     await addJob(await read(bookId), { kind: "book", state: "running", progress: { picturesStarted: true } });
     await setState(bookId, "making");
 
-    expect(await stopBook(accountId, bookId)).toEqual({ status: "stopped" });
+    // The question was asked before the pictures started, and promised the credits.
+    expect(await stopBook(accountId, bookId, true)).toEqual({ status: "look_again" });
+    expect((await jobsOf(bookId)).map((job) => job.state)).toEqual(["running"]);
+    expect(await stopBook(accountId, bookId, false)).toEqual({ status: "stopped" });
     expect((await jobsOf(bookId)).map((job) => job.state)).toEqual(["cancelled"]);
   });
 
   it("asks for a new look when nothing is open, or the book is another account's", async () => {
     const { accountId, bookId } = await own();
 
-    expect(await stopBook(accountId, bookId)).toEqual({ status: "look_again" });
+    expect(await stopBook(accountId, bookId, false)).toEqual({ status: "look_again" });
     await openJob(bookId, "characters");
-    expect(await stopBook(await newAccount(), bookId)).toEqual({ status: "look_again" });
+    expect(await stopBook(await newAccount(), bookId, false)).toEqual({ status: "look_again" });
     expect((await jobsOf(bookId)).map((job) => job.state)).toEqual(["running"]);
   });
 
@@ -455,7 +481,7 @@ describe("stopping", () => {
       throw Object.assign(new Error("words"), { code: "08006" });
     });
 
-    expect(await stopBook(accountId, bookId)).toEqual({ status: "error" });
+    expect(await stopBook(accountId, bookId, false)).toEqual({ status: "error" });
     expect(logged.mock.calls).toEqual([["Stopping a book failed:", "08006"]]);
   });
 });

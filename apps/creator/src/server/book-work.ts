@@ -43,7 +43,8 @@ export type WorkAnswer = {
 };
 export type StopAnswer = { status: "stopped" | "look_again" | "error" };
 export type RemoveAnswer = { status: "deleted" | "busy" | "gone" | "error" };
-export type CharacterChange = { characterId: string; name: string; description: string };
+/** What was changed of a character. What is not given stays as the book has it. */
+export type CharacterChange = { characterId: string; name?: string; description?: string };
 export type ChangeAnswer = WorkAnswer | { status: "refused"; reason: string };
 
 /** What each refusal of a start means to the screen. */
@@ -142,9 +143,11 @@ export const redrawCharacters = (accountId: string, bookId: string, given: Chara
     if (given.some(({ characterId }) => !book.characters.some(({ id }) => id === characterId))) {
       return { status: "look_again" };
     }
-    const changes = book.characters.flatMap(({ id, name, description }) => {
-      const change = given.find(({ characterId }) => characterId === id);
-      return change && (change.name !== name.trim() || change.description !== description.trim()) ? [change] : [];
+    const changes = book.characters.flatMap(({ id: characterId, ...now }) => {
+      const change = given.find((each) => each.characterId === characterId);
+      const [oldName, oldLook] = [now.name.trim(), now.description.trim()];
+      const { name = oldName, description = oldLook } = change ?? {};
+      return name !== oldName || description !== oldLook ? [{ characterId, name, description }] : [];
     });
     if (changes.length === 0) return { status: "look_again" };
 
@@ -158,8 +161,11 @@ export const redrawCharacters = (accountId: string, bookId: string, given: Chara
     return priced("cost:characters", shown, () => startCharacters({ accountId, bookId, changes }));
   });
 
-export const stopBook = (accountId: string, bookId: string) =>
+/** `creditsBack` is what the question said becomes of the credits. */
+export const stopBook = (accountId: string, bookId: string, creditsBack: boolean) =>
   answering("Stopping a book", async (): Promise<StopAnswer> => {
+    const cancel = (await getMaking({ accountId, bookId }))?.cancel;
+    if (!cancel?.allowed || cancel.creditsBack !== creditsBack) return { status: "look_again" };
     const stopped = await cancelMaking({ accountId, bookId });
     return { status: stopped.ok ? "stopped" : "look_again" };
   });

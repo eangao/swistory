@@ -113,6 +113,17 @@ describe("a download button", () => {
     expect(clicked).toHaveLength(1);
   });
 
+  it("takes back what was wrong when another download starts", async () => {
+    fetched.mockImplementationOnce(async () => refusal(504, "<p></p>", "text/html"));
+    two();
+    await press("The book");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    fetched.mockReturnValueOnce(later().promise);
+    await press("Page two");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("saves nothing for an answer that comes after the button left the page, and holds no other", async () => {
     const answer = later();
     fetched.mockReturnValueOnce(answer.promise);

@@ -83,6 +83,8 @@ export function DownloadButton({
   const busy = useSyncExternalStore(subscribe, read, readOnServer);
   const working = busy === own;
   const [trouble, setTrouble] = useState<string | null>(null);
+  // Another download has started, and what was said here is over.
+  if (trouble !== null && busy !== null && !working) setTrouble(null);
   const request = useRef<AbortController | null>(null);
   const keepsFocus = useKeepsFocus(working);
 

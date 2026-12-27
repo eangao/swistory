@@ -5,7 +5,7 @@ import { toBookView } from "@swistory/story-engine/contract";
 import { getBook } from "@swistory/story-engine/store";
 import { ReadMode, toReadBook } from "@swistory/ui/read-mode";
 import { READING_SECONDS, bookFiles } from "@/server/book-files";
-import { closingVerseOf } from "@/server/book-shown";
+import { closingVerseOf } from "@/server/closing-verse";
 import { requireAccount } from "@/server/gate";
 import { goTo } from "@/server/go-to";
 

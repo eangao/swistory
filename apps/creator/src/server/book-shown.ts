@@ -1,28 +1,14 @@
 import "server-only";
 import { getDb } from "@swistory/shared/db";
-import { lookUpClosingVerse } from "@swistory/story-engine/bible";
-import { toBookView, type Book } from "@swistory/story-engine/contract";
+import { toBookView } from "@swistory/story-engine/contract";
 import { getBook } from "@swistory/story-engine/store";
-import type { BookShown, ClosingVerse } from "@/lib/book-shown";
-import { TRANSLATION_LABELS } from "@/lib/labels";
+import type { BookShown } from "@/lib/book-shown";
 import { readCosts } from "./book-costs";
 import { ADDRESS_SECONDS, bookFiles } from "./book-files";
+import { closingVerseOf } from "./closing-verse";
 import { getMaking, getOpenParts } from "./making";
 
 // The one read behind every screen of a book. Who is asking is the page's or the action's to check.
-
-/** The verse on a book's end page, with its words from the lookup. Null when the book has none. */
-export async function closingVerseOf({
-  closingVerseRef,
-  translation,
-}: Pick<Book, "closingVerseRef" | "translation">): Promise<ClosingVerse | null> {
-  if (!closingVerseRef) return null;
-  const answer = await lookUpClosingVerse(closingVerseRef, translation);
-  const bible = TRANSLATION_LABELS[translation];
-  return answer.found
-    ? { reference: answer.reference, words: answer.text, bible }
-    : { reference: closingVerseRef, words: null, bible };
-}
 
 /** Null when the book is not this account's, or is gone. */
 export async function readShown(accountId: string, bookId: string): Promise<BookShown | null> {

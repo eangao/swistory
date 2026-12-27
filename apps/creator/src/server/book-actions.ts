@@ -33,18 +33,21 @@ import { goTo } from "./go-to";
 const bookSchema = z.object({ bookId: z.uuid() });
 const shownCost = z.object({ credits: z.number().int().min(0), kind: creditKind }).nullable();
 const costedSchema = z.object({ bookId: z.uuid(), shownCost });
+const stopSchema = z.object({ bookId: z.uuid(), creditsBack: z.boolean() });
 const pageNumber = z.number().int().min(1).max(Math.max(...PAGE_COUNTS));
 const pageSchema = z.object({ bookId: z.uuid(), pageNumber, shownCost });
 const charactersSchema = z.object({
   bookId: z.uuid(),
   changes: z
     .array(
-      z.object({
-        characterId: z.uuid(),
-        // A space at an end is not a new look, and must not draw a book again.
-        name: z.string().trim().pipe(characterSchema.shape.name),
-        description: z.string().trim().pipe(characterSchema.shape.description),
-      }),
+      z
+        .object({
+          characterId: z.uuid(),
+          // A space at an end is not a new look, and must not draw a book again.
+          name: z.string().trim().pipe(characterSchema.shape.name).optional(),
+          description: z.string().trim().pipe(characterSchema.shape.description).optional(),
+        })
+        .refine(({ name, description }) => name !== undefined || description !== undefined),
     )
     .max(MOST_CHARACTERS),
   shownCost,
@@ -143,11 +146,11 @@ export async function changeCharacters(input: {
   return answer;
 }
 
-export async function stopMaking(input: { bookId: string }): Promise<StopAnswer> {
+export async function stopMaking(input: { bookId: string; creditsBack: boolean }): Promise<StopAnswer> {
   const account = await requireAccount();
-  const asked = bookSchema.safeParse(input);
+  const asked = stopSchema.safeParse(input);
   if (!asked.success) return { status: "error" };
-  return refreshAfter(await stopBook(account.id, asked.data.bookId));
+  return refreshAfter(await stopBook(account.id, asked.data.bookId, asked.data.creditsBack));
 }
 
 export async function deleteStoryBook(input: { bookId: string }): Promise<RemoveAnswer> {

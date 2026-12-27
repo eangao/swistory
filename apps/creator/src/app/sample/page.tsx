@@ -4,7 +4,7 @@ import { toBookView } from "@swistory/story-engine/contract";
 import { sampleBook } from "@swistory/story-engine/sample/book";
 import { ReadMode, toReadBook } from "@swistory/ui/read-mode";
 import { sampleFileUrl } from "@/server/book-files";
-import { closingVerseOf } from "@/server/book-shown";
+import { closingVerseOf } from "@/server/closing-verse";
 
 export const metadata: Metadata = { title: "Sample book" };
 
