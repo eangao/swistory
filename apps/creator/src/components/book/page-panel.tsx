@@ -59,6 +59,9 @@ export function PagePanel({
   const picture = usePress(hold);
   const words = usePress(hold);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isRewriteOpen = shown.parts.pages[pageNumber - 1]?.open === "page_words";
+  const [isSavedSince, setIsSavedSince] = useState(false);
+  if (isSavedSince && isRewriteOpen) setIsSavedSince(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -90,7 +93,9 @@ export function PagePanel({
         pageNumber={pageNumber}
         kept={kept}
         lookOnly={lookOnly}
-        isRewriting={words.working || shown.parts.pages[pageNumber - 1]?.open === "page_words"}
+        isRewriting={words.working || isRewriteOpen}
+        isSavedSince={isSavedSince}
+        onSaved={() => setIsSavedSince(true)}
       />
       <TapLabel hold={hold} pageNumber={pageNumber} kept={kept} lookOnly={lookOnly} />
       {picture.trouble && <Alert>{picture.trouble}</Alert>}
@@ -111,7 +116,11 @@ export function PagePanel({
           variant="outline"
           disabled={!canStart || unsaved}
           working={words.working}
-          onPress={(shownCost) => words.press(() => rewriteWords({ bookId, pageNumber, shownCost }))}
+          onPress={async (shownCost) => {
+            const answer = await words.press(() => rewriteWords({ bookId, pageNumber, shownCost }));
+            // A refused press charged nothing, so an older failure stays as it was.
+            if (answer?.status === "started") setIsSavedSince(false);
+          }}
         />
       </div>
       {hasNotes && (

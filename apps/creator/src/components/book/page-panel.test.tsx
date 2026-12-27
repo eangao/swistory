@@ -229,6 +229,11 @@ describe("the line about a rewrite that failed", () => {
     await press("Save words");
     expect(line()).not.toBeInTheDocument();
 
+    // Refused: nothing was charged, so no credit came back.
+    rewriteWords.mockResolvedValue({ status: "price_changed" });
+    await press("Rewrite words · 1 picture credit");
+    expect(line()).not.toBeInTheDocument();
+
     rewriteWords.mockResolvedValue({ status: "started" });
     await press("Rewrite words · 1 picture credit");
     expect(line()).toBeInTheDocument();

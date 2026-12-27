@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import { AGE_BANDS, countWords, MAX_CHARACTERS } from "@swistory/story-engine/contract";
 import { Spinner } from "@/components/create/spinner";
 import { TextBox } from "@/components/create/text-box";
@@ -18,6 +18,8 @@ export function PageWords({
   kept,
   lookOnly,
   isRewriting,
+  isSavedSince,
+  onSaved,
 }: {
   hold: BookHold;
   pageNumber: number;
@@ -25,13 +27,13 @@ export function PageWords({
   lookOnly: boolean;
   /** New words are on their way: what is typed now would hide them. */
   isRewriting: boolean;
+  /** Words saved by hand end the matter of a rewrite that failed, until the next one. */
+  isSavedSince: boolean;
+  onSaved: () => void;
 }) {
   const id = useId();
   const { book, parts } = hold.shown;
   const page = book.pages[pageNumber - 1]!;
-  // Words saved by hand end the matter of a rewrite that failed, until the next one.
-  const [isSavedSince, setIsSavedSince] = useState(false);
-  if (isSavedSince && isRewriting) setIsSavedSince(false);
   const typed = kept.changes.words[page.id] ?? page.text;
   const text = typed.trim();
   const isChanged = text !== page.text.trim();
@@ -95,7 +97,7 @@ export function PageWords({
         changed="This page changed. Please look again."
         save={async () => {
           const answer = await savePageWords({ bookId: book.id, pageId: page.id, text });
-          if (answer.status === "saved") setIsSavedSince(true);
+          if (answer.status === "saved") onSaved();
           return answer;
         }}
         onPutBack={() => kept.setWords(page.id, page.text)}
