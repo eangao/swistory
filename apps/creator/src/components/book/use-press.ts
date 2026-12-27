@@ -21,19 +21,23 @@ export function usePress(
   working: boolean;
   /** What to say by the button. */
   trouble: string | null;
-  press(call: () => Promise<PressAnswer>): Promise<void>;
+  /** Gives the answer, or null when the page is on its way out. */
+  press(call: () => Promise<PressAnswer>): Promise<PressAnswer | null | undefined>;
 } {
   const { working, answer, send } = useSend<PressAnswer>(refresh);
   const [pressedOn, setPressedOn] = useState("");
 
   async function press(call: () => Promise<PressAnswer>) {
-    if (working) return;
+    if (working) return undefined;
     setPressedOn(looksOf(shown));
-    await send(call, { status: "error" });
+    return send(call, { status: "error" });
   }
 
   const isShown = answer !== null && SHOWN_BY_THE_BOOK.includes(answer.status) && looksOf(shown) !== pressedOn;
   let trouble: string | null = null;
-  if (answer && !isShown) trouble = answer.status === "busy" ? busy : PRESS_WORDS[answer.status];
+  if (answer && !isShown) {
+    if (answer.status === "refused") trouble = answer.reason;
+    else trouble = answer.status === "busy" ? busy : PRESS_WORDS[answer.status];
+  }
   return { working, trouble, press };
 }

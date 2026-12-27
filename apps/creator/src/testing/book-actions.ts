@@ -10,6 +10,7 @@ export const makeNewCover = vi.fn();
 export const rewriteWords = vi.fn();
 export const drawMissingPictures = vi.fn();
 export const makeVoices = vi.fn();
+export const changeCharacters = vi.fn();
 export const continueBook = vi.fn();
 export const stopMaking = vi.fn();
 export const deleteStoryBook = vi.fn();
@@ -31,6 +32,7 @@ const ACTIONS = [
   rewriteWords,
   drawMissingPictures,
   makeVoices,
+  changeCharacters,
   continueBook,
   stopMaking,
   deleteStoryBook,

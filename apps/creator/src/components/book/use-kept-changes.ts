@@ -41,7 +41,7 @@ function writeKept(key: string, changes: Changes) {
 }
 
 /** A space at an end is no change: it is not saved either. */
-const isSame = (one: string, other: string) => one.trim() === other.trim();
+export const isSame = (one: string, other: string) => one.trim() === other.trim();
 const isSameList = (one: string[], other: string[]) =>
   one.length === other.length && one.every((text, index) => isSame(text, other[index]!));
 
@@ -49,7 +49,7 @@ const isSameList = (one: string[], other: string[]) =>
  * What of a typed text stays when the book is read again. `was` is what was saved before, undefined
  * when that is not known. What was no change, or is what is saved now, goes: it would hide later words.
  */
-function stays<T>(typed: T, now: T, was: T | undefined, same: (one: T, other: T) => boolean): boolean {
+export function stays<T>(typed: T, now: T, was: T | undefined, same: (one: T, other: T) => boolean): boolean {
   if (was !== undefined && same(was, now)) return true;
   return !same(typed, now) && (was === undefined || !same(typed, was));
 }
