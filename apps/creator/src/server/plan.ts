@@ -55,6 +55,12 @@ async function call<C extends Capability, M extends MethodName<C>>(
   return output;
 }
 
+/** The family's church, for the calls that write. No key when there is none. */
+function churchOf(account: Writer): { church?: string } {
+  const { church } = accountSettingsSchema.parse(account.settings);
+  return church === null ? {} : { church };
+}
+
 /** A passage the lookup found, under its tidy reference. */
 export async function provePassage(
   reference: string,
@@ -97,7 +103,8 @@ async function nearestPassages(references: readonly string[], translation: Trans
 /** An answer the contract takes and this screen cannot use. */
 const unfit = () => new ProviderError("invalid_output", "The plan does not fit what was asked");
 
-async function planFor(accountId: string, input: PlanInput, translation: Translation): Promise<Outcome> {
+async function planFor(account: Writer, input: PlanInput, translation: Translation): Promise<Outcome> {
+  const { id: accountId } = account;
   const { kind, idea, ageBand, pageCount } = input;
   // A draft that is not the account's own is never put on its calls.
   const draft = input.bookId ? await getBook(getDb(), input.bookId, { ownerId: accountId }) : null;
@@ -107,7 +114,7 @@ async function planFor(accountId: string, input: PlanInput, translation: Transla
   if (!safety.allowed) return { status: "declined", reason: safety.reason ?? NOT_FOR_A_BOOK };
 
   const styleIds = PICTURE_STYLES.map(({ id }) => id);
-  const asked = { kind, idea, ageBand, pageCount, styleIds };
+  const asked = { kind, idea, ageBand, pageCount, styleIds, ...churchOf(account) };
   const result = await call("story_plan", "writePlan", asked, TIMEOUT_MS.plan, accountId, bookId);
 
   if (result.outcome === "declined") return { status: "declined", reason: result.reason };
@@ -133,7 +140,7 @@ export async function writePlanFor(account: Writer, input: PlanInput): Promise<P
   try {
     const { translation } = accountSettingsSchema.parse(account.settings);
     otherVersion = namedVersion(input.idea, translation);
-    return { ...(await planFor(account.id, input, translation)), otherVersion };
+    return { ...(await planFor(account, input, translation)), otherVersion };
   } catch (error) {
     if (error instanceof ProviderError && error.code === "provider_refused") {
       return { status: "declined", reason: NOT_FOR_A_BOOK, otherVersion };
@@ -145,7 +152,8 @@ export async function writePlanFor(account: Writer, input: PlanInput): Promise<P
 
 /** Three ideas to pick from. Throws when the call fails. */
 export async function ideasFor(account: Writer, input: { kind: StoryKind; ageBand: AgeBand }): Promise<string[]> {
-  return (await call("story_plan", "suggestIdeas", input, TIMEOUT_MS.idea, account.id)).ideas;
+  const asked = { ...input, ...churchOf(account) };
+  return (await call("story_plan", "suggestIdeas", asked, TIMEOUT_MS.idea, account.id)).ideas;
 }
 
 /** One idea from the chips tapped. Throws when the call fails. */
@@ -153,6 +161,6 @@ export async function ideaFromChipsFor(
   account: Writer,
   { kind, ageBand, chips }: { kind: StoryKind; ageBand: AgeBand; chips: Chips },
 ): Promise<string> {
-  const asked = { kind, ageBand, ...chips };
+  const asked = { kind, ageBand, ...chips, ...churchOf(account) };
   return (await call("story_plan", "ideaFromChoices", asked, TIMEOUT_MS.idea, account.id)).idea;
 }

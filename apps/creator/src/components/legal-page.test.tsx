@@ -52,7 +52,7 @@ describe.each([
   [
     "Privacy notice",
     PrivacyPage,
-    "Effective December 25, 2026",
+    "Effective December 28, 2026",
     [
       "Who holds your data",
       "Children",
@@ -108,6 +108,16 @@ it("the terms forbid words from a Bible version or a book without the right to u
   const section = screen.getByRole("heading", { name: "What you may not do" }).closest("li")!;
   expect(section).toHaveTextContent(
     "Do not put words from a Bible version or a book into your story book unless you have the right to use them.",
+  );
+});
+
+it("the privacy notice says that the church is kept and sent to the AI services", () => {
+  render(<PrivacyPage />);
+
+  const section = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
+  expect(section("What we keep")).toHaveTextContent("Your settings, with the name of your church if you give one.");
+  expect(section("Who works on it for us")).toHaveTextContent(
+    "If you name your church in Settings, it is sent to them too, so that your stories follow what it teaches.",
   );
 });
 

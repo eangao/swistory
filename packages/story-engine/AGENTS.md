@@ -2,7 +2,7 @@
 
 ## Overview
 
-Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, the Bible lookup, the job stages, the downloads, and later the prompts.
+Everything about making a book: the book's shape, the provider boundary with a mock adapter for each capability, the book store, the sample book, the Bible lookup, the job stages, the downloads, the prompts, and the real words.
 
 The design is `docs/superpowers/specs/2026-12-24-book-contract-design.md`.
 
@@ -19,7 +19,8 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 | `bible/` | The Bible lookup: a written reference to the words of the WEB or the KJV | 5 |
 | `stages/` | The making job: starting, running, cancelling, sweeping, and reading it. A job is a list of parts in `jobs.progress`. | 6 |
 | `export/` | A download of an approved book: the PDF, the cover with or without its title, each page's picture. The title drawn on the cover, its fonts, and a try-out script. | 7 |
-| `providers/anthropic*`, `prompts/` | | 10 |
+| `providers/anthropic/` | The real words: the adapters for the story plan and its idea helpers, the story, a rewrite, the check against the passage, and the safety check. `try-out/` tries them on a list of ideas. | 10 |
+| `prompts/` | What the words model is told: pure functions of a method's input | 10 |
 | `providers/fal-image*`, `styles/` | | 11 |
 | `providers/fal-voice*` | | 12 |
 
@@ -48,8 +49,15 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - `stages/` never imports Trigger.dev and never reads env: the app gives it the database, files, adapters, credits, and background runs (`stages/deps.ts`).
 - A change to a job that exists goes through `changeJob` (`changeAsRun` for the run that owns it), which locks the book, then the job. A job ends only through `endJob`, or `endJobIn` for a caller that already holds the locks.
 - No transaction is open while a provider or the file store works. Inside one, use only its `tx`: on the test database, using the outer `db` there hangs for ever.
-- A real adapter (items 10 to 12) changes no stage. Item 13 replaces `noCredits` with real `Credits`, in the app's `src/server/making.ts` and `src/trigger/worker.ts`; both of its calls run inside the job's transaction, with the account already locked.
+- A real adapter (items 10 to 12) changes no stage. The one exception is the church: `stages/make-words.ts` reads the owner's and puts it on the story and the rewrite. Item 13 replaces `noCredits` with real `Credits`, in the app's `src/server/making.ts` and `src/trigger/worker.ts`; both of its calls run inside the job's transaction, with the account already locked.
 - A job's `failure_message`, a stage's `output`, and the logs hold ids, codes, counts, and times only: never a provider's or the database's message, and never words of a book or an address.
+- Only `providers/anthropic/client.ts` imports `@anthropic-ai/sdk`. The adapters take its one function, `Ask`, so a test passes recorded answers (`providers/anthropic/testing.ts`).
+- A method of these adapters asks through `askUntilFits` (`providers/anthropic/fit.ts`): one repair round, never a third try, and the cost of both.
+- A new adapter method calls `ask` only inside `withinTime` (`providers/anthropic/time.ts`), and passes its signal on.
+- A Bible reference from the model goes through `proveReference` (`providers/anthropic/references.ts`): it is real only when both Bibles have it.
+- A prompt and a recorded answer hold references, never verse words. The passage's words come from the lookup, as the method's input.
+- What a grown-up typed, the passage, and a book's pages go into a prompt only through `typed()` (`prompts/shared.ts`), so none of it can close its block.
+- To add a model, give it a line with its price in `providers/anthropic/models.ts`: that table is both the list of models and the cost table. Every request sends a shape and an effort, and no sampling or thinking setting, so the model has to take that.
 
 ## Gotchas
 
@@ -57,7 +65,8 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - `saveNarration` takes the words the voice read. If the page has changed since, the narration is saved as stale.
 - The sample's files are found by looking up from the working folder. A deployment that serves them has to carry `packages/story-engine/sample/files` along (`outputFileTracingIncludes` on Vercel, the `sample-files` step in `trigger.config.ts` on Trigger.dev). Keep the `turbopackIgnore` comments in `sample/sample-files.ts`: without them a build traces the whole repo.
 - The sample narration is a real recording (made once, 2026-12-25). Its word timings are in `sample/book/narration.json`; a change to a page's words needs that page recorded again.
-- `@anthropic-ai/sdk` is already a dependency here for item 10. Nothing imports it yet.
+- A paid call that ends in an error records no cost: `recordedCall` writes it only when the method returns.
+- A call's row can change while the provider works. `recordedCall` puts no words back into a row that deleting an account emptied, and leaves a row that its job's end closed as it is, adding only the cost.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.
 - Never edit `bible/text/` by hand: `bible/make/` writes it from the zips in `bible/source/`, and a test compares the two. Only `bible/text/load.ts` may import a book's file, so that a book loads only when it is asked for.
 - Never edit `export/fonts/font-files.ts` by hand: `export/fonts/write-fonts.ts` makes it from the `.woff` files beside it.
@@ -72,4 +81,6 @@ npx vitest run packages/story-engine        # from the repo root
 npx tsx packages/story-engine/bible/make/write-text.ts   # writes bible/text again from the zips
 npx tsx packages/story-engine/export/fonts/write-fonts.ts                  # writes export/fonts/font-files.ts again
 npx tsx packages/story-engine/export/try-out/write-downloads.ts <folder>   # every download of the sample, to look at
+# The engineer's: tries the real words. Real, paid calls; needs ANTHROPIC_API_KEY.
+npx tsx --env-file=apps/creator/.env.local packages/story-engine/providers/anthropic/try-out/write-words.ts <folder> [model]
 ```

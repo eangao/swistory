@@ -1,3 +1,4 @@
+import { CHURCH_MAX } from "@swistory/shared/db/account-settings";
 import {
   ageBand,
   language,
@@ -50,6 +51,8 @@ const scene = filled(MAX_CHARACTERS.illustrationPrompt);
 const passageText = filled(50_000);
 const pageTexts = z.array(filled(MAX_CHARACTERS.pageText)).min(1);
 const reason = filled(500);
+/** The family's church as the grown-up wrote it. Left out means shared by all churches. */
+const church = filled(CHURCH_MAX).optional();
 
 const twoStyles = z
   .tuple([pictureStyle, pictureStyle])
@@ -81,7 +84,7 @@ export type StoryPlanResult = z.infer<typeof storyPlanResultSchema>;
 export const CAPABILITY_METHODS = {
   story_plan: {
     suggestIdeas: {
-      input: z.object({ kind: storyKind, ageBand }),
+      input: z.object({ kind: storyKind, ageBand, church }),
       output: z.object({ ideas: z.tuple([idea, idea, idea]) }),
     },
     ideaFromChoices: {
@@ -92,11 +95,19 @@ export const CAPABILITY_METHODS = {
         bibleCharacter: filled(MAX_CHARACTERS.characterName).optional(),
         mainCharacter: filled(MAX_CHARACTERS.characterName).optional(),
         place: filled(MAX_CHARACTERS.characterName).optional(),
+        church,
       }),
       output: z.object({ idea }),
     },
     writePlan: {
-      input: z.object({ kind: storyKind, idea, ageBand, pageCount, styleIds: z.array(pictureStyle).min(2) }),
+      input: z.object({
+        kind: storyKind,
+        idea,
+        ageBand,
+        pageCount,
+        styleIds: z.array(pictureStyle).min(2),
+        church,
+      }),
       output: storyPlanResultSchema,
     },
   },
@@ -111,6 +122,7 @@ export const CAPABILITY_METHODS = {
           scriptureRef: reference.nullable(),
           /** The passage's words, from the lookup. */
           passageText: passageText.nullable(),
+          church,
         })
         .superRefine((story, ctx) => {
           for (const field of ["scriptureRef", "passageText"] as const) {
@@ -126,7 +138,7 @@ export const CAPABILITY_METHODS = {
   rewrite: {
     rewritePage: {
       input: z
-        .object({ kind: storyKind, ageBand, pages: pageTexts, pageNumber: z.number().int().min(1) })
+        .object({ kind: storyKind, ageBand, pages: pageTexts, pageNumber: z.number().int().min(1), church })
         .refine(({ pages, pageNumber }) => pageNumber <= pages.length, {
           path: ["pageNumber"],
           message: "The book has no such page",

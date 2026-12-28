@@ -69,7 +69,7 @@ export const privacySections = (): LegalSection[] => [
   },
   {
     title: "What we keep",
-    body: "Your email address, and your name and picture if you sign in with Google. The ideas you type, your story plans, and your books with their pictures and sound. Your settings. A record that you accepted these documents, with the date and the kind of browser. A record of credits and payments. Technical logs that help us fix faults.",
+    body: "Your email address, and your name and picture if you sign in with Google. The ideas you type, your story plans, and your books with their pictures and sound. Your settings, with the name of your church if you give one. A record that you accepted these documents, with the date and the kind of browser. A record of credits and payments. Technical logs that help us fix faults.",
   },
   {
     title: "Why",
@@ -77,7 +77,7 @@ export const privacySections = (): LegalSection[] => [
   },
   {
     title: "Who works on it for us",
-    body: "Other companies run parts of the service on our behalf and only for it: one keeps accounts and the database, one stores files, one runs the work of making a book, AI services write the words, draw the pictures, and make the voice from what you typed, one sends email, one takes payments, and one hosts the site. What you type in an idea is sent to the AI services, so do not put private facts about a real person in an idea.",
+    body: "Other companies run parts of the service on our behalf and only for it: one keeps accounts and the database, one stores files, one runs the work of making a book, AI services write the words, draw the pictures, and make the voice from what you typed, one sends email, one takes payments, and one hosts the site. What you type in an idea is sent to the AI services, so do not put private facts about a real person in an idea. If you name your church in Settings, it is sent to them too, so that your stories follow what it teaches.",
   },
   {
     title: "Where",

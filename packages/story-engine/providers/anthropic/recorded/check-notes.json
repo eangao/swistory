@@ -1,0 +1,32 @@
+{
+  "ending": "answered",
+  "usage": {
+    "inputTokens": 1180,
+    "outputTokens": 640
+  },
+  "model": "claude-opus-5-6",
+  "requestId": "req_recorded_check_notes",
+  "answer": {
+    "notes": [
+      {
+        "pageNumber": 2,
+        "note": "The page says the shepherd sang while looking, which the passage does not say."
+      },
+      {
+        "pageNumber": 5,
+        "note": "The page adds that the neighbors brought bread to share."
+      }
+    ]
+  },
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "recorded"
+    },
+    {
+      "type": "text",
+      "text": "{\"notes\":[{\"pageNumber\":2,\"note\":\"The page says the shepherd sang while looking, which the passage does not say.\"},{\"pageNumber\":5,\"note\":\"The page adds that the neighbors brought bread to share.\"}]}"
+    }
+  ]
+}

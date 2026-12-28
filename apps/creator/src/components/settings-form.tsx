@@ -89,7 +89,8 @@ export function SettingsSection({
   );
 }
 
-function ChoiceCards({
+/** A choice of one, as cards. The pressed card does nothing when it is pressed again. */
+export function ChoiceCards({
   label,
   choices,
   chosen,
@@ -122,7 +123,7 @@ function ChoiceCards({
   );
 }
 
-/** Every section but Account. Each control saves as it changes. */
+/** Every section but the church and Account. Each control saves as it changes. */
 export function SettingsForm({
   settings,
   voices,

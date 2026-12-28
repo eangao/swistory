@@ -1,5 +1,6 @@
 import { parseEnv } from "./parse";
 import {
+  anthropicEnvSchema,
   authAdminEnvSchema,
   captchaEnvSchema,
   clientEnvSchema,
@@ -102,8 +103,15 @@ export const providerEnv: () => ProviderEnv = once(() =>
   }),
 );
 
+export const anthropicApiKey: () => string | null = once(
+  () =>
+    parseEnv(anthropicEnvSchema, { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY }).ANTHROPIC_API_KEY ??
+    null,
+);
+
 export { parseEnv } from "./parse";
 export {
+  anthropicEnvSchema,
   authAdminEnvSchema,
   captchaEnvSchema,
   clientEnvSchema,

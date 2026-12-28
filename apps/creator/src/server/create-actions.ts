@@ -15,8 +15,9 @@ import { ideaFromChipsFor, ideasFor, writePlanFor } from "./plan";
 
 const { suggestIdeas: ideasMethod, writePlan } = CAPABILITY_METHODS.story_plan;
 
-const planSchema = writePlan.input.omit({ styleIds: true }).extend({ bookId: z.uuid().nullable() });
-const helperSchema = ideasMethod.input;
+// The styles and the church are not the browser's to send: the church is the account's setting.
+const planSchema = writePlan.input.omit({ styleIds: true, church: true }).extend({ bookId: z.uuid().nullable() });
+const helperSchema = ideasMethod.input.omit({ church: true });
 
 /** A chip is one of its group's fixed choices, so nothing typed gets through here unchecked. */
 const chip = (group: ChipGroup) => z.enum(CHIP_GROUPS[group].choices).optional();

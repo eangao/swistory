@@ -179,6 +179,69 @@ describe("recordedCall", () => {
     }
     expect(await rows()).toEqual([]);
   });
+
+  /** What deleting an account does to its rows. */
+  const empty = () => test.db.update(providerCalls).set({ request: null, response: null, errorMessage: null });
+
+  it("a row emptied while the provider worked gets the cost and no words", async () => {
+    const adapter = paid(async () => {
+      await empty();
+      return { output: made, costUsd: 0.04, providerRequestId: "req-1" };
+    });
+    const result = await recordedCall(test.db, { adapter, method: "pagePicture", input: input("1") });
+
+    expect(result.output).toEqual(made);
+    expect(await rows()).toMatchObject([
+      { status: "done", costUsd: 0.04, providerRequestId: "req-1", request: null, response: null },
+    ]);
+  });
+
+  it("a row emptied before the provider failed gets the code and no message", async () => {
+    const adapter = paid(async () => {
+      await empty();
+      throw new ProviderError("provider_refused", "No.");
+    });
+    await expect(recordedCall(test.db, { adapter, method: "pagePicture", input: input("1") })).rejects.toThrow("No.");
+
+    expect(await rows()).toMatchObject([{ status: "failed", errorCode: "provider_refused", errorMessage: null }]);
+  });
+
+  describe("a row closed by the end of its job while the provider worked", () => {
+    const endedAt = new Date("2026-12-28T00:00:00Z");
+    const endJob = () =>
+      test.db.update(providerCalls).set({ status: "failed", errorCode: "job_ended", finishedAt: endedAt });
+
+    it("stays as it was closed, and gets the cost of a late answer", async () => {
+      const adapter = paid(async () => {
+        await endJob();
+        return { output: made, costUsd: 0.04, providerRequestId: "req-1" };
+      });
+      await recordedCall(test.db, { adapter, method: "pagePicture", input: input("1") });
+
+      expect(await rows()).toMatchObject([
+        {
+          status: "failed",
+          errorCode: "job_ended",
+          finishedAt: endedAt,
+          response: null,
+          costUsd: 0.04,
+          providerRequestId: "req-1",
+        },
+      ]);
+    });
+
+    it("stays as it was closed after a late failure", async () => {
+      const adapter = paid(async () => {
+        await endJob();
+        throw new ProviderError("provider_timeout", "Too late.");
+      });
+      await expect(recordedCall(test.db, { adapter, method: "pagePicture", input: input("1") })).rejects.toThrow();
+
+      expect(await rows()).toMatchObject([
+        { status: "failed", errorCode: "job_ended", errorMessage: null, finishedAt: endedAt },
+      ]);
+    });
+  });
 });
 
 describe("asProviderError", () => {

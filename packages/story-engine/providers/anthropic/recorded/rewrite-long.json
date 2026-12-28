@@ -1,0 +1,23 @@
+{
+  "ending": "answered",
+  "usage": {
+    "inputTokens": 760,
+    "outputTokens": 130
+  },
+  "model": "claude-sonnet-5-6",
+  "requestId": "req_recorded_rewrite_long",
+  "answer": {
+    "text": "Mia did not have a kite of her own, so she sat on the green grass and watched Ben's red kite fly high in the sky."
+  },
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "recorded"
+    },
+    {
+      "type": "text",
+      "text": "{\"text\":\"Mia did not have a kite of her own, so she sat on the green grass and watched Ben's red kite fly high in the sky.\"}"
+    }
+  ]
+}
