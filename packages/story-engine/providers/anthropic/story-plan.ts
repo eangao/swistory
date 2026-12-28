@@ -6,7 +6,7 @@ import {
   type StoryKind,
   type StoryPlanResult,
 } from "../../contract";
-import { ideaPrompt, ideasPrompt, PLAN_REFUSED, planPrompt } from "../../prompts";
+import { drawIdeaStarts, ideaPrompt, ideasPrompt, PLAN_REFUSED, planPrompt } from "../../prompts";
 import { adapterMethod, type Adapter } from "../adapter";
 import type { Ask } from "./ask";
 import { askUntilFits, readWith, ROOM, TIME_MS, type Read } from "./fit";
@@ -125,7 +125,7 @@ export function createStoryPlan(ask: Ask, model: AnthropicModel): Adapter<"story
           what: "story_plan.suggestIdeas",
           model,
           effort: "low",
-          prompt: ideasPrompt(input),
+          prompt: ideasPrompt(input, drawIdeaStarts(input.kind)),
           shape: z.object({ ideas: z.array(z.string()) }),
           maxTokens: ROOM.other,
           signal,

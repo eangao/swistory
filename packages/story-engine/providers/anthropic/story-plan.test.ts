@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { MethodInput } from "../../contract";
-import { ideaPrompt, ideasPrompt, PLAN_REFUSED, planPrompt } from "../../prompts";
+import { drawIdeaStarts, ideaPrompt, ideasPrompt, PLAN_REFUSED, planPrompt } from "../../prompts";
 import type { AskReply } from "./ask";
 import { createStoryPlan } from "./story-plan";
 import { playing, recorded } from "./testing";
@@ -200,14 +200,29 @@ describe("a plan that does not fit", () => {
 
 describe("suggestIdeas", () => {
   const input = { kind: "bible", ageBand: "3-5" } as const;
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("another press starts from other places", async () => {
+    const ask = playing(recorded("ideas"), recorded("ideas"));
+    const plans = createStoryPlan(ask, MODEL);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    await plans.suggestIdeas(input, {});
+    random.mockReturnValue(0.99);
+    await plans.suggestIdeas(input, {});
+
+    expect(ask.requests[1]!.messages).not.toEqual(ask.requests[0]!.messages);
+  });
 
   it("gives three, at low effort", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
     const ask = playing(recorded("ideas"));
     const { output } = await createStoryPlan(ask, MODEL).suggestIdeas(input, {});
 
     expect(output).toEqual((recorded("ideas") as { answer: unknown }).answer);
     expect(output.ideas).toHaveLength(3);
-    const { system, message } = ideasPrompt(input);
+    const { system, message } = ideasPrompt(input, drawIdeaStarts("bible"));
     expect(ask.requests).toHaveLength(1);
     expect(ask.requests[0]).toMatchObject({ effort: "low", system, messages: [{ role: "user", text: message }] });
   });

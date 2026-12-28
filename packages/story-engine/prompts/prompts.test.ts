@@ -1,6 +1,7 @@
 import { lookUpPassage } from "../bible";
 import { AGE_BANDS, ageBand, storyKind, type AgeBand, type StoryKind } from "../contract";
 import {
+  drawIdeaStarts,
   faithfulnessPrompt,
   ideaPrompt,
   ideasPrompt,
@@ -39,7 +40,7 @@ const writers = {
       styleIds: [...styleIds],
       ...church(a),
     }),
-  ideas: (a: Asked) => ideasPrompt({ kind: a.kind, ageBand: a.ageBand, ...church(a) }),
+  ideas: (a: Asked) => ideasPrompt({ kind: a.kind, ageBand: a.ageBand, ...church(a) }, drawIdeaStarts(a.kind)),
   idea: (a: Asked) =>
     ideaPrompt({ kind: a.kind, ageBand: a.ageBand, mainCharacter: a.choice ?? "A lamb", ...church(a) }),
   story: (a: Asked) =>
@@ -219,5 +220,20 @@ describe("every prompt", () => {
       expect(character).toContain(CHARACTER_RULES);
       expect(character).not.toContain(BIBLE_RULES);
     }
+  });
+});
+
+describe("where three ideas start", () => {
+  it.each(kinds)("three different places, and others on another press: %s", (kind) => {
+    const first = drawIdeaStarts(kind, () => 0);
+    expect(new Set(first).size).toBe(3);
+    const second = drawIdeaStarts(kind, () => 0.99);
+    expect(new Set(second).size).toBe(3);
+    expect(second.filter((start) => first.includes(start))).toEqual([]);
+  });
+
+  it("each idea is told its own", () => {
+    const { message } = ideasPrompt({ kind: "bible", ageBand: "6-8" }, ["the life of Moses", "Acts", "Judges"]);
+    expect(message).toContain("1. the life of Moses\n2. Acts\n3. Judges");
   });
 });
