@@ -6,9 +6,10 @@ Written 2026-12-24. Lines marked **(my call)** were chosen by the agent. The eng
 
 ## How to read it
 
-- **A wave** is a set of items that can be built at the same time, each on its own branch. A wave opens when the items it needs are merged into `dev`.
-- **An item** is one branch and one PR into `dev`. Its design is written first, in a terminal session with the engineer. Then it is built in two stages: a cloud session builds it from that design, then a terminal session on the engineer's computer finishes it and opens the PR (the engineer's calls, 2026-12-24).
+- **A wave** is a set of items that can be built at the same time, each on its own branch. A wave opens when the items it needs are merged into `main`.
+- **An item** is one branch and one PR into `main`. Its design is written first, in a terminal session with the engineer. Then it is built in two stages: a cloud session builds it from that design, then a terminal session on the engineer's computer finishes it and opens the PR (the engineer's calls, 2026-12-24).
 - **Needs** names the items that must be merged first.
+- **`main`** is the only long-lived branch, and what is live (the engineer's call, 2026-12-28; before that it was called `dev`, and older designs, plans, and handoff files still say so). In this file, "dev" is the dev database and services.
 - **Owns** names the folders the item may change. Two items in one wave never own the same folder. That is what makes them safe to run side by side.
 - **Terminal** names what the terminal session does for that item, on top of the steps every item shares.
 
@@ -46,7 +47,7 @@ Release 1 is items 1 to 15: a parent makes a book on creator.swistories.com and 
 
 The engineer decides what an item is, so its design is made with him (his call, 2026-12-24). A terminal session brainstorms the item with the engineer and writes the design doc, `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, on a `docs/<topic>-design` branch. The engineer approves the design, the item's row on that branch reads Design ready and names the design doc, and the session pushes the branch. It opens no PR.
 
-The design does not have to be in `dev` first (the engineer's call, 2026-12-25): a cloud session reads a pushed branch, and every PR and every merge runs `ci`, which costs money. The cloud session starts its `feat/<topic>` branch from the design branch, so the design reaches `dev` inside the item's own PR. What must still be in `dev` are the items the **Needs** column names. Designs for several items can be written ahead, one at a time.
+The design does not have to be in `main` first (the engineer's call, 2026-12-25): a cloud session reads a pushed branch, and every PR and every merge runs `ci`, which costs money. The cloud session starts its `feat/<topic>` branch from the design branch, so the design reaches `main` inside the item's own PR. What must still be in `main` are the items the **Needs** column names. Designs for several items can be written ahead, one at a time.
 
 A small docs change, such as marking an item Done, gets no PR of its own either: it is pushed on the next item's design branch and travels with that item **(my call)**.
 
@@ -54,7 +55,7 @@ A small docs change, such as marking an item Done, gets no PR of its own either:
 
 The cloud session has no keys, no database, no browser on the real app, and no ears or eyes for pictures and sound. It does everything that needs none of those.
 
-1. Start `feat/<topic>` from the pushed `docs/<topic>-design` branch and bring in `dev` (`git merge origin/dev`). Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
+1. Start `feat/<topic>` from the pushed `docs/<topic>-design` branch and bring in `main` (`git merge origin/main`). Read the item's design doc and write the plan from it. The design is not redone: if it cannot be built as written, stop and say so in the handoff file.
 2. Build test first, on the mock providers and the sample book.
 3. Run the checks: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed.
 4. Write the handoff file, `docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`:
@@ -67,19 +68,19 @@ The cloud session has no keys, no database, no browser on the real app, and no e
 5. Push the branch. **It does not open a PR** and does not merge.
 6. Say in its last message that the item is ready for the terminal.
 
-**Several items in one cloud session (the engineer's call, 2026-12-27).** One cloud session may build several items, one at a time and in the order it is given, when the design of each is pushed and the items each needs are in `dev`. It finishes an item, steps 1 to 5 with its own branch and its own handoff file, and pushes it before it starts the next, so that a session that stops early loses only the item it was on. It uses no worktrees: one item is checked out at a time, and `npm install` runs again after each change of branch. An item that cannot be built as designed gets its handoff file saying so, and the session goes on to the next.
+**Several items in one cloud session (the engineer's call, 2026-12-27).** One cloud session may build several items, one at a time and in the order it is given, when the design of each is pushed and the items each needs are in `main`. It finishes an item, steps 1 to 5 with its own branch and its own handoff file, and pushes it before it starts the next, so that a session that stops early loses only the item it was on. It uses no worktrees: one item is checked out at a time, and `npm install` runs again after each change of branch. An item that cannot be built as designed gets its handoff file saying so, and the session goes on to the next.
 
 ### Stage 2, the terminal session: finish it and open the PR
 
 The terminal session runs on the engineer's computer, with `.env.local`, the dev database, a browser, and the engineer beside it.
 
-1. Pick up the work: resume the cloud session in the terminal, or check out its branch and read the handoff file. Bring in `dev` (`git fetch`, `git merge origin/dev`), then `npm install`.
+1. Pick up the work: resume the cloud session in the terminal, or check out its branch and read the handoff file. Bring in `main` (`git fetch`, `git merge origin/main`), then `npm install`.
 2. Apply any migration to the dev database, on the engineer's yes. Never to prod: prod gets it before the merge, on the engineer's yes.
 3. Run the checks again on this computer.
 4. Walk the item in a browser on the mock providers, at desktop width and at 360 wide, and do the item's own **Terminal** list below.
 5. Fix what the walk finds, test first. Anything too big to fix here goes in the PR as left open.
 6. Finalize: the `CHANGELOG.md` line, the item's row and section in this file, and the context files for what the item added.
-7. Open the PR into `dev`. Its body says what was built, what was walked and seen, what was not seen, and the calls made without the engineer. Watch `ci` go green.
+7. Open the PR into `main`. Its body says what was built, what was walked and seen, what was not seen, and the calls made without the engineer. Watch `ci` go green.
 8. Stop. The engineer merges.
 
 The terminal session never spends real money without the engineer's yes in that session, and never pushes the local archive (`docs/archive/`).
@@ -88,11 +89,11 @@ The terminal session never spends real money without the engineer's yes in that 
 
 These keep sessions from breaking each other. Both stages follow them.
 
-1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. A cloud session may build several items in turn, each on its own branch (stage 1). No session pushes to `dev` or `main`, and no session merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `main` merged in. A cloud session may build several items in turn, each on its own branch (stage 1). No session pushes to `main`, and no session merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** Real providers run only in a terminal session, on the engineer's yes, and for the full run in item 15.
-4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR.
-5. **Shared files take one small change each.** `CHANGELOG.md` gets one line under `[Unreleased]`. This file gets a change only to the item's own row and its own section. `AGENTS.md` and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `dev`, run `npm install` again and commit the result.
+4. **One migration at a time.** Two branches that each add a Drizzle migration cannot both merge, because the migration journal conflicts. Item 2 creates the tables for all of Release 1 so that later items rarely need one. An item that still needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `main` right before the PR.
+5. **Shared files take one small change each.** `CHANGELOG.md` gets one line under `[Unreleased]`. This file gets a change only to the item's own row and its own section. `AGENTS.md` and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `main`, run `npm install` again and commit the result.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so; the change is its own small PR, merged before the item goes on.
 7. **Terminal stages run one at a time.** The engineer sits with every terminal stage and merges every PR, so he is the limit, not the sessions. A whole wave may be built in the cloud before the first terminal stage starts (the engineer's call, 2026-12-27; the earlier limit of three open items was the agent's).
 
@@ -128,8 +129,8 @@ those calls in the handoff file. If the design cannot be built as written,
 stop and say so in the handoff file.
 
 Stay inside what item <N> owns. Use mock providers only. The design is on the
-pushed branch docs/<topic>-design, not in dev: fetch it, start feat/<topic>
-from it, and merge origin/dev in, before you read anything. When the checks
+pushed branch docs/<topic>-design, not in main: fetch it, start feat/<topic>
+from it, and merge origin/main in, before you read anything. When the checks
 are green, write the handoff file, push the branch, and stop. Do not open a PR and do not merge: a terminal session
 finishes the item.
 ```
@@ -144,10 +145,10 @@ stage 2, the terminal session. The cloud session's branch is feat/<topic>.
 
 Read docs/superpowers/roadmap.md (stage 2 and item <N>'s Terminal list) and
 the handoff file in docs/superpowers/plans/. Then do stage 2 in order: bring
-in dev, npm install, the migration on dev if there is one (ask me first),
+in main, npm install, the migration on dev if there is one (ask me first),
 the checks, the browser walk on mock providers at desktop and 360 wide, the
 item's Terminal list, the fixes, the changelog line and the roadmap row,
-and open the PR into dev. Ask me before anything that spends real money.
+and open the PR into main. Ask me before anything that spends real money.
 Do not merge.
 ```
 

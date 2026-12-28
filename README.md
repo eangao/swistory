@@ -36,7 +36,7 @@ npm run build
 
 ## Working in this repo
 
-[AGENTS.md](AGENTS.md) holds the rules for people and for AI tools: the layout, the commands, the workflow, and what not to do. The default branch is `dev`; every change arrives as a pull request with `ci` green.
+[AGENTS.md](AGENTS.md) holds the rules for people and for AI tools: the layout, the commands, the workflow, and what not to do. `main` is the only long-lived branch and it is what is live: every change is made on its own branch and arrives as a pull request with `ci` green. Every other branch gets a Preview, which uses the dev services.
 
 ## License
 

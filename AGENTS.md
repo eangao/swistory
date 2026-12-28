@@ -2,7 +2,7 @@
 
 Story books for children, of two kinds only: Bible stories and character-building stories with Christian values. Two apps, one product: grown-ups make and check a book on creator.swistories.com (`apps/creator`), and a child reads it on swistories.com (`apps/reader`, not built yet).
 
-This is the product repo (`eangao/swistory`, default branch `dev`). It is public.
+This is the product repo (`eangao/swistory`, default branch `main`). It is public.
 
 ## Read first
 
@@ -49,7 +49,8 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 
 - Build approach: Tracer Bullet, each feature is built end to end through every layer.
 - Flow: `brainstorming`, then a design doc in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, then `writing-plans` to `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`, then build test first (`test-driven-development`) on a feature branch or worktree, then `requesting-code-review`, `verification-before-completion`, and `finishing-a-development-branch`.
-- Git: branch from `dev`, or for a roadmap item from its pushed design branch (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`). Agents may commit and push feature branches and open PRs into `dev`. The engineer decides every merge: never push to `dev` or `main`, force push, or merge a PR. A plain `git push` while on `dev` counts as pushing to `dev`.
+- Git: branch from `main`, or for a roadmap item from its pushed design branch (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`). Agents may commit and push feature branches and open PRs into `main`. The engineer decides every merge: never push to `main`, force push, or merge a PR. A plain `git push` while on `main` counts as pushing to `main`.
+- `main` is the only long-lived branch, and merging to it deploys production on Vercel with the prod values. Every other branch is a Preview and uses the dev Supabase project, the dev bucket, and Trigger.dev's Development environment, as this computer does. So a branch with a migration has it applied to dev, and then to prod, on the engineer's yes before the merge. The Trigger.dev worker is its own deployment and is the engineer's.
 - Finishing a branch: show the superpowers option menu and wait for the engineer's pick. A session started from one of the roadmap's two prompts ends as its stage says, below.
 - Always commit as `Elmar A. Angao <elmarcera@gmail.com>`. A fresh clone needs it set: `git config user.name` and `git config user.email`.
 - Commit scope names the topic, for example `feat(read-mode): ...`.
@@ -61,10 +62,10 @@ The project follows the superpowers skills (obra/superpowers, enabled in `.claud
 
 From `docs/superpowers/roadmap.md`, which is the authority and has the full steps and the prompt that starts each stage.
 
-Before the stages, the design: a terminal session brainstorms the item with the engineer and writes its design doc on a `docs/<topic>-design` branch, and pushes it with no PR. The cloud session starts from that pushed branch, so the design reaches `dev` inside the item's own PR and `ci` runs once for both. The items it needs must be in `dev`.
+Before the stages, the design: a terminal session brainstorms the item with the engineer and writes its design doc on a `docs/<topic>-design` branch, and pushes it with no PR. The cloud session starts from that pushed branch, so the design reaches `main` inside the item's own PR and `ci` runs once for both. The items it needs must be in `main`.
 
 1. **The cloud session builds it.** It has no keys, no database, and no browser on the real app. It reads the item's design doc, writes the plan from it, builds test first on the mock providers, runs the checks, writes the handoff file (`docs/superpowers/plans/YYYY-MM-DD-<topic>-handoff.md`), and pushes the branch. The cloud session does not open a PR and does not merge.
-2. **The terminal session finishes it.** On the engineer's computer, with `apps/creator/.env.local`, the dev database, and a browser, it brings in `dev`, runs `npm install`, applies any migration to dev on the engineer's yes, runs the checks again, walks the item in a browser at desktop width and at 360 wide, does the item's Terminal list, fixes what it finds, and finalizes the changelog line, the roadmap row, and the context files. Then the terminal session opens the PR into `dev` and watches `ci`. The engineer merges.
+2. **The terminal session finishes it.** On the engineer's computer, with `apps/creator/.env.local`, the dev database, and a browser, it brings in `main`, runs `npm install`, applies any migration to dev on the engineer's yes, runs the checks again, walks the item in a browser at desktop width and at 360 wide, does the item's Terminal list, fixes what it finds, and finalizes the changelog line, the roadmap row, and the context files. Then the terminal session opens the PR into `main` and watches `ci`. The engineer merges.
 
 The terminal session never spends real money without the engineer's yes in that session. The old planning files stay on the engineer's computer, in an archive folder under docs that git ignores there. No clone has it, and no session adds or pushes it.
 
@@ -72,13 +73,13 @@ The terminal session never spends real money without the engineer's yes in that 
 
 From the roadmap. Both stages follow them.
 
-1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `dev` merged in. A cloud session may build several items in turn, each on its own branch and pushed before the next starts. No session pushes to `dev` or `main` or merges.
+1. **One item, one branch, one PR.** The branch is `feat/<item-topic>`, started from the item's pushed design branch with the newest `main` merged in. A cloud session may build several items in turn, each on its own branch and pushed before the next starts. No session pushes to `main` or merges.
 2. **Stay inside what the item owns.** If the work needs a change in a folder another open item owns, stop and write it in the handoff file. Do not make the change.
 3. **Mock providers in the cloud.** A cloud session has no provider keys, no payment keys, and no database password. It builds and tests on the mock adapters and the sample book. Real providers run only in a terminal session, on the engineer's yes.
-4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `dev` right before the PR. Migrations reach dev and prod only on the engineer's yes.
-5. **Shared files take one small change each.** `CHANGELOG.md` gets one line. The roadmap gets a change only to the item's own row and section. This file and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `dev`, run `npm install` again and commit the result.
+4. **One migration at a time.** An item that needs a migration says so in its design; only one such item is open at a time, and the terminal session makes its migration again on top of `main` right before the PR. Migrations reach dev and prod only on the engineer's yes.
+5. **Shared files take one small change each.** `CHANGELOG.md` gets one line. The roadmap gets a change only to the item's own row and section. This file and the nested context files get a change only for what the item adds. `package-lock.json` is never merged by hand: after bringing in `main`, run `npm install` again and commit the result.
 6. **The contract is fixed.** The book's shape, the provider interfaces, and the sample book come from item 2. An item that needs the contract changed stops and says so.
-7. **Bring in `dev` before the PR** (`git fetch`, `git merge origin/dev`), then run the checks again.
+7. **Bring in `main` before the PR** (`git fetch`, `git merge origin/main`), then run the checks again.
 8. **Checks before the PR:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and `npm run db:check` when the schema changed. The PR says what was run and what was not seen.
 9. **Terminal stages run one at a time.** A whole wave may be built in the cloud before the first terminal stage starts.
 

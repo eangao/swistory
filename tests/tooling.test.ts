@@ -40,6 +40,8 @@ describe("the checks are real", () => {
     ]) {
       expect(ci).toContain(`- run: ${step}\n`);
     }
+    // `main` is the only long-lived branch, and what is live. Every pull request runs ci too.
+    expect(ci).toMatch(/^on:\r?\n {2}pull_request:\r?\n {2}push:\r?\n {4}branches: \[main\]\r?\n/m);
     expect(ci).toContain("node-version-file: .nvmrc");
     expect(readRepoFile(".nvmrc").trim()).toBe("24");
   });
