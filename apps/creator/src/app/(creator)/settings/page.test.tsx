@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { Choice } from "@/lib/setting-choices";
-import SettingsPage from "./page";
+import SettingsPage, { maxDuration } from "./page";
 
 const lists = vi.hoisted(() => ({ VOICE_CHOICES: [] as Choice[], JESUS_CHOICES: [] as Choice[] }));
 const requireAccount = vi.fn();
@@ -28,7 +28,7 @@ describe("Settings", () => {
   it("has a section each, and none for a list that is still empty", async () => {
     await show();
 
-    expect(sections()).toEqual(["Language", "Bible verses", "Read mode", "Account"]);
+    expect(sections()).toEqual(["Language", "Bible verses", "Read mode", "Our church or tradition", "Account"]);
   });
 
   it("shows the voice and the pictures of Jesus once their lists have choices", async () => {
@@ -42,6 +42,7 @@ describe("Settings", () => {
       "Bible verses",
       "Pictures of Jesus",
       "Read mode",
+      "Our church or tradition",
       "Account",
     ]);
   });
@@ -59,6 +60,21 @@ describe("Settings", () => {
 
     expect(screen.getByRole("combobox", { name: "Translation" })).toHaveValue("kjv");
     expect(screen.getAllByRole("switch").map((each) => each.getAttribute("aria-checked"))).toEqual(["false", "true", "true"]);
+  });
+
+  it("shows the account's church", async () => {
+    account({ church: "Seventh-day Adventist" });
+    await show();
+
+    const section = within(screen.getByRole("region", { name: "Our church or tradition" }));
+    expect(
+      section.getByText("Stories follow what your church teaches. Bible stories are always told as the Bible tells them."),
+    ).toBeInTheDocument();
+    expect(section.getByRole("textbox", { name: "The name of your church" })).toHaveValue("Seventh-day Adventist");
+  });
+
+  it("has time for its actions", () => {
+    expect(maxDuration).toBe(60);
   });
 
   it("says who is signed in, with the ways out", async () => {

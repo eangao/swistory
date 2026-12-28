@@ -69,6 +69,35 @@ describe("the rewrite's input", () => {
   });
 });
 
+describe("the church", () => {
+  const { story_plan, story, rewrite, faithfulness, screen } = CAPABILITY_METHODS;
+  const passage = { scriptureRef: "Luke 15:3-7", passageText: "The words from the lookup." };
+  const inputs = {
+    suggestIdeas: [story_plan.suggestIdeas.input, { kind: "bible", ageBand: "3-5" }],
+    ideaFromChoices: [story_plan.ideaFromChoices.input, { kind: "bible", ageBand: "3-5" }],
+    writePlan: [
+      story_plan.writePlan.input,
+      { kind: "bible", idea: "An idea.", ageBand: "3-5", pageCount: 6, styleIds: ["soft-watercolor", "flat-pastel"] },
+    ],
+    writeStory: [story.writeStory.input, { kind: "bible", plan: "A plan.", ageBand: "3-5", pageCount: 6, ...passage }],
+    rewritePage: [rewrite.rewritePage.input, { kind: "bible", ageBand: "3-5", pages: ["One."], pageNumber: 1 }],
+  } as const;
+
+  it.each(Object.entries(inputs))("may be given to %s, and is never empty or long", (_, [input, asked]) => {
+    expect(input.parse(asked)).not.toHaveProperty("church");
+    expect(input.parse({ ...asked, church: "Catholic" })).toMatchObject({ church: "Catholic" });
+    expect(input.safeParse({ ...asked, church: "a".repeat(80) }).success).toBe(true);
+    expect(input.safeParse({ ...asked, church: "" }).success).toBe(false);
+    expect(input.safeParse({ ...asked, church: "a".repeat(81) }).success).toBe(false);
+  });
+
+  it("is no part of either check", () => {
+    const church = "Catholic";
+    expect(faithfulness.check.input.parse({ ...passage, pages: ["One."], church })).not.toHaveProperty("church");
+    expect(screen.check.input.parse({ text: "An idea.", church })).not.toHaveProperty("church");
+  });
+});
+
 describe("a made file", () => {
   it("is on a secure address, or is one of the sample's", () => {
     const file = { mimeType: "image/png", width: 4, height: 3 };

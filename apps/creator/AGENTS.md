@@ -28,6 +28,7 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/lib/create-state.ts` | The rules of the Create screen as one pure reducer, and the shapes of the answers it takes |
 | `src/lib/book-shown.ts`, `making-words.ts`, `review-rules.ts` (all in `src/lib/`) | What a book's state shows and what its buttons say, as pure functions |
 | `src/components/book/` | The screens of one book, each on `use-book.ts`. `use-press.ts` and `use-send.ts` are a button that changes the book, `use-kept-changes.ts` what is typed and not saved. |
+| `src/components/church-setting.tsx`, `src/lib/church-choices.ts` | The church in Settings: the named churches, and the box for another |
 | `src/lib/idea-choices.ts`, `src/lib/style-pictures.ts` | The chips of the idea helpers; the picture on a style's tile (none until item 11) |
 | `src/components/create/` | The Create screen: `create-screen.tsx` joins the reducer, the saving (`use-draft-saver.ts`), and the parts. `idea-helpers.tsx` holds "Inspire me" and the chips. |
 | `src/components/use-ask.ts` | How a client component calls a server action whose answer may take long |
@@ -70,7 +71,7 @@ npm run making -- <command>                       # from the repo root; no comma
 - Saving a draft renders `/create` again while the grown-up types. So `CreateScreen` reads `draft` once and has no `key` made from it: a new key would throw away what was typed since.
 - A live region (`role="status"`) is on the page before its text, empty and `sr-only` until then. Some screen readers skip one that arrives with its words.
 - A screen of a book is given one `BookShown` by `readShown` and holds it with `useBook`, which reads it again while a job is open. It reads its first value once, so give it no `key` made from the book.
-- A client component takes at run time from the packages only `@swistory/story-engine/contract`, `@swistory/shared/db/values`, and `@swistory/ui`; from the store, the stages, and `@/server` only types and actions.
+- A client component takes at run time from the packages only `@swistory/story-engine/contract`, `@swistory/shared/db/values`, `@swistory/shared/db/account-settings`, and `@swistory/ui`; from the store, the stages, and `@/server` only types and actions.
 - A button that changes a book goes through `useSend` or `usePress`: the book is read again before the answer is said. Delete does not (`delete-book.tsx`): after it there is no book to read.
 - The approval of a page or the cover waits until the picture that is shown has loaded. A test of a screen calls `picturesLoad()` (`src/testing/pictures.ts`), since jsdom loads none.
 - An approval sends what the screen was showing, never a fresh read. A cover is never approved without its picture with the title on it.
@@ -80,6 +81,8 @@ npm run making -- <command>                       # from the repo root; no comma
 - A newer read of the book never writes over words that are typed and not saved.
 - A stopped book is stored as `failed`: only `getMaking` says `stopped`.
 - A button that can go off, or go away, while it has focus uses `useKeepsFocus` or `useFocusAfter`.
+- The family's church is the account's setting and goes to the calls that write. The Create actions drop a `church` sent by the browser.
+- A typed church is checked for safety before it is saved, outside the transaction. When the check fails or refuses, the old setting stays. The named churches are our own words and are not checked.
 - A page whose actions can be slow exports `maxDuration`.
 - `buttonVariants({ className })` only joins the classes. To change a button's look on a link, use `cn(buttonVariants({ ... }), "...")`.
 

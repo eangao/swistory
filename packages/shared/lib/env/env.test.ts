@@ -223,3 +223,25 @@ describe("background runs", () => {
     expect(env.triggerConfigured()).toBe(expected);
   });
 });
+
+describe("the key for the story's words", () => {
+  async function load(value: string | undefined) {
+    vi.resetModules();
+    vi.stubEnv("ANTHROPIC_API_KEY", value);
+    return import("./index");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["unset", undefined, null],
+    ["empty", "", null],
+    ["set", "test-key", "test-key"],
+  ])("when it is %s", async (_case, value, expected) => {
+    const env = await load(value);
+
+    expect(env.anthropicApiKey()).toBe(expected);
+  });
+});

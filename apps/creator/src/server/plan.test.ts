@@ -292,3 +292,38 @@ describe("the pieces", () => {
     expect(await rows()).toEqual([row, row]);
   });
 });
+
+describe("the family's church", () => {
+  /** Asks for a plan, ideas, and an idea, and answers what each method was given. */
+  async function askAll(settings: Record<string, unknown>) {
+    const own = await newAccount(settings);
+    expect(await writePlanFor(own, asked())).toMatchObject({ status: "ready" });
+    await ideasFor(own, { kind: "bible", ageBand: "3-5" });
+    await ideaFromChipsFor(own, { kind: "bible", ageBand: "3-5", chips: { value: "Courage" } });
+    const calls = await testDb().db.select().from(providerCalls);
+    return Object.fromEntries(
+      calls.map(({ request }) => {
+        const { method, input } = request as { method: string; input: object };
+        return [method, input];
+      }),
+    );
+  }
+  const WRITERS = ["writePlan", "suggestIdeas", "ideaFromChoices"];
+
+  it("is given to every writer, and never to the safety check", async () => {
+    const { check, ...writers } = await askAll({ church: "Catholic" });
+
+    expect(Object.keys(writers).sort()).toEqual([...WRITERS].sort());
+    for (const method of WRITERS) expect(writers[method], method).toMatchObject({ church: "Catholic" });
+    expect(check).toEqual({ text: "the lost sheep" });
+  });
+
+  it("is left out when there is none", async () => {
+    const given = await askAll({});
+
+    for (const method of [...WRITERS, "check"]) {
+      expect(given[method], method).toBeDefined();
+      expect(given[method], method).not.toHaveProperty("church");
+    }
+  });
+});

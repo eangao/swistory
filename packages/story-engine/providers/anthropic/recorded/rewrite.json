@@ -1,0 +1,23 @@
+{
+  "ending": "answered",
+  "usage": {
+    "inputTokens": 760,
+    "outputTokens": 90
+  },
+  "model": "claude-sonnet-5-6",
+  "requestId": "req_recorded_rewrite",
+  "answer": {
+    "text": "Mia had no kite. She watched Ben's kite fly high."
+  },
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "recorded"
+    },
+    {
+      "type": "text",
+      "text": "{\"text\":\"Mia had no kite. She watched Ben's kite fly high.\"}"
+    }
+  ]
+}

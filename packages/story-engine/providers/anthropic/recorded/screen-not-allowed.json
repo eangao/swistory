@@ -1,0 +1,24 @@
+{
+  "ending": "answered",
+  "usage": {
+    "inputTokens": 420,
+    "outputTokens": 64
+  },
+  "model": "claude-haiku-5-5",
+  "requestId": "req_recorded_screen_not_allowed",
+  "answer": {
+    "allowed": false,
+    "reason": "This one has more fighting and wounds than a small child should hear. A gentler idea would make a lovely story book."
+  },
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "recorded"
+    },
+    {
+      "type": "text",
+      "text": "{\"allowed\":false,\"reason\":\"This one has more fighting and wounds than a small child should hear. A gentler idea would make a lovely story book.\"}"
+    }
+  ]
+}

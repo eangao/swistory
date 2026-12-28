@@ -67,6 +67,11 @@ export const providerEnvSchema = z.object({
   PROVIDER_SCREEN: optional,
 });
 
+// Optional: unset, a book's words can come only from the mock. The first real call says so.
+export const anthropicEnvSchema = z.object({
+  ANTHROPIC_API_KEY: optional,
+});
+
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type VercelEnv = z.infer<typeof vercelEnvSchema>;
 export type DbEnv = z.infer<typeof dbEnvSchema>;

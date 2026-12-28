@@ -1,0 +1,24 @@
+{
+  "ending": "answered",
+  "usage": {
+    "inputTokens": 420,
+    "outputTokens": 36
+  },
+  "model": "claude-haiku-5-5",
+  "requestId": "req_recorded_screen_allowed",
+  "answer": {
+    "allowed": true,
+    "reason": null
+  },
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "recorded"
+    },
+    {
+      "type": "text",
+      "text": "{\"allowed\":true,\"reason\":null}"
+    }
+  ]
+}
