@@ -66,6 +66,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - The sample's files are found by looking up from the working folder. A deployment that serves them has to carry `packages/story-engine/sample/files` along (`outputFileTracingIncludes` on Vercel, the `sample-files` step in `trigger.config.ts` on Trigger.dev). Keep the `turbopackIgnore` comments in `sample/sample-files.ts`: without them a build traces the whole repo.
 - The sample narration is a real recording (made once, 2026-12-25). Its word timings are in `sample/book/narration.json`; a change to a page's words needs that page recorded again.
 - A paid call that ends in an error records no cost: `recordedCall` writes it only when the method returns.
+- A call's row can change while the provider works. `recordedCall` puts no words back into a row that deleting an account emptied, and leaves a row that its job's end closed as it is, adding only the cost.
 - A cloud session never calls a real provider. Real runs are the engineer's, in item 15.
 - Never edit `bible/text/` by hand: `bible/make/` writes it from the zips in `bible/source/`, and a test compares the two. Only `bible/text/load.ts` may import a book's file, so that a book loads only when it is asked for.
 - Never edit `export/fonts/font-files.ts` by hand: `export/fonts/write-fonts.ts` makes it from the `.woff` files beside it.

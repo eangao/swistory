@@ -20,6 +20,10 @@ export type RecordedCall<C extends Capability, M extends MethodName<C>> = {
   bookId?: string | null;
 };
 
+type Row = typeof providerCalls.$inferInsert;
+type Ending = Pick<Row, "status" | "response" | "errorCode" | "errorMessage">;
+type Paid = Pick<Row, "costUsd" | "providerRequestId">;
+
 /**
  * The one way an adapter method is run outside a test of the adapter itself. It opens a
  * `provider_calls` row, runs the method, and closes the row with the cost or with the error.
@@ -61,11 +65,25 @@ export async function recordedCall<C extends Capability, M extends MethodName<C>
     return call!.id;
   });
 
-  const close = (values: Partial<typeof providerCalls.$inferInsert>) =>
-    db
-      .update(providerCalls)
-      .set({ ...values, finishedAt: new Date() })
-      .where(eq(providerCalls.id, callId));
+  // The row may have changed while the provider worked. Deleting an account empties it: no words go
+  // back in. The end of its job closes it: it stays as it is, and only what was paid is added.
+  const close = (ending: Ending, paid: Paid = {}) =>
+    db.transaction(async (tx) => {
+      const thisCall = eq(providerCalls.id, callId);
+      const [row] = await tx
+        .select({ status: providerCalls.status, request: providerCalls.request })
+        .from(providerCalls)
+        .where(thisCall)
+        .for("update");
+      const isEmptied = row?.request === null;
+      const closing = {
+        ...ending,
+        finishedAt: new Date(),
+        ...(isEmptied && { response: null, errorMessage: null }),
+      };
+      const values = { ...paid, ...(row?.status === "running" && closing) };
+      if (Object.keys(values).length > 0) await tx.update(providerCalls).set(values).where(thisCall);
+    });
 
   let result: CallResult<MethodOutput<C, M>>;
   try {
@@ -75,11 +93,9 @@ export async function recordedCall<C extends Capability, M extends MethodName<C>
     await close({ status: "failed", errorCode: error.code, errorMessage: withoutAddresses(error.message) });
     throw error;
   }
-  await close({
-    status: "done",
-    costUsd: result.costUsd,
-    providerRequestId: result.providerRequestId,
-    response: forTheRecord(result.output),
-  });
+  await close(
+    { status: "done", response: forTheRecord(result.output) },
+    { costUsd: result.costUsd, providerRequestId: result.providerRequestId },
+  );
   return result;
 }

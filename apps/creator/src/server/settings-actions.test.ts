@@ -231,7 +231,11 @@ describe("saving a church", () => {
 
     expect(seen.slice(seen.indexOf("check"))).toEqual([
       "check",
+      // The call's own row is closed, and let go, before the save begins.
+      "begin",
+      expect.stringMatching(/^select .* from "provider_calls" .* for update$/),
       expect.stringMatching(/^update "provider_calls"/),
+      "commit",
       "begin",
       expect.stringMatching(/^select "settings" from "accounts" .* for update$/),
       expect.stringMatching(/^update "accounts"/),
