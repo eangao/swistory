@@ -204,3 +204,24 @@ The reader is a child aged 9 to 12.
 Write longer sentences with more detail.
 Aim at 40 to 70 words on a page. Never put more than 90 words on a page.
 ~~~
+
+## The terminal stage (2026-12-28)
+
+**Changed here, test first:**
+
+- `recordedCall` puts no words back into a call's row that deleting an account emptied, and leaves a row that its job's end closed as it is. It adds only the cost. Item 6's handoff asked for this before item 10.
+- The privacy notice says that a church named in Settings is kept and sent to the AI services. It has a new version, so every grown-up is asked to accept it once more.
+- "Three new ideas" gave nearly the same ideas at each press. Each idea now starts from its own part of the Bible, or its own value, drawn by chance (`drawIdeaStarts`).
+
+**Seen in a browser, on the mocks,** at desktop width and 360: the church in Settings (a named one, an empty box, a refused one, a typed one, a reload, the keyboard); in Create, a plan, a decline, no match, and both helpers.
+
+**Tried on the real models, on the engineer's yes:**
+
+- All eleven rows of the design's table came out as expected. One plan needed the repair round. Nothing timed out: a story took 11 to 31 seconds.
+- The check against the passage found three planted additions, three times out of three, and said nothing of a clean story.
+- The safety check, on the small model, was right on nine texts, two names of churches and a hard Bible event among them.
+- A rewrite, and one idea written for two churches that differ on who Jesus is.
+
+**Not seen:** "Try again" after a failed save in Settings; real words through the app's own screens; one idea from the chips on the real model; a whole book with real words and its closing verse, which wait for items 11 and 12 (item 15).
+
+**For somebody who knows that church:** the story for Iglesia ni Cristo was not read by anyone who can say whether it follows what that church teaches.
