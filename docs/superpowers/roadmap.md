@@ -27,7 +27,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
 | 8 | Create and the story plan | 3 | 3 | Done (2026-12-27, #14) |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | Done (2026-12-27, #15) |
-| 10 | Real words | 3 | 5, 6, 8, 9 | Ready for terminal (`plans/2026-12-27-real-words-handoff.md`) |
+| 10 | Real words | 3 | 5, 6, 8, 9 | PR open |
 | 11 | Real pictures | 3 | 6 | To do |
 | 12 | The read-aloud voice | 3 | 6 | To do |
 | 13 | Picture credits and payment | 4 | 3, 8, 9 | To do |
