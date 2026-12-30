@@ -29,13 +29,14 @@ It has the landing page, sign in, consent, My books, Settings, the terms and the
 | `src/lib/book-shown.ts`, `making-words.ts`, `review-rules.ts` (all in `src/lib/`) | What a book's state shows and what its buttons say, as pure functions |
 | `src/components/book/` | The screens of one book, each on `use-book.ts`. `use-press.ts` and `use-send.ts` are a button that changes the book, `use-kept-changes.ts` what is typed and not saved. |
 | `src/components/church-setting.tsx`, `src/lib/church-choices.ts` | The church in Settings: the named churches, and the box for another |
-| `src/lib/idea-choices.ts`, `src/lib/style-pictures.ts` | The chips of the idea helpers; the picture on a style's tile (none until item 11) |
-| `src/components/create/` | The Create screen: `create-screen.tsx` joins the reducer, the saving (`use-draft-saver.ts`), and the parts. `idea-helpers.tsx` holds "Inspire me" and the chips. |
+| `src/lib/idea-choices.ts` | The chips of the idea helpers |
+| `src/server/style-pictures.ts`, `public/styles/` | The picture on a style's tile: a file named `<style id>.webp` in the folder is all a sample needs. A style with none keeps the stand-in tile. `next.config.ts` carries the files along for `/create`. |
+| `src/components/create/` | The Create screen: `create-screen.tsx` joins the reducer, the saving (`use-draft-saver.ts`), and the parts. `idea-helpers.tsx` holds "Inspire me" and the chips; `jesus-line.tsx` says on a Bible story how Jesus is shown. |
 | `src/components/use-ask.ts` | How a client component calls a server action whose answer may take long |
 | `src/server/delete-account-actions.ts` | Deleting an account: every refusal comes before the first removal, the text in its `provider_calls` rows is emptied before its books go, and the sign in record goes last |
 | `src/app/consent/delete/` | The same delete panel for somebody who has not accepted the current terms, and so cannot open Settings |
 | `src/components/creator-shell.tsx` | The header: both balances, the menu, and the four steps when a page passes `step` |
-| `src/lib/setting-choices.ts` | The voices and the ways to show Jesus. Empty, so Settings hides both sections until items 12 and 11 add their lines. |
+| `src/lib/setting-choices.ts` | The voices and the ways to show Jesus. The voices are empty, so Settings hides that section until item 12 adds its lines. |
 | `src/lib/legal-text.tsx` | The words of the terms and the privacy notice. A change to them needs a new version in `@swistory/shared/legal`, which asks everybody again. |
 | `src/testing/` | Test helpers: a redirect a test can read, a test database behind `getDb()`, the reader of pages and actions for the gate check, whole books and jobs (`books.ts`), a book as a screen is given it (`shown.ts`), stand-ins for the book actions (`book-actions.ts`), and pictures that load (`pictures.ts`) |
 | `src/app/globals.css` | Imports Tailwind, `tw-animate-css`, shadcn's layer, and the theme from `@swistory/ui`; tells Tailwind to scan `packages/ui`. No values of its own. |

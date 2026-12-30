@@ -29,7 +29,7 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 8 | Create and the story plan | 3 | 3 | Done (2026-12-27, #14) |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | Done (2026-12-27, #15) |
 | 10 | Real words | 3 | 5, 6, 8, 9 | Done (2026-12-28, #16) |
-| 11 | Real pictures | 3 | 6, 8, 9, 10 | Design ready |
+| 11 | Real pictures | 3 | 6, 8, 9, 10 | Ready for terminal |
 | 12 | The read-aloud voice | 3 | 6 | To do |
 | 13 | Picture credits and payment | 4 | 3, 8, 9 | To do |
 | 14 | swistories.com, first version | 4 | 3, 4 | To do |
@@ -291,7 +291,7 @@ Each character is drawn once, and every page is drawn from those pictures with e
 
 **Owns:** `packages/story-engine/providers/fal-image/`, `packages/story-engine/styles/`, the picture check in `packages/story-engine/providers/anthropic/`, and the small changes the design's section 5 lists: optional fields in `packages/story-engine/contract/`, the stages that pass them, the story writer's rules for scenes in `packages/story-engine/prompts/`, the three choices in `packages/shared/lib/db/`, the key in `packages/shared/lib/env/`, and in `apps/creator` the Settings choices, one line on Create, and the style samples. **Needs:** 6, 8, 9, 10.
 **Terminal:** check the models, their inputs, and the prices against fal's pages again; on the engineer's yes and under a small limit, run the try-out: two characters, three pages, and a cover in two styles, Jesus in two of the three ways, and the eight style samples; the engineer looks for the same character on every page and for a clean cover with room for the title; the size and the time of a real picture written down; Settings, Create, and the style tiles in a browser at desktop and 360 wide; sign in tried on the branch's Vercel preview. With no yes to real calls, leave them to item 15. The design's section 13 has the full list.
-**Design:** `specs/2026-12-30-real-pictures-design.md`.
+**Design:** `specs/2026-12-30-real-pictures-design.md`. **Plan:** `plans/2026-12-30-real-pictures.md`. **Handoff:** `plans/2026-12-30-real-pictures-handoff.md`.
 
 ### 12. The read-aloud voice
 
