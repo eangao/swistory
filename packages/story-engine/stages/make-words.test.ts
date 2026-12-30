@@ -269,3 +269,19 @@ describe("the family's church", () => {
     expect(inputs(await rewritten.calls()).rewrite).toMatchObject({ church: "Iglesia ni Cristo" });
   });
 });
+
+describe("how Jesus is shown", () => {
+  const story = newPart("story");
+
+  it.each([
+    [{}, "face"],
+    [{ jesusDepiction: null }, "face"],
+    [{ jesusDepiction: "no-face" }, "no-face"],
+    [{ jesusDepiction: "not-drawn", church: "Catholic" }, "not-drawn"],
+  ])("is given to the story: %j", async (settings, jesus) => {
+    await world.db.update(accounts).set({ settings }).where(eq(accounts.id, world.accountId));
+    const { ctx, calls } = await start(await draftBook(world), [story]);
+    expect(await makePart(ctx, story)).toBe("done");
+    expect((await calls())[0]!.request).toMatchObject({ input: { jesus } });
+  });
+});

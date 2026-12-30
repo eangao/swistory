@@ -219,6 +219,62 @@ describe("a story that does not fit", () => {
   });
 });
 
+describe("a Bible story that lists Jesus", () => {
+  const look = { description: "A man in a plain robe." };
+  const listing = (...names: string[]) =>
+    changed("story-bible", { characters: names.map((name) => ({ name, ...look })) });
+  const notDrawn = { ...bible, jesus: "not-drawn" } as const;
+  const namesIn = async (result: ReturnType<typeof write>["result"]) =>
+    (await result).output.characters.map(({ name }) => name);
+
+  it("is sent back when he is not drawn, by his place, and the one without him is used", async () => {
+    const { ask, result } = write(notDrawn, listing("Peter", "The Risen Jesus"), listing("Peter", "John"));
+
+    expect(await namesIn(result)).toEqual(["Peter", "John"]);
+    expect(sentBack(ask)).toEqual([expect.stringMatching(/^- characters\.1\.name: Jesus is not drawn/)]);
+  });
+
+  it("goes through as it is when the second still lists him", async () => {
+    const { ask, result } = write(notDrawn, listing("Jesus", "Peter"), listing("Peter", "Jesus"));
+
+    expect(await namesIn(result)).toEqual(["Peter", "Jesus"]);
+    expect(ask.requests).toHaveLength(2);
+  });
+
+  it("is not sent back for another who only has his name in theirs", async () => {
+    const { ask, result } = write(notDrawn, listing("Mary, the mother of Jesus"));
+    await result;
+    expect(ask.requests).toHaveLength(1);
+  });
+
+  it.each(["face", "no-face", undefined] as const)("is used at once with %s", async (jesus) => {
+    const { ask, result } = write({ ...bible, ...(jesus && { jesus }) }, listing("Jesus", "Peter"));
+
+    expect(await namesIn(result)).toEqual(["Jesus", "Peter"]);
+    expect(ask.requests).toHaveLength(1);
+  });
+
+  it("is still refused when it is wrong in another way too, twice", async () => {
+    const { pages } = answered("story-bible").answer;
+    const both = changed("story-bible", { characters: [{ name: "Jesus", ...look }], pages: pages.slice(1) });
+    const { ask, result } = write(notDrawn, both, both);
+
+    await expect(result).rejects.toMatchObject({
+      code: "invalid_output",
+      message: expect.stringContaining("does not fit at pages, characters.0.name,"),
+    });
+    expect(ask.requests).toHaveLength(2);
+  });
+
+  it("a child called Jesus in a character-building story is used at once", async () => {
+    const child = changed("story-character", { characters: [{ name: "Jesus", ...look }] });
+    const { ask, result } = write({ ...character, jesus: "not-drawn" }, child);
+
+    expect(await namesIn(result)).toEqual(["Jesus"]);
+    expect(ask.requests).toHaveLength(1);
+  });
+});
+
 describe("an answer that is not there", () => {
   const usage = { inputTokens: 1000, outputTokens: 64_000 };
 

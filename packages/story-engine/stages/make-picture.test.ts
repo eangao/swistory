@@ -1,10 +1,12 @@
-import type { Book, InputFile } from "../contract";
+import { accounts } from "@swistory/shared/db/schema";
+import { eq } from "drizzle-orm";
+import type { Book, InputFile, MethodInput } from "../contract";
 import { ProviderError, resolveProvider } from "../providers";
-import { getBook } from "../store";
+import { getBook, saveCharacterLook } from "../store";
 import { readJob } from "./job";
 import { makePart } from "./make-part";
 import { newPart, type Part, type Progress } from "./progress";
-import { openWorld, startedRun, wholeBook, writtenBook } from "./testing";
+import { honestyChoices, openWorld, startedRun, wholeBook, writtenBook } from "./testing";
 import type { Overrides } from "./testing-fakes";
 
 const world = openWorld();
@@ -111,7 +113,12 @@ describe("a character's new look", () => {
     const { result } = await make(book, newPart("character", 1), { adapters }, { changes: [change] });
     expect(result).toBe("done");
     const { name, description } = change;
-    expect(characterReference.mock.calls[0]![0]).toEqual({ character: { name, description }, styleId: book.styleId });
+    expect(characterReference.mock.calls[0]![0]).toEqual({
+      character: { name, description },
+      styleId: book.styleId,
+      kind: "bible",
+      jesus: "face",
+    });
     const [character] = (await read(book)).characters;
     expect(character).toMatchObject({ name, description });
     expect(character!.reference).not.toEqual(book.characters[0]!.reference);
@@ -124,6 +131,123 @@ describe("a character's new look", () => {
     expect(result).toBe("failed");
     expect(progress.changes).toEqual([change]);
     expect((await read(book)).characters).toEqual(book.characters);
+  });
+});
+
+type Drawn = MethodInput<"picture", "characterReference" | "pagePicture" | "coverArt">;
+
+/** The mocks, with every input they were given. `before` is called with its number, first. */
+function drawings(before: (count: number) => Promise<void> = async () => {}) {
+  const sent: Drawn[] = [];
+  const keep = async (input: Drawn) => before(sent.push(input));
+  const picture: Partial<typeof mocks.picture> = {
+    characterReference: async (input, context) => {
+      await keep(input);
+      return mocks.picture.characterReference(input, context);
+    },
+    pagePicture: async (input, context) => {
+      await keep(input);
+      return mocks.picture.pagePicture(input, context);
+    },
+    coverArt: async (input, context) => {
+      await keep(input);
+      return mocks.picture.coverArt(input, context);
+    },
+  };
+  return { sent, adapters: { picture } };
+}
+
+const setSettings = (settings: { jesusDepiction?: string | null; church?: string }) =>
+  world.db.update(accounts).set({ settings }).where(eq(accounts.id, world.accountId));
+
+const namesSent = (input: Drawn | undefined) =>
+  input && "references" in input ? input.references.map(({ name }) => name) : null;
+
+describe("what each picture is told", () => {
+  const cover = newPart("cover");
+  const character = newPart("character", 1);
+
+  it("is the kind of story and the family's choice, and for a page and the cover who is in each picture", async () => {
+    await setSettings({ jesusDepiction: "no-face", church: "Catholic" });
+    const book = await wholeBook(world);
+    const { sent, adapters } = drawings();
+    for (const part of [character, page, cover]) expect((await make(book, part, { adapters })).result).toBe("done");
+
+    expect(sent).toHaveLength(3);
+    for (const input of sent) {
+      expect(input).toMatchObject({ kind: "bible", jesus: "no-face" });
+      expect(JSON.stringify(input)).not.toMatch(/church|Catholic/);
+    }
+    const looks = book.characters.map(({ name, description }) => expect.objectContaining({ name, description }));
+    for (const input of sent.slice(1)) expect(input).toMatchObject({ references: looks });
+  });
+
+  it.each([[{}], [{ jesusDepiction: null }]])("is a face when none is chosen: %j", async (settings) => {
+    await setSettings(settings);
+    const book = await wholeBook(world, { choices: honestyChoices });
+    const { sent, adapters } = drawings();
+    for (const part of [character, page, cover]) await make(book, part, { adapters });
+    expect(sent.map(({ kind, jesus }) => [kind, jesus])).toEqual(Array(3).fill(["character", "face"]));
+  });
+
+  it("is the choice as it is now, for the next part", async () => {
+    const book = await wholeBook(world);
+    const { sent, adapters } = drawings();
+    await make(book, character, { adapters });
+    await setSettings({ jesusDepiction: "no-face" });
+    await make(book, page, { adapters });
+    await setSettings({ jesusDepiction: "not-drawn" });
+    await make(book, cover, { adapters });
+    expect(sent.map(({ jesus }) => jesus)).toEqual(["face", "no-face", "not-drawn"]);
+  });
+
+  it.each([[character], [page], [cover]])("is the choice as it is now, for the next try: %o", async (part) => {
+    const book = await wholeBook(world);
+    const { sent, adapters } = drawings(async (count) => {
+      if (count > 1) return;
+      await setSettings({ jesusDepiction: "not-drawn" });
+      await fails("provider_unavailable")();
+    });
+    expect((await make(book, part, { adapters })).result).toBe("done");
+    expect(sent.map(({ jesus }) => jesus)).toEqual(["face", "not-drawn"]);
+  });
+});
+
+describe("a character who is Jesus, with a picture already", () => {
+  /** A whole book whose characters have these names. */
+  async function bookWith(names: string[], options?: Parameters<typeof wholeBook>[1]) {
+    const book = await wholeBook(world, options);
+    for (const [index, name] of names.entries()) {
+      const { id, description, reference } = book.characters[index]!;
+      await saveCharacterLook(world.db, id, { name, description, reference: reference! });
+    }
+    return read(book);
+  }
+
+  async function sentWith(jesusDepiction: string, book: Book) {
+    await setSettings({ jesusDepiction });
+    const { sent, adapters } = drawings();
+    for (const part of [page, newPart("cover")]) expect((await make(book, part, { adapters })).result).toBe("done");
+    return sent.map(namesSent);
+  }
+
+  it.each([
+    [["Jesus", "Peter"], ["Peter"]],
+    [["Peter", "The Risen Jesus"], ["Peter"]],
+    [["Mary, the mother of Jesus", "Peter"], ["Mary, the mother of Jesus", "Peter"]],
+    [["Jesus", "Young Jesus"], []],
+  ])("is not sent when he is not drawn: of %j, %j are", async (names, left) => {
+    expect(await sentWith("not-drawn", await bookWith(names))).toEqual([left, left]);
+  });
+
+  it.each(["face", "no-face"])("is sent with %s", async (choice) => {
+    const names = ["Jesus", "Peter"];
+    expect(await sentWith(choice, await bookWith(names))).toEqual([names, names]);
+  });
+
+  it("is sent when he is a child of that name in a character-building story", async () => {
+    const names = ["Jesus", "Hannah"];
+    expect(await sentWith("not-drawn", await bookWith(names, { choices: honestyChoices }))).toEqual([names, names]);
   });
 });
 

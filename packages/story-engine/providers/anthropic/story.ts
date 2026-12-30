@@ -6,6 +6,7 @@ import {
   type StoryKind,
 } from "../../contract";
 import { storyPrompt } from "../../prompts";
+import { isJesus } from "../../styles";
 import { adapterMethod, type Adapter } from "../adapter";
 import type { Ask } from "./ask";
 import { askUntilFits, problemsOf, ROOM, TIME_MS, type Read } from "./fit";
@@ -58,7 +59,21 @@ function draftOf({ kind, scriptureRef }: StoryInput, answer: StoryAnswer) {
   };
 }
 
-/** Everything wrong at once: what the draft's rules say, and whether the closing verse is real. */
+/** Where the list has Jesus, though the family chose that he is not drawn. */
+function listedJesus({ kind, jesus }: StoryInput, { characters }: StoryAnswer): string[] {
+  if (jesus !== "not-drawn") return [];
+  return characters.flatMap(({ name }, index) =>
+    isJesus(kind, name)
+      ? [`characters.${index}.name: Jesus is not drawn in this book, so he is not in this list, on the cover, or in any scene`]
+      : [],
+  );
+}
+
+/**
+ * Everything wrong at once: what the draft's rules say, whether the closing verse is real, and
+ * whether Jesus is listed though he is not drawn. That last one alone leaves the story usable, since
+ * his picture then shows only his robe: it is asked for again, and the second answer is taken as it is.
+ */
 async function readStory(input: StoryInput, answer: StoryAnswer): Promise<Read<StoryDraft>> {
   const schema = storyDraftSchemaFor(input);
   const draft = draftOf(input, answer);
@@ -71,7 +86,10 @@ async function readStory(input: StoryInput, answer: StoryAnswer): Promise<Read<S
     if (proof.found) draft.closingVerseRef = proof.reference;
     else problems.push(`closingVerseRef: ${proof.problem}`);
   }
-  return { output: problems.length > 0 ? null : schema.parse(draft), problems };
+  return {
+    output: problems.length > 0 ? null : schema.parse(draft),
+    problems: [...problems, ...listedJesus(input, answer)],
+  };
 }
 
 /** The whole story book, written from its plan. */

@@ -1,5 +1,5 @@
 import type { Db } from "@swistory/shared/db";
-import type { Book, Character, InputFile, Page, PictureState } from "../contract";
+import type { Book, Character, JesusDepiction, NamedPicture, Page, PictureState } from "../contract";
 import {
   saveCharacterLook,
   saveNarration,
@@ -10,10 +10,12 @@ import {
   setPagePicture,
   setPictureState,
 } from "../store";
+import { isJesus } from "../styles";
 import { callProvider, PartFailed, withTries, type Made, type PartContext } from "./call";
 import { changeAsRun, JobEnded, readJob, type JobRow } from "./job";
 import { drawPicture, keepFile, removeFiles } from "./make-picture";
 import { makeCheck, makeStory, makeWords } from "./make-words";
+import { ownerSettings } from "./owner-settings";
 import type { Part, Progress } from "./progress";
 
 // One part of a job: marked, made with no transaction open, and saved with its mark in one transaction.
@@ -136,14 +138,20 @@ function work(ctx: PartContext, part: Part, book: Book, progress: Progress): Pro
   }
 }
 
+/** How the family has Jesus shown, as it is now. None chosen is with a kind face. */
+const jesusNow = async (ctx: PartContext, book: Book): Promise<JesusDepiction> =>
+  (await ownerSettings(ctx, book)).jesusDepiction ?? "face";
+
 async function makeCharacter(ctx: PartContext, book: Book, character: Character, { changes }: Progress): Promise<Made> {
   const { id, position } = character;
   const change = changes.find((each) => each.position === position);
   const { name, description } = change ?? character;
+  const { styleId, kind } = book;
   const reference = await drawPicture(ctx, `character-${position}`, () =>
-    withTries(ctx, "picture.characterReference", () =>
-      callProvider(ctx, "picture", "characterReference", { character: { name, description }, styleId: book.styleId }),
-    ),
+    withTries(ctx, "picture.characterReference", async () => {
+      const jesus = await jesusNow(ctx, book);
+      return callProvider(ctx, "picture", "characterReference", { character: { name, description }, styleId, kind, jesus });
+    }),
   );
   return {
     files: [reference],
@@ -152,37 +160,42 @@ async function makeCharacter(ctx: PartContext, book: Book, character: Character,
   };
 }
 
-/** Every character's picture, as the contract has no list of who is on a page. Signed anew for each call, never stored. */
-async function signReferences({ deps }: PartContext, book: Book): Promise<InputFile[]> {
-  const files = book.characters.flatMap(({ reference }) => (reference ? [reference] : []));
-  return Promise.all(
-    files.map(async ({ key, mimeType }) => ({
-      url: await deps.files.urlFor(key, { expiresInSeconds: REFERENCE_SECONDS }),
-      mimeType,
-    })),
-  );
+/**
+ * Every character's picture, as the contract has no list of who is on a page. Signed anew for each
+ * call, never stored. Where Jesus is not drawn his is left out: it may be from before that choice.
+ */
+async function signReferences({ deps }: PartContext, book: Book, jesus: JesusDepiction): Promise<NamedPicture[]> {
+  const drawn = book.characters.filter(({ name }) => jesus !== "not-drawn" || !isJesus(book.kind, name));
+  const signed = drawn.map(async ({ name, description, reference }) => {
+    if (!reference) return [];
+    const url = await deps.files.urlFor(reference.key, { expiresInSeconds: REFERENCE_SECONDS });
+    return [{ url, mimeType: reference.mimeType, name, description }];
+  });
+  return (await Promise.all(signed)).flat();
+}
+
+/** What a page's picture and the cover's are both told, as it is at this try. */
+async function sceneInput(ctx: PartContext, book: Book, scene: string) {
+  const { styleId, ageBand, kind } = book;
+  const jesus = await jesusNow(ctx, book);
+  return { scene, styleId, ageBand, kind, jesus, references: await signReferences(ctx, book, jesus) };
 }
 
 async function makeCover(ctx: PartContext, book: Book): Promise<Made> {
-  const { styleId, ageBand } = book;
-  const { illustrationPrompt: scene, titlePosition } = book.cover;
+  const { illustrationPrompt, titlePosition } = book.cover;
   const art = await drawPicture(ctx, "cover", () =>
-    withTries(ctx, "picture.coverArt", async () => {
-      const references = await signReferences(ctx, book);
-      return callProvider(ctx, "picture", "coverArt", { scene, styleId, ageBand, references, titlePosition });
-    }),
+    withTries(ctx, "picture.coverArt", async () =>
+      callProvider(ctx, "picture", "coverArt", { ...(await sceneInput(ctx, book, illustrationPrompt)), titlePosition }),
+    ),
   );
   return { files: [art], save: (tx) => setCoverArt(tx, book.id, art) };
 }
 
 async function makePagePicture(ctx: PartContext, book: Book, page: Page): Promise<Made> {
-  const { styleId, ageBand } = book;
   const picture = await drawPicture(ctx, `page-${page.pageNumber}`, () =>
-    withTries(ctx, "picture.pagePicture", async () => {
-      const references = await signReferences(ctx, book);
-      const scene = page.illustrationPrompt;
-      return callProvider(ctx, "picture", "pagePicture", { scene, styleId, ageBand, references });
-    }),
+    withTries(ctx, "picture.pagePicture", async () =>
+      callProvider(ctx, "picture", "pagePicture", await sceneInput(ctx, book, page.illustrationPrompt)),
+    ),
   );
   return { files: [picture], save: (tx) => setPagePicture(tx, page.id, picture) };
 }

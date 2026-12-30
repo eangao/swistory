@@ -1,5 +1,5 @@
 import { lookUpPassage } from "../bible";
-import { AGE_BANDS, ageBand, storyKind, type AgeBand, type StoryKind } from "../contract";
+import { AGE_BANDS, ageBand, storyKind, type AgeBand, type JesusDepiction, type StoryKind } from "../contract";
 import {
   drawIdeaStarts,
   faithfulnessPrompt,
@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 
 type Typed = { idea?: string; plan?: string; page?: string; text?: string; choice?: string; church?: string };
-type Asked = Typed & { kind: StoryKind; ageBand: AgeBand };
+type Asked = Typed & { kind: StoryKind; ageBand: AgeBand; jesus?: JesusDepiction };
 
 const church = (asked: Typed) => (asked.church === undefined ? {} : { church: asked.church });
 
@@ -52,6 +52,7 @@ const writers = {
       pageCount: 6,
       scriptureRef: a.kind === "bible" ? "Luke 15:3-7" : null,
       passageText: a.kind === "bible" ? passageText : null,
+      ...(a.jesus === undefined ? {} : { jesus: a.jesus }),
       ...church(a),
     }),
   rewrite: (a: Asked) =>
@@ -162,6 +163,66 @@ describe("a Bible story", () => {
   it("is declined when magic or spells solve the problem", () => {
     const declined = system.slice(system.indexOf('"declined", with a "reason", only for:'));
     expect(declined).toContain("- magic or spells as the thing that solves the problem;");
+  });
+});
+
+describe("the scenes of a story", () => {
+  const system = (asked: Omit<Asked, "ageBand">) => writers.story({ ...asked, ageBand: "6-8" }).system;
+
+  it.each(kinds)("never have God the Father as a figure, nor does the list: %s", (kind) => {
+    for (const jesus of [undefined, "face", "no-face", "not-drawn"] as const) {
+      expect(system({ kind, jesus })).toContain(
+        'God the Father is never a figure in a scene, and never in the "characters" list.',
+      );
+    }
+  });
+
+  it.each(kinds)("name a religious object only where it belongs: %s", (kind) => {
+    const named = system({ kind, church: "Catholic" });
+    const none = system({ kind });
+    for (const each of [named, none]) expect(each).toContain("A religious object or sign,");
+    expect(named).toContain("right for the family's church");
+    expect(named).not.toContain("only what nearly all churches share");
+    expect(none).toContain("only what nearly all churches share");
+    expect(none).not.toContain("right for the family's church");
+    expect(named.includes("the passage has it")).toBe(kind === "bible");
+  });
+
+  const rules = {
+    face: ["is written \"Jesus\" in the \"characters\" list"],
+    "no-face": [
+      "is written \"Jesus\" in the \"characters\" list",
+      "says nothing of his face",
+      "places him from behind or far away",
+    ],
+    "not-drawn": [
+      "He is not in the \"characters\" list, on the cover, or in any scene",
+      "The words of the pages still tell what he said and did.",
+      "whoever else the passage names, or a person who looks on and does nothing the passage does not say",
+    ],
+  };
+
+  it.each(Object.entries(rules))("of a Bible story follow the family's choice: %s", (choice, words) => {
+    const now = system({ kind: "bible", jesus: choice as JesusDepiction });
+    for (const each of words) expect(now).toContain(each);
+    const others = Object.values(rules).flat().filter((each) => !(words as string[]).includes(each));
+    for (const each of others) expect(now).not.toContain(each);
+  });
+
+  it.each([
+    ["face", "he is shown with respect"],
+    ["no-face", "he is seen from behind or far away"],
+    ["not-drawn", "No scene has Jesus in it"],
+  ] as const)("of a character-building story hold for a picture or a play of him too: %s", (jesus, words) => {
+    const now = system({ kind: "character", jesus });
+    expect(now).toContain(words);
+    expect(now).toContain("A child who is only called Jesus is a character like any other.");
+  });
+
+  it.each(kinds)("are those of a face when none is chosen: %s", (kind) => {
+    expect(system({ kind })).toBe(system({ kind, jesus: "face" }));
+    const three = (["face", "no-face", "not-drawn"] as const).map((jesus) => system({ kind, jesus }));
+    expect(new Set(three).size).toBe(3);
   });
 });
 
