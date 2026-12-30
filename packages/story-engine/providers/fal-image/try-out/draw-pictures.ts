@@ -167,11 +167,13 @@ export async function drawPictures(options: Options): Promise<{ costUsd: number 
 
   await mkdir(folder, { recursive: true });
   const stems = new Set(jobs.map(({ stem }) => stem));
-  const taken = (await readdir(folder)).find((name) => stems.has(name.replace(/\.[^.]+$/, "")));
+  const taken = (await readdir(folder)).find((name) => stems.has(name.split(".")[0]!));
   if (taken) throw new AlreadyThere(`${join(folder, taken)} is already there. Name another folder.`);
 
   const written = new Set<string>();
   const notSafe: string[] = [];
+  /** Drawn, with no verdict yet: it must not pass for a checked one. */
+  const notChecked = new Set<string>();
 
   /** One step of one picture. False when it failed and the run may go on. */
   async function attempt(work: () => Promise<void>): Promise<boolean> {
@@ -195,14 +197,31 @@ export async function drawPictures(options: Options): Promise<{ costUsd: number 
     });
     if (!made) return;
     const file = made;
+    notChecked.add(stem);
     keep?.(file);
 
     await attempt(async () => {
       const bytes = await readMadeFile(file);
-      const opened = await openPicture(bytes, stem);
-      const name = `${stem}.${samples ? "webp" : endingOf(file.mimeType)}`;
-      await writeFile(join(folder, name), samples ? await toSample(opened) : bytes, { flag: "wx" });
-      written.add(stem);
+      const write = (name: string, content: Uint8Array) => writeFile(join(folder, name), content, { flag: "wx" });
+      const ending = endingOf(file.mimeType);
+      // It is paid for, so it is kept before anything is made of it.
+      if (!samples) {
+        await write(`${stem}.${ending}`, bytes);
+        written.add(stem);
+      }
+      let opened: Picture;
+      try {
+        opened = await openPicture(bytes, stem);
+      } catch (error) {
+        // Not under a sample's name: it is not one that can be put in place.
+        if (samples) await write(`${stem}.unreadable.${ending}`, bytes);
+        throw error;
+      }
+      const name = `${stem}.${samples ? "webp" : ending}`;
+      if (samples) {
+        await write(name, await toSample(opened));
+        written.add(stem);
+      }
       say(`  ${opened.width} x ${opened.height} pixels, ${name}`);
     });
 
@@ -210,6 +229,7 @@ export async function drawPictures(options: Options): Promise<{ costUsd: number 
       const start = performance.now();
       const before = costUsd;
       const { output } = await check.check({ picture: { url: file.url, mimeType: file.mimeType } }, {});
+      notChecked.delete(stem);
       if (!output.safe) notSafe.push(stem);
       const verdict = output.safe ? "safe" : ["NOT SAFE", ...output.reasons].join(". ");
       say(`  check: ${verdict} in ${since(start)}, ${dollars(costUsd - before)}`);
@@ -225,7 +245,11 @@ export async function drawPictures(options: Options): Promise<{ costUsd: number 
     const missing = jobs.map(({ stem }) => stem).filter((stem) => !written.has(stem));
     if (missing.length > 0) say(`Missing: ${missing.join(", ")}`);
     if (notSafe.length > 0) say(`Not safe: ${notSafe.join(", ")}`);
-    say(`Total: ${dollars(costUsd)}. A call that failed with no cost known is not counted in it.`);
+    if (notChecked.size > 0) say(`Not checked: ${[...notChecked].join(", ")}`);
+    say(
+      `Total: ${dollars(costUsd)}. A draw that failed or timed out may still have been paid for and is not counted: ` +
+        "look at the service's own page of spending.",
+    );
   }
   return { costUsd };
 }

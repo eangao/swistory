@@ -186,7 +186,10 @@ it("says each call's time, cost, and size, and the total", async () => {
   expect(test.said.filter((line) => /check: safe in \d+\.\d s, \$0\.\d{4}/.test(line))).toHaveLength(8);
   expect(test.said.filter((line) => line.includes("960 x 480 pixels"))).toHaveLength(8);
   expect(costUsd).toBeGreaterThan(8 * 0.04);
-  expect(test.text()).toContain(`Total: $${costUsd.toFixed(4)}.`);
+  expect(test.said.at(-1)).toBe(
+    `Total: $${costUsd.toFixed(4)}. A draw that failed or timed out may still have been paid for and is not counted: ` +
+      "look at the service's own page of spending.",
+  );
 });
 
 it("stops at a provider_error, with the total said", async () => {
@@ -230,6 +233,64 @@ it("counts the calls of a check that gives no answer", async () => {
   // Each check is asked twice.
   expect(costUsd - 8 * 0.04).toBeCloseTo(2 * (safe.costUsd - 8 * 0.04), 8);
   expect(test.text()).toContain("invalid_output");
+  expect(test.said).toContain(`Not checked: ${styleIds.join(", ")}`);
+});
+
+/** A check that throws at its second call and calls every other picture safe. */
+function failingSecondCheck(error: ProviderError): Checking {
+  const requests: AskRequest[] = [];
+  const ask: Ask = async (request) => {
+    requests.push(request);
+    if (requests.length === 2) throw error;
+    return recorded("picture-safe");
+  };
+  return Object.assign(ask, { requests });
+}
+
+it.each(["provider_timeout", "provider_unavailable"] as const)("says which picture a %s left unchecked", async (code) => {
+  const test = run({ samples: true, ask: failingSecondCheck(new ProviderError(code, "No answer")) });
+  await test.done;
+
+  expect(test.said).toContain(`Not checked: ${styleIds[1]}`);
+});
+
+it("says which picture is unchecked when the check stops the run", async () => {
+  const badKey = new ProviderError("provider_error", "The words service did not take the request");
+  const test = run({ samples: true, ask: failingSecondCheck(badKey) });
+
+  await expect(test.done).rejects.toBe(badKey);
+  expect(test.said).toContain(`Not checked: ${styleIds[1]}`);
+});
+
+it("names no picture as unchecked when every one has its verdict", async () => {
+  const test = run({ samples: true });
+  await test.done;
+
+  expect(test.text()).not.toContain("Not checked");
+});
+
+it("keeps a paid picture that cannot be opened", async () => {
+  vi.stubGlobal("fetch", async () => new Response("not a picture"));
+  const test = run();
+  await test.done;
+
+  expect(await test.files()).toHaveLength(16);
+  expect(await readFile(join(test.folder, "soft-watercolor-lina.jpg"), "utf8")).toBe("not a picture");
+});
+
+it("keeps a sample that cannot be opened under another name, and still calls it missing", async () => {
+  vi.stubGlobal("fetch", async () => new Response("not a picture"));
+  const test = run({ samples: true });
+  await test.done;
+
+  expect(await test.files()).toEqual(styleIds.map((id) => `${id}.unreadable.jpg`).sort());
+  expect(await readFile(join(test.folder, "clay-3d.unreadable.jpg"), "utf8")).toBe("not a picture");
+  expect(test.said).toContain(`Missing: ${styleIds.join(", ")}`);
+
+  // It was paid for, so a second run into the folder stops before a call.
+  const again = run({ samples: true, folder: test.folder });
+  await expect(again.done).rejects.toThrow("is already there");
+  expect(again.draw.requests).toHaveLength(0);
 });
 
 it("asks nothing when a picture it would write is already there", async () => {
