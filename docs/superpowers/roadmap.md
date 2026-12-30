@@ -28,8 +28,8 @@ Status is one of: To do, Design ready, Cloud building, Ready for terminal, PR op
 | 7 | Downloads | 2 | 2 | Done (2026-12-26, #13) |
 | 8 | Create and the story plan | 3 | 3 | Done (2026-12-27, #14) |
 | 9 | Review, Cover, and Characters | 3 | 3, 6, 7 | Done (2026-12-27, #15) |
-| 10 | Real words | 3 | 5, 6, 8, 9 | PR open |
-| 11 | Real pictures | 3 | 6 | To do |
+| 10 | Real words | 3 | 5, 6, 8, 9 | Done (2026-12-28, #16) |
+| 11 | Real pictures | 3 | 6, 8, 9, 10 | Design ready |
 | 12 | The read-aloud voice | 3 | 6 | To do |
 | 13 | Picture credits and payment | 4 | 3, 8, 9 | To do |
 | 14 | swistories.com, first version | 4 | 3, 4 | To do |
@@ -285,10 +285,13 @@ The grown-up names her church in Settings and her stories follow it; the default
 
 ### 11. Real pictures
 
-The fal adapter for character references, page pictures, and the cover, the picture safety check, cost logging, and the eight styles. Page pictures and cover art are 4 by 3, at 2048 by 1536 pixels or the nearest the model offers, so they print well (item 7's design, section 8). The cloud session checks fal's model page for the model and its inputs before writing a call. Tested on recorded answers.
+The fal adapter for character references, page pictures, and the cover, on two models picked by a setting; the picture safety check; the cost of each picture; and the eight styles. Page pictures and cover art are 4 by 3 at 2K, at least 2048 by 1536 pixels or the nearest the model offers, so they print well (item 7's design, section 8). The cloud session checks fal's model pages before writing a call. Tested on recorded answers.
 
-**Owns:** `packages/story-engine/providers/fal-image*`, `packages/story-engine/styles/`. **Needs:** 6.
-**Terminal:** check the model name and its inputs against fal's page again; on the engineer's yes and under a small limit, make one character reference and three pages in two styles; the engineer looks for the same character on every page and for a clean cover with room for the title; the eight style thumbnails made once and looked at. With no yes, leave it to item 15.
+Each character is drawn once, and every page is drawn from those pictures with each one's name and look. How Jesus is shown is a setting with three choices, and Create says which one is set. No religious object is drawn unless the scene names it, and the family's church is never sent to the picture service (the engineer's calls, 2026-12-30). The live site stays on the mocks after this item: a real book also needs items 12 and 13.
+
+**Owns:** `packages/story-engine/providers/fal-image/`, `packages/story-engine/styles/`, the picture check in `packages/story-engine/providers/anthropic/`, and the small changes the design's section 5 lists: optional fields in `packages/story-engine/contract/`, the stages that pass them, the story writer's rules for scenes in `packages/story-engine/prompts/`, the three choices in `packages/shared/lib/db/`, the key in `packages/shared/lib/env/`, and in `apps/creator` the Settings choices, one line on Create, and the style samples. **Needs:** 6, 8, 9, 10.
+**Terminal:** check the models, their inputs, and the prices against fal's pages again; on the engineer's yes and under a small limit, run the try-out: two characters, three pages, and a cover in two styles, Jesus in two of the three ways, and the eight style samples; the engineer looks for the same character on every page and for a clean cover with room for the title; the size and the time of a real picture written down; Settings, Create, and the style tiles in a browser at desktop and 360 wide; sign in tried on the branch's Vercel preview. With no yes to real calls, leave them to item 15. The design's section 13 has the full list.
+**Design:** `specs/2026-12-30-real-pictures-design.md`.
 
 ### 12. The read-aloud voice
 
@@ -317,7 +320,7 @@ The reader app: the Our books shelf, linking a child's device with a code from t
 
 ### 15. The real round and Release 1
 
-There is no cloud stage. Run every real provider once, in the engineer's hands and under a spending limit: a real story plan and story, real pictures in three styles on a ten page book, a real voice, a PDF printed, a PayMongo test payment. Fix what the round finds. Then the two Vercel deployments, the two addresses, and the release checks. Real payments stay off until the prices are set.
+There is no cloud stage. Before the release, the engineer reviews the terms of every provider for a product whose finished books are read by children. Run every real provider once, in the engineer's hands and under a spending limit: a real story plan and story, real pictures in three styles on a ten page book, a real voice, a PDF printed, a PayMongo test payment. Fix what the round finds. Then the two Vercel deployments, the two addresses, and the release checks. Real payments stay off until the prices are set.
 
 ## After Release 1
 
