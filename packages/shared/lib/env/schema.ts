@@ -72,6 +72,11 @@ export const anthropicEnvSchema = z.object({
   ANTHROPIC_API_KEY: optional,
 });
 
+// Optional: unset, a book's pictures can come only from the mock. The first real call says so.
+export const falEnvSchema = z.object({
+  FAL_KEY: optional,
+});
+
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 export type VercelEnv = z.infer<typeof vercelEnvSchema>;
 export type DbEnv = z.infer<typeof dbEnvSchema>;

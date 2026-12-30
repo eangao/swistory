@@ -6,6 +6,7 @@ import {
   clientEnvSchema,
   dbEnvSchema,
   emailEnvSchema,
+  falEnvSchema,
   providerEnvSchema,
   storageEnvSchema,
   triggerEnvSchema,
@@ -109,6 +110,10 @@ export const anthropicApiKey: () => string | null = once(
     null,
 );
 
+export const falKey: () => string | null = once(
+  () => parseEnv(falEnvSchema, { FAL_KEY: process.env.FAL_KEY }).FAL_KEY ?? null,
+);
+
 export { parseEnv } from "./parse";
 export {
   anthropicEnvSchema,
@@ -117,6 +122,7 @@ export {
   clientEnvSchema,
   dbEnvSchema,
   emailEnvSchema,
+  falEnvSchema,
   providerEnvSchema,
   storageEnvSchema,
   triggerEnvSchema,

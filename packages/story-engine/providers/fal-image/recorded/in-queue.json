@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "status": "IN_QUEUE",
+    "request_id": "req_recorded_picture",
+    "response_url": "https://queue.example.com/requests/req_recorded_picture",
+    "status_url": "https://queue.example.com/requests/req_recorded_picture/status",
+    "cancel_url": "https://queue.example.com/requests/req_recorded_picture/cancel",
+    "queue_position": 1
+  }
+}

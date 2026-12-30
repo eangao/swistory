@@ -1,0 +1,15 @@
+{
+  "status": 422,
+  "body": {
+    "detail": [
+      {
+        "loc": [
+          "body",
+          "prompt"
+        ],
+        "msg": "The recorded reason",
+        "type": "content_policy_violation"
+      }
+    ]
+  }
+}

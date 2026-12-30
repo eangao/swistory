@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "status": "COMPLETED",
+    "request_id": "req_recorded_picture",
+    "response_url": "https://queue.example.com/requests/req_recorded_picture",
+    "status_url": "https://queue.example.com/requests/req_recorded_picture/status",
+    "cancel_url": "https://queue.example.com/requests/req_recorded_picture/cancel",
+    "logs": [],
+    "error": "The recorded reason",
+    "error_type": "content_policy_violation"
+  }
+}

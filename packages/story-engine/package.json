@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
+    "@fal-ai/client": "^1.11.0",
     "@napi-rs/canvas": "^1.2.1",
     "@swistory/shared": "*",
     "drizzle-orm": "^0.45.4",

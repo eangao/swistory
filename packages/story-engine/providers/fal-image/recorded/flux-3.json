@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "body": {
+    "images": [
+      {
+        "url": "https://files.example.com/flux-3.jpg",
+        "content_type": "image/jpeg",
+        "width": 2304,
+        "height": 1728
+      }
+    ],
+    "seed": 7,
+    "has_nsfw_concepts": [
+      false
+    ]
+  }
+}

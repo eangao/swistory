@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "body": {
+    "images": [
+      {
+        "url": "https://files.example.com/nano-banana-3.jpg",
+        "content_type": "image/jpeg",
+        "file_name": "picture.jpg"
+      }
+    ],
+    "description": "",
+    "usage": {
+      "cost": 0.25
+    }
+  }
+}
