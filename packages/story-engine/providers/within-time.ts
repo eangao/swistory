@@ -1,5 +1,5 @@
-import type { CallContext } from "../adapter";
-import { ProviderError } from "../errors";
+import type { CallContext } from "./adapter";
+import { ProviderError } from "./errors";
 
 /**
  * Does the work inside the time allowed: `context.timeoutMs`, or the default when it is unset. The

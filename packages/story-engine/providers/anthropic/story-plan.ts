@@ -12,7 +12,7 @@ import type { Ask } from "./ask";
 import { askUntilFits, readWith, ROOM, TIME_MS, type Read } from "./fit";
 import type { AnthropicModel } from "./models";
 import { proveReference } from "./references";
-import { withinTime } from "./time";
+import { withinTime } from "../within-time";
 
 type PlanInput = MethodInput<"story_plan", "writePlan">;
 

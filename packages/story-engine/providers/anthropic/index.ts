@@ -6,6 +6,7 @@ import type { Ask } from "./ask";
 import { createAsk } from "./client";
 import { createFaithfulness } from "./faithfulness";
 import { isAnthropicModel, type AnthropicModel } from "./models";
+import { createPictureCheck } from "./picture-check";
 import { createRewrite } from "./rewrite";
 import { createScreen } from "./screen";
 import { createStory } from "./story";
@@ -27,4 +28,5 @@ export const anthropic: Builders = {
   story: build(createStory),
   rewrite: build(createRewrite),
   faithfulness: build(createFaithfulness),
+  picture_check: build(createPictureCheck),
 };

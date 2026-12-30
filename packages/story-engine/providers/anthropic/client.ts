@@ -1,7 +1,7 @@
 import Anthropic, { APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ProviderError } from "../errors";
-import type { Ask, AskMessage, AskReply, AskRequest } from "./ask";
+import type { Ask, AskMessage, AskPicture, AskReply, AskRequest } from "./ask";
 
 type Message = Anthropic.Messages.Message;
 type Params = Anthropic.Messages.MessageCreateParamsNonStreaming;
@@ -22,10 +22,21 @@ function openClient(apiKey: string, fetch: typeof globalThis.fetch | undefined):
   });
 }
 
+/** The picture goes before the words about it. */
+function withPicture(text: string, { mimeType, data }: AskPicture): Anthropic.Messages.ContentBlockParam[] {
+  const media_type = mimeType as Anthropic.Messages.Base64ImageSource["media_type"];
+  return [
+    { type: "image", source: { type: "base64", media_type, data } },
+    { type: "text", text },
+  ];
+}
+
 function toParam(message: AskMessage): Anthropic.Messages.MessageParam {
-  return message.role === "user"
-    ? { role: "user", content: message.text }
-    : { role: "assistant", content: message.content as Anthropic.Messages.ContentBlockParam[] };
+  if (message.role === "assistant") {
+    return { role: "assistant", content: message.content as Anthropic.Messages.ContentBlockParam[] };
+  }
+  const { text, picture } = message;
+  return { role: "user", content: picture ? withPicture(text, picture) : text };
 }
 
 function toParams(request: AskRequest): Params {

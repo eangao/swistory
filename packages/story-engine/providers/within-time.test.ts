@@ -1,4 +1,4 @@
-import { withinTime } from "./time";
+import { withinTime } from "./within-time";
 
 const never = () => new Promise<never>(() => {});
 

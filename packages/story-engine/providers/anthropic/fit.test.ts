@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AskReply } from "./ask";
+import type { AskPicture, AskReply } from "./ask";
 import { askUntilFits, problemsOf, readWith, type Read } from "./fit";
 import { playing } from "./testing";
 
@@ -38,7 +38,11 @@ const refusal = (id: string): AskReply => ({ ...about(id), ending: "refused" });
 /** What one of the replies above costs: a million tokens in at 4.00, a tenth of that out at 20.00. */
 const ONE = 6;
 
-type Over = { read?: (answer: Answer) => Read<Answer> | Promise<Read<Answer>>; refused?: () => Answer };
+type Over = {
+  read?: (answer: Answer) => Read<Answer> | Promise<Read<Answer>>;
+  refused?: () => Answer;
+  picture?: AskPicture;
+};
 
 function run(replies: AskReply[], over: Over = {}) {
   const ask = playing(...replies);
@@ -121,6 +125,18 @@ describe("askUntilFits", () => {
     expect(await result).toEqual({ output: good, costUsd: 2 * ONE, providerRequestId: "req_2" });
     expect(ask.requests).toHaveLength(2);
     expect(ask.requests[1]!.messages).toEqual([first]);
+  });
+
+  it.each([
+    ["the repair round", () => answered(long, "req_1"), 3],
+    ["the plain second try", () => noAnswer("req_1"), 1],
+  ])("a picture is in the first message of %s too", async (_, reply, count) => {
+    const picture = { mimeType: "image/png", data: "AQID" };
+    const { ask, result } = run([reply(), answered(good, "req_2")], { picture });
+    await result;
+
+    for (const { messages } of ask.requests) expect(messages[0]).toEqual({ ...first, picture });
+    expect(ask.requests[1]!.messages).toHaveLength(count);
   });
 
   it("two misfits are invalid_output, naming the places and none of the words", async () => {

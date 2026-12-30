@@ -5,7 +5,7 @@ import { adapterMethod, type Adapter } from "../adapter";
 import type { Ask } from "./ask";
 import { askUntilFits, readWith, ROOM, TIME_MS } from "./fit";
 import type { AnthropicModel } from "./models";
-import { withinTime } from "./time";
+import { withinTime } from "../within-time";
 
 const shape = z.object({ notes: z.array(z.object({ pageNumber: z.number(), note: z.string() })) });
 

@@ -6,7 +6,10 @@ import { asProviderError, ProviderError } from "./errors";
  * The bytes of what a provider made. The caller puts them in the file store under the book's own
  * key; the made file's address is short-lived and is never saved.
  */
-export async function readMadeFile(file: MadeFile, { signal }: { signal?: AbortSignal } = {}): Promise<Uint8Array> {
+export async function readMadeFile(
+  file: Pick<MadeFile, "url">,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<Uint8Array> {
   if (file.url.startsWith(MOCK_FILE)) return (await readSampleFile(file.url.slice(MOCK_FILE.length))).bytes;
 
   let response: Response;

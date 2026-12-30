@@ -11,7 +11,7 @@ import type { Ask } from "./ask";
 import { askUntilFits, problemsOf, ROOM, TIME_MS, type Read } from "./fit";
 import type { AnthropicModel } from "./models";
 import { proveReference } from "./references";
-import { withinTime } from "./time";
+import { withinTime } from "../within-time";
 
 type StoryInput = MethodInput<"story", "writeStory">;
 

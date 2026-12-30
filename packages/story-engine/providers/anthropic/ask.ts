@@ -4,8 +4,13 @@ import type { AnthropicModel } from "./models";
 /** How hard the model works on an answer. */
 export type Effort = "low" | "medium" | "high";
 
+/** A picture's bytes in base64. Never its address, which the service is not to fetch. */
+export type AskPicture = { mimeType: string; data: string };
+
 /** An assistant's content is an earlier reply's `content`, given back as it came. */
-export type AskMessage = { role: "user"; text: string } | { role: "assistant"; content: unknown };
+export type AskMessage =
+  | { role: "user"; text: string; picture?: AskPicture }
+  | { role: "assistant"; content: unknown };
 
 export type AskRequest = {
   model: AnthropicModel;

@@ -53,7 +53,7 @@ From `docs/superpowers/roadmap.md`. Folders are created by the item that owns th
 - A job's `failure_message`, a stage's `output`, and the logs hold ids, codes, counts, and times only: never a provider's or the database's message, and never words of a book or an address.
 - Only `providers/anthropic/client.ts` imports `@anthropic-ai/sdk`. The adapters take its one function, `Ask`, so a test passes recorded answers (`providers/anthropic/testing.ts`).
 - A method of these adapters asks through `askUntilFits` (`providers/anthropic/fit.ts`): one repair round, never a third try, and the cost of both.
-- A new adapter method calls `ask` only inside `withinTime` (`providers/anthropic/time.ts`), and passes its signal on.
+- A new adapter method calls `ask` only inside `withinTime` (`providers/within-time.ts`), and passes its signal on.
 - A Bible reference from the model goes through `proveReference` (`providers/anthropic/references.ts`): it is real only when both Bibles have it.
 - A prompt and a recorded answer hold references, never verse words. The passage's words come from the lookup, as the method's input.
 - What a grown-up typed, the passage, and a book's pages go into a prompt only through `typed()` (`prompts/shared.ts`), so none of it can close its block.

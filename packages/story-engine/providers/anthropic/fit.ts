@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { Prompt } from "../../prompts";
 import type { CallResult } from "../adapter";
 import { ProviderError } from "../errors";
-import type { Ask, AskMessage, AskReply, Effort } from "./ask";
+import type { Ask, AskMessage, AskPicture, AskReply, Effort } from "./ask";
 import { costOf, type AnthropicModel } from "./models";
 
 /** The room for an answer in tokens, the model's thinking included. */
@@ -25,6 +25,8 @@ type Call<Answer, T> = {
   model: AnthropicModel;
   effort: Effort;
   prompt: Prompt;
+  /** Sent with the prompt's message, on both tries. */
+  picture?: AskPicture;
   shape: z.ZodType<Answer>;
   maxTokens: number;
   stream?: boolean;
@@ -72,8 +74,8 @@ function misfit(what: string, problems: string[]): ProviderError {
  * Call it inside `withinTime`, with its signal.
  */
 export async function askUntilFits<Answer, T>(ask: Ask, call: Call<Answer, T>): Promise<CallResult<T>> {
-  const { what, model, effort, prompt, shape, maxTokens, stream, signal } = call;
-  const first: AskMessage = { role: "user", text: prompt.message };
+  const { what, model, effort, prompt, picture, shape, maxTokens, stream, signal } = call;
+  const first: AskMessage = { role: "user", text: prompt.message, picture };
   let costUsd = 0;
 
   async function send(messages: AskMessage[]): Promise<AskReply> {

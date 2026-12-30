@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AskRequest } from "./ask";
 import { createAsk } from "./client";
-import { withinTime } from "./time";
+import { withinTime } from "../within-time";
 
 const KEY = "test-key";
 const SECRET = "SECRET prompt words";
@@ -123,6 +123,26 @@ describe("what is sent", () => {
     });
     // The service refuses this keyword as a rule of its own.
     expect(JSON.stringify(sent[0]!.body)).not.toContain('"maxLength":');
+  });
+
+  it("sends a picture first and then the words, and words alone as they are", async () => {
+    const { ask, sent } = open(() => json(message()));
+    await ask({
+      ...request,
+      messages: [{ role: "user", text: "The question.", picture: { mimeType: "image/png", data: "AQID" } }],
+    });
+    await ask(request);
+
+    expect(sent[0]!.body.messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/png", data: "AQID" } },
+          { type: "text", text: "The question." },
+        ],
+      },
+    ]);
+    expect(sent[1]!.body.messages).toEqual([{ role: "user", content: "The question." }]);
   });
 
   it.each([false, true])("has no setting these models refuse and no beta (stream: %s)", async (stream) => {
