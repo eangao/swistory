@@ -29,12 +29,14 @@ export {
   inputFileSchema,
   madeFileSchema,
   MOCK_FILE,
+  namedPictureSchema,
   storyPlanResultSchema,
   type InputFile,
   type MadeFile,
   type MethodInput,
   type MethodName,
   type MethodOutput,
+  type NamedPicture,
   type StoryPlanResult,
 } from "./capabilities";
 export {

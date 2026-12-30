@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
 import type { AccountSettings } from "@swistory/shared/db/account-settings";
-import type { Translation } from "@swistory/shared/db/values";
+import type { JesusDepiction, Translation } from "@swistory/shared/db/values";
 import { Alert } from "@swistory/ui/components/alert";
 import { Button } from "@swistory/ui/components/button";
 import { Card } from "@swistory/ui/components/card";
@@ -231,7 +231,7 @@ export function SettingsForm({
             label="Pictures of Jesus"
             choices={jesusChoices}
             chosen={shown.jesusDepiction}
-            onChoose={(id) => save("jesusDepiction", id)}
+            onChoose={(id) => save("jesusDepiction", id as JesusDepiction)}
           />
         </SettingsSection>
       )}

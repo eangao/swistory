@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { translation } from "./values";
+import { jesusDepiction, translation } from "./values";
 
 /** The most characters of a church's name, as a grown-up types it. */
 export const CHURCH_MAX = 80;
@@ -7,12 +7,13 @@ export const CHURCH_MAX = 80;
 /**
  * What `accounts.settings` holds. Every field has a default, so an empty column reads as a full
  * set and a new setting needs no migration. Roadmap item 3 owns the Settings screen and may add
- * fields; the choices for how Jesus is pictured come with item 11 (null means not chosen).
+ * fields.
  */
 export const accountSettingsSchema = z.object({
   voiceId: z.string().min(1).default("sample"),
   translation: translation.default("web"),
-  jesusDepiction: z.string().min(1).nullable().default(null),
+  /** Null: not chosen, which means with a kind face. A value there is not reads as null, never as an error. */
+  jesusDepiction: jesusDepiction.nullable().catch(null).default(null),
   movement: z.boolean().default(true),
   tapSounds: z.boolean().default(true),
   autoPageTurn: z.boolean().default(false),

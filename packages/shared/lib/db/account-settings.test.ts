@@ -21,6 +21,18 @@ describe("account settings", () => {
     });
   });
 
+  it.each(["face", "no-face", "not-drawn"])("keeps how Jesus is shown: %s", (jesusDepiction) => {
+    expect(accountSettingsSchema.parse({ jesusDepiction }).jesusDepiction).toBe(jesusDepiction);
+  });
+
+  it.each([null, undefined, "old", "", 7])("reads %j as no choice made, and keeps the other fields", (jesusDepiction) => {
+    expect(accountSettingsSchema.parse({ jesusDepiction, translation: "kjv", church: "Catholic" })).toMatchObject({
+      jesusDepiction: null,
+      translation: "kjv",
+      church: "Catholic",
+    });
+  });
+
   it("refuses a translation the lookup does not have", () => {
     expect(accountSettingsSchema.safeParse({ translation: "niv" }).success).toBe(false);
   });

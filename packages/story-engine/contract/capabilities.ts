@@ -1,6 +1,7 @@
 import { CHURCH_MAX } from "@swistory/shared/db/account-settings";
 import {
   ageBand,
+  jesusDepiction,
   language,
   pageCount,
   pictureStyle,
@@ -46,6 +47,13 @@ export type MadeFile = z.infer<typeof madeFileSchema>;
 export const inputFileSchema = z.object({ url: z.string().min(1), mimeType });
 export type InputFile = z.infer<typeof inputFileSchema>;
 
+/** A character's picture, with who it is. Left out, it is a character of the book. */
+export const namedPictureSchema = inputFileSchema.extend({
+  name: characterName.optional(),
+  description: characterDescription.optional(),
+});
+export type NamedPicture = z.infer<typeof namedPictureSchema>;
+
 const idea = filled(MAX_CHARACTERS.idea);
 const scene = filled(MAX_CHARACTERS.illustrationPrompt);
 const passageText = filled(50_000);
@@ -53,6 +61,17 @@ const pageTexts = z.array(filled(MAX_CHARACTERS.pageText)).min(1);
 const reason = filled(500);
 /** The family's church as the grown-up wrote it. Left out means shared by all churches. */
 const church = filled(CHURCH_MAX).optional();
+/** The family's choice of how Jesus is shown. Left out means `face`. */
+const jesus = jesusDepiction.optional();
+
+const drawnScene = z.object({
+  scene,
+  styleId: pictureStyle,
+  ageBand,
+  references: z.array(namedPictureSchema),
+  kind: storyKind.optional(),
+  jesus,
+});
 
 const twoStyles = z
   .tuple([pictureStyle, pictureStyle])
@@ -123,6 +142,7 @@ export const CAPABILITY_METHODS = {
           /** The passage's words, from the lookup. */
           passageText: passageText.nullable(),
           church,
+          jesus,
         })
         .superRefine((story, ctx) => {
           for (const field of ["scriptureRef", "passageText"] as const) {
@@ -157,15 +177,17 @@ export const CAPABILITY_METHODS = {
       input: z.object({
         character: z.object({ name: characterName, description: characterDescription }),
         styleId: pictureStyle,
+        kind: storyKind.optional(),
+        jesus,
       }),
       output: madeFileSchema,
     },
     pagePicture: {
-      input: z.object({ scene, styleId: pictureStyle, ageBand, references: z.array(inputFileSchema) }),
+      input: drawnScene,
       output: madeFileSchema,
     },
     coverArt: {
-      input: z.object({ scene, styleId: pictureStyle, ageBand, references: z.array(inputFileSchema), titlePosition }),
+      input: drawnScene.extend({ titlePosition }),
       output: madeFileSchema,
     },
   },

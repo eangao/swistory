@@ -98,6 +98,54 @@ describe("the church", () => {
   });
 });
 
+describe("how Jesus is shown, and who is in a picture", () => {
+  const { picture, story } = CAPABILITY_METHODS;
+  const file = { url: "https://files.example/a.png", mimeType: "image/png" };
+  const drawn = { scene: "A hill.", styleId: "clay-3d", ageBand: "3-5", references: [file] };
+  const inputs = {
+    characterReference: [
+      picture.characterReference.input,
+      { character: { name: "Eli", description: "A tall man." }, styleId: "clay-3d" },
+    ],
+    pagePicture: [picture.pagePicture.input, drawn],
+    coverArt: [picture.coverArt.input, { ...drawn, titlePosition: "top" }],
+    writeStory: [
+      story.writeStory.input,
+      { kind: "character", plan: "A plan.", ageBand: "3-5", pageCount: 6, scriptureRef: null, passageText: null },
+    ],
+  } as const;
+
+  it.each(Object.entries(inputs))("%s may be told how Jesus is shown, by one of three choices", (_, [input, asked]) => {
+    expect(input.parse(asked)).not.toHaveProperty("jesus");
+    for (const jesus of ["face", "no-face", "not-drawn"]) {
+      expect(input.parse({ ...asked, jesus })).toMatchObject({ jesus });
+    }
+    for (const jesus of ["far", "", null]) expect(input.safeParse({ ...asked, jesus }).success).toBe(false);
+  });
+
+  it.each(["characterReference", "pagePicture", "coverArt"] as const)("%s may be told the kind of story", (method) => {
+    const [input, asked] = inputs[method];
+    expect(input.parse(asked)).not.toHaveProperty("kind");
+    expect(input.parse({ ...asked, kind: "bible" })).toMatchObject({ kind: "bible" });
+    expect(input.safeParse({ ...asked, kind: "poem" }).success).toBe(false);
+  });
+
+  it.each(["pagePicture", "coverArt"] as const)("%s may be told who is in each picture", (method) => {
+    const [input, asked] = inputs[method];
+    const named = { ...file, name: "Eli", description: "A tall man." };
+    expect(input.parse({ ...asked, references: [named, file] }).references).toEqual([named, file]);
+    expect(input.safeParse({ ...asked, references: [{ ...named, name: "" }] }).success).toBe(false);
+    expect(input.safeParse({ ...asked, references: [{ ...named, description: "a".repeat(1501) }] }).success).toBe(false);
+  });
+
+  it("no picture is told the church", () => {
+    for (const method of ["characterReference", "pagePicture", "coverArt"] as const) {
+      const [input, asked] = inputs[method];
+      expect(input.parse({ ...asked, church: "Catholic" })).not.toHaveProperty("church");
+    }
+  });
+});
+
 describe("a made file", () => {
   it("is on a secure address, or is one of the sample's", () => {
     const file = { mimeType: "image/png", width: 4, height: 3 };

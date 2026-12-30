@@ -55,6 +55,10 @@ export const PICTURE_STYLES: readonly { id: PictureStyle; name: string }[] = pic
   name: PICTURE_STYLE_NAMES[id],
 }));
 
+/** How Jesus is shown in a family's pictures. Where none is chosen, it is with a kind face. */
+export const jesusDepiction = z.enum(["face", "no-face", "not-drawn"]);
+export type JesusDepiction = z.infer<typeof jesusDepiction>;
+
 /** World English Bible and King James Version, both in the public domain. */
 export const translation = z.enum(["web", "kjv"]);
 export type Translation = z.infer<typeof translation>;

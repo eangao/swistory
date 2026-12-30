@@ -44,7 +44,7 @@ vi.mock("next/cache", () => ({ revalidatePath: (path: string) => revalidatePath(
 // Items 11 and 12 fill the real lists.
 vi.mock("@/lib/setting-choices", () => ({
   VOICE_CHOICES: [{ id: "voice-a", name: "Voice A", description: "Calm" }],
-  JESUS_CHOICES: [{ id: "far", name: "From far away", description: "Seen from behind" }],
+  JESUS_CHOICES: [{ id: "face", name: "With a kind face", description: "Gentle" }],
 }));
 
 openTestDb();
@@ -53,7 +53,7 @@ const DEFAULTS = accountSettingsSchema.parse({});
 const others: AccountSettings = {
   voiceId: "voice-old",
   translation: "kjv",
-  jesusDepiction: "old",
+  jesusDepiction: "no-face",
   movement: false,
   tapSounds: false,
   autoPageTurn: true,
@@ -88,7 +88,7 @@ describe("saveSetting", () => {
   it.each([
     ["translation", "web"],
     ["voiceId", "voice-a"],
-    ["jesusDepiction", "far"],
+    ["jesusDepiction", "face"],
     ["movement", true],
     ["tapSounds", true],
     ["autoPageTurn", false],
@@ -116,7 +116,8 @@ describe("saveSetting", () => {
     ["no value", { field: "movement" }],
     ["a translation there is not", { field: "translation", value: "niv" }],
     ["a voice not in the list", { field: "voiceId", value: "sample" }],
-    ["a picture choice not in the list", { field: "jesusDepiction", value: "near" }],
+    ["a picture choice there is not", { field: "jesusDepiction", value: "near" }],
+    ["a picture choice not in the list", { field: "jesusDepiction", value: "not-drawn" }],
     ["an emptied picture choice", { field: "jesusDepiction", value: null }],
     ["nothing", undefined],
   ])("refuses %s, and writes nothing", async (_, change) => {

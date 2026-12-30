@@ -154,6 +154,19 @@ describe("recordedCall", () => {
     expect(row!.response).toEqual({ mimeType: "image/png", width: 4, height: 3 });
   });
 
+  it("a named picture keeps its name and look in the row, and not its address", async () => {
+    const adapter = paid(async () => ({ output: made, costUsd: 0, providerRequestId: null }));
+    const { references, ...rest } = input("SECRET");
+    const named = references.map((file) => ({ ...file, name: "Eli", description: "A tall man." }));
+    await recordedCall(test.db, { adapter, method: "pagePicture", input: { ...rest, references: named } });
+
+    const { request } = (await rows())[0]!;
+    expect(request).toMatchObject({
+      input: { references: [{ mimeType: "image/png", name: "Eli", description: "A tall man." }] },
+    });
+    expect(JSON.stringify(request)).not.toMatch(/url|https?:|files\.example|SECRET/);
+  });
+
   it("the hash is the same for the same input, however its addresses were signed", async () => {
     const adapter = paid(async () => ({ output: made, costUsd: 0, providerRequestId: null }));
     const hash = async (value: ReturnType<typeof input>) => {
