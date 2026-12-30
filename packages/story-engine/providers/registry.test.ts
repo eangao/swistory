@@ -1,4 +1,5 @@
 import { capability, type Capability } from "../contract";
+import { FLUX_3_USD_PER_PICTURE } from "./fal-image/models";
 import { resolveProvider } from ".";
 
 const names: Record<Capability, string> = {
@@ -90,5 +91,45 @@ describe("the words service, with no key set", () => {
   it("a capability it does not have is an error naming the variable", () => {
     const env = { PROVIDER_PICTURE: "anthropic:claude-opus-5-6" };
     expect(() => resolveProvider("picture", env)).toThrow(/^PROVIDER_PICTURE /);
+  });
+});
+
+describe("the picture service, with no key set", () => {
+  beforeEach(() => {
+    vi.stubEnv("FAL_KEY", undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const picture = (model: string) => resolveProvider("picture", { PROVIDER_PICTURE: `fal:${model}` });
+
+  it("builds on nano-banana-3", () => {
+    expect(picture("nano-banana-3")).toMatchObject({ capability: "picture", provider: "fal", model: "nano-banana-3" });
+  });
+
+  it("builds on flux-3 only with its list price filled in", () => {
+    if (FLUX_3_USD_PER_PICTURE === null) {
+      expect(() => picture("flux-3")).toThrow("The list price in fal-image/models.ts is not filled in");
+    } else {
+      expect(picture("flux-3")).toMatchObject({ capability: "picture", provider: "fal", model: "flux-3" });
+    }
+  });
+
+  it.each(capability.options.filter((name) => name !== "picture"))("does not do %s", (name) => {
+    for (const model of ["flux-3", "nano-banana-3"]) {
+      expect(() => resolveProvider(name, { [names[name]]: `fal:${model}` })).toThrow(
+        new RegExp(`^${names[name]} names a provider or a model`),
+      );
+    }
+  });
+
+  it("a model that is not in the table is an error naming the variable", () => {
+    expect(() => picture("other")).toThrow(/^PROVIDER_PICTURE names a provider or a model this app does not have/);
+  });
+
+  it("is refused while the picture check is the mock", () => {
+    const env = { PROVIDER_PICTURE: "fal:nano-banana-3", PROVIDER_SCREEN: "anthropic:claude-haiku-5-5" };
+    expect(() => resolveProvider("picture_check", env)).toThrow(/^PROVIDER_PICTURE_CHECK /);
   });
 });
