@@ -1,4 +1,3 @@
-import type { MouseEventHandler } from "react";
 import type { JesusDepiction } from "@swistory/shared/db/values";
 
 const WORDS: Record<JesusDepiction, string> = {
@@ -8,13 +7,7 @@ const WORDS: Record<JesusDepiction, string> = {
 };
 
 /** How the family has Jesus shown, and the way to change it. */
-export function JesusLine({
-  jesus,
-  onLeave,
-}: {
-  jesus: JesusDepiction;
-  onLeave?: MouseEventHandler<HTMLAnchorElement>;
-}) {
+export function JesusLine({ jesus, onLeave }: { jesus: JesusDepiction; onLeave?: () => void }) {
   return (
     <p>
       {WORDS[jesus]}{" "}

@@ -993,11 +993,12 @@ describe("the line on how Jesus is shown", () => {
     expect(settings()).toHaveAttribute("href", "/settings");
   });
 
-  it("leaves at once when nothing waits, and an idea with no plan is there on coming back", async () => {
+  it("sends nothing when nothing is unsaved, and an idea with no plan is there on coming back", async () => {
     show();
     await userEvent.type(ideaBox(), "the lost coin");
     await userEvent.click(settings());
     expect(loads).toEqual([SETTINGS]);
+    expect(saveDraft).not.toHaveBeenCalled();
     expect(asksBeforeLeaving()).toBe(false);
 
     reload(null);
@@ -1005,98 +1006,47 @@ describe("the line on how Jesus is shown", () => {
     expect(button(/^Bible story/)).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("saves a change first, then leaves", async () => {
-    const save = later<SaveAnswer>();
-    saveDraft.mockReturnValueOnce(save.promise);
+  it("sends a change that waits, once, and is not held up", async () => {
     show({ draft });
     await userEvent.type(planBox(), " One is lost.");
-    await userEvent.click(settings());
-    await userEvent.click(settings());
-    expect(loads).toEqual([]);
-    expect(announced()).toContain("Saving...");
+    expect(saveDraft).not.toHaveBeenCalled();
+    // Only the press: the box keeps its focus, so it is not the box that sends.
+    fireEvent.click(settings());
 
-    await save.answer({ status: "saved", bookId: id });
-    await waitFor(() => expect(loads).toEqual([SETTINGS]));
+    expect(loads).toEqual([SETTINGS]);
     expect(saveDraft).toHaveBeenCalledExactlyOnceWith({
       bookId: id,
       choices: { ...draft.choices, storyPlan: "A shepherd counts his sheep. One is lost." },
     });
-    expect(asksBeforeLeaving()).toBe(false);
-  });
-
-  it("saves also what was typed while a save was on its way", async () => {
-    const save = later<SaveAnswer>();
-    saveDraft.mockReturnValueOnce(save.promise);
-    show({ draft });
-    await press(/^Short/);
-    await userEvent.type(planBox(), " One is lost.");
-    await userEvent.click(settings());
-
-    await save.answer({ status: "saved", bookId: id });
-    await waitFor(() => expect(loads).toEqual([SETTINGS]));
-    expect(saveDraft).toHaveBeenCalledTimes(2);
-    expect(saveDraft.mock.lastCall![0].choices.storyPlan).toBe("A shepherd counts his sheep. One is lost.");
-    expect(asksBeforeLeaving()).toBe(false);
-  });
-
-  it("waits until a new draft is named in the address, so that Back opens it", async () => {
-    const save = later<SaveAnswer>();
-    saveDraft.mockReturnValueOnce(save.promise);
-    await ask(ready);
-    await userEvent.click(settings());
-    await save.answer({ status: "saved", bookId: id });
-
-    await waitFor(() => expect(loads).toEqual([SETTINGS]));
-    expect(window.location.search).toBe(`?book=${id}`);
-  });
-
-  it("leaves it to the browser to ask when the change could not be saved", async () => {
-    saveDraft.mockResolvedValue({ status: "error" });
-    show({ draft });
-    await userEvent.type(planBox(), " One is lost.");
-    await userEvent.click(settings());
-
-    await waitFor(() => expect(loads).toEqual([SETTINGS]));
     expect(asksBeforeLeaving()).toBe(true);
-    // Who stays can go on: the saving is not held.
-    await alertSaying("Could not save. Try again.");
-    saveDraft.mockResolvedValue({ status: "saved", bookId: id });
-    await press("Try again");
-    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    await screen.findByText("Saved");
+    expect(asksBeforeLeaving()).toBe(false);
+    expect(saveDraft).toHaveBeenCalledTimes(1);
   });
 
-  it("does not hold a press that opens another tab", async () => {
-    saveDraft.mockReturnValueOnce(new Promise(() => {}));
+  it("lets every press through while a save hangs, and the browser asks", async () => {
+    saveDraft.mockReturnValue(new Promise(() => {}));
     show({ draft });
     await press(/^Short/);
-    fireEvent.click(settings(), { ctrlKey: true });
+    await userEvent.click(settings());
+    await userEvent.click(settings());
+
+    expect(loads).toEqual([SETTINGS, SETTINGS]);
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+
+  it("does not send a failed first save again", async () => {
+    saveDraft.mockResolvedValue({ status: "error" });
+    await ask(ready);
+    await alertSaying("Could not save. Try again.");
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+    await userEvent.click(settings());
+    // Time for a save that should not come.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     expect(loads).toEqual([SETTINGS]);
-  });
-
-  it("stays when the line went away while it saved", async () => {
-    const save = later<SaveAnswer>();
-    saveDraft.mockReturnValueOnce(save.promise);
-    show({ draft });
-    await press(/^Short/);
-    await userEvent.click(settings());
-    await press(/^Character-building story/);
-    await save.answer({ status: "saved", bookId: id });
-
-    expect(loads).toEqual([]);
-  });
-
-  it("stays when the book is started while it saved", async () => {
-    const save = later<SaveAnswer>();
-    saveDraft.mockReturnValueOnce(save.promise);
-    startStoryBook.mockReturnValueOnce(new Promise(() => {}));
-    show({ draft });
-    await press(/^Short/);
-    await userEvent.click(settings());
-    await userEvent.click(startButton());
-    await save.answer({ status: "saved", bookId: id });
-
-    await waitFor(() => expect(startStoryBook).toHaveBeenCalledTimes(1));
-    expect(loads).toEqual([]);
+    expect(saveDraft).toHaveBeenCalledTimes(1);
+    expect(asksBeforeLeaving()).toBe(true);
   });
 });

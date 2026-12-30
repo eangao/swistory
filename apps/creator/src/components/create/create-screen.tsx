@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useRef, useState, type MouseEvent } from "react";
+import { useReducer, useRef, useState } from "react";
 import type { JesusDepiction, StoryKind } from "@swistory/shared/db/values";
 import { useAsk } from "@/components/use-ask";
 import {
@@ -54,8 +54,6 @@ export function CreateScreen({
   const lastRequest = useRef(0);
   /** Set at once, where `starting` waits for the next render. */
   const pressed = useRef(false);
-  /** The link to Settings waits for a save. */
-  const leaving = useRef(false);
 
   const { plan } = state;
   const choices = choicesOf(state);
@@ -126,32 +124,12 @@ export function CreateScreen({
   }
 
   /**
-   * The link to Settings is a full load, which would cut off a save on its way. So the save ends
-   * first, and then the link is pressed again. One that failed is left to the browser's own question.
+   * The link to Settings is a full load. It is never held up: what waits is sent now, and the browser
+   * asks before it leaves a save that has not landed. One that failed is not sent again from here: a
+   * first save may have landed all the same, and each new one could leave a copy of the draft.
    */
-  async function leave(event: MouseEvent<HTMLAnchorElement>) {
-    const elsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    const saving = saver.state === "waiting" || saver.state === "saving";
-    if (elsewhere || !saving || pressed.current) return;
-    event.preventDefault();
-    if (leaving.current) return;
-    leaving.current = true;
-
-    const link = event.currentTarget;
-    const ended = await ask(async () => {
-      // Waits for the save on its way. What is newer goes after it, and is waited for too.
-      await saver.hold();
-      if (pressed.current) return true;
-      saver.release();
-      await saver.hold();
-      return true;
-    }, true);
-    leaving.current = false;
-    // Sent to sign in, or the book is being started, which now has the saving in its hands.
-    if (!ended || pressed.current) return;
-    // Gone with a change of the kind: the grown-up works on.
-    if (link.isConnected) link.click();
-    saver.release();
+  function leave() {
+    if (saver.state === "waiting" || saver.state === "saving") saver.flush();
   }
 
   return (
