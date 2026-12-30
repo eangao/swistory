@@ -2,6 +2,7 @@
 // short: naming a thing can make it appear.
 import type { JesusDepiction, MethodInput, NamedPicture, PictureStyle } from "../contract";
 import { typed } from "../prompts/shared";
+import { isGod } from "./is-god";
 import { isJesus, namesJesus } from "./is-jesus";
 import { STYLE_WORDS } from "./style-words";
 
@@ -35,20 +36,24 @@ const IN_A_SCENE: Record<JesusDepiction, string> = {
     "Where the scene has Jesus, show the other people and what they see, or only the place. Jesus himself is not in the picture.",
 };
 
+const winsOver = ({ references }: SceneInput) =>
+  `This rule wins over the scene${references.length > 0 ? ", the looks, and the images given" : ""}.`;
+
 /** The family's choice, for a page or the cover. False where nothing in it can be about Jesus. */
-function jesusRule({ kind, jesus = "face", scene, references }: SceneInput): string | false {
+function jesusRule(input: SceneInput): string | false {
+  const { kind, jesus = "face", scene, references } = input;
   const isBible = kind === "bible";
   const names = references.flatMap(({ name }) => name ?? []);
   const about = [scene, ...references.flatMap(({ description }) => description ?? [])];
-  // A Bible scene may speak of him by another name, so there the rule is always told.
-  if (!isBible && !about.some((text) => namesJesus(text, names))) return false;
-
   const hasHisImage = names.some((name) => isJesus(kind, name));
+  // A Bible scene may speak of him by another name, so there the rule is always told.
+  if (!isBible && !hasHisImage && !about.some((text) => namesJesus(text, names))) return false;
+
   return [
     IN_A_SCENE[jesus],
     !isBible && "This holds also when it is only a picture of him, or a play.",
     jesus === "no-face" && hasHisImage && "From his own image take only his hair, clothes, and build.",
-    `This rule wins over the scene${references.length > 0 ? ", the looks, and the images given" : ""}.`,
+    winsOver(input),
   ]
     .filter(Boolean)
     .join(" ");
@@ -59,8 +64,8 @@ function charactersPart({ kind, jesus, references }: SceneInput): string | false
   if (references.length === 0) return false;
   const line = ({ name, description }: NamedPicture, index: number) => {
     const who = `Image ${index + 1} is ${name ? oneLine(name) : "a character of the book"}`;
-    // His look would only invite the model to draw him.
-    const isLeftOut = jesus === "not-drawn" && name !== undefined && isJesus(kind, name);
+    // The look of somebody who is not drawn would only invite the model to draw him.
+    const isLeftOut = name !== undefined && (isGod(name) || (jesus === "not-drawn" && isJesus(kind, name)));
     return description && !isLeftOut ? `${who}: ${oneLine(description)}` : `${who}.`;
   };
   return `The images given, in order:
@@ -78,7 +83,7 @@ const scenePrompt = (input: SceneInput, opening: string, space: string) =>
     `The mood is gentle and friendly, right for a child aged ${input.ageBand.replace("-", " to ")}. A hard moment is shown calmly.`,
     input.kind === "bible" && BIBLE_TIMES,
     jesusRule(input),
-    "Where the scene has God the Father, show warm light, or the people looking up. He himself is never drawn.",
+    `Where the scene has God the Father, show warm light, or the people looking up. He himself is never drawn. ${winsOver(input)}`,
     plainThings("scene"),
     NO_LETTERS,
   ]);
@@ -102,13 +107,18 @@ export const coverPrompt = ({ titlePosition, ...input }: MethodInput<"picture", 
 
 const CHARACTER_OPENING = "An illustration for a children's story book, gentle and friendly, for young children.";
 
-/** Every character needs a picture. With `not-drawn` his is of his things, and holds no word of him. */
-const robePrompt = (styleId: PictureStyle) =>
+/** Every character needs a picture. For one who is not drawn it is of something else, with no word of him. */
+const thingsPrompt = (styleId: PictureStyle, things: string) =>
   joined([
     `${CHARACTER_OPENING} ${styled(styleId)}`,
-    "Draw a plain robe of Bible times, neatly folded, with a pair of simple sandals beside it, on a plain light background. The picture holds only the robe and the sandals, and no person.",
+    things,
     NO_LETTERS,
   ]);
+
+const ROBE =
+  "Draw a plain robe of Bible times, of plain cloth with no pattern, neatly folded, with a pair of simple sandals beside it, on a plain light background. The picture holds only the robe and the sandals: nothing else, and no person.";
+const LIGHT =
+  "Draw warm golden light in an open sky, with a few soft clouds. The picture holds only the light and the sky: nothing else, and no person.";
 
 const HIS_FACE = `This is Jesus: ${FACE} This rule wins over the look.`;
 const HIS_BACK =
@@ -120,8 +130,9 @@ export function characterPrompt({
   kind,
   jesus = "face",
 }: MethodInput<"picture", "characterReference">): string {
+  if (isGod(name)) return thingsPrompt(styleId, LIGHT);
   const isHim = isJesus(kind, name);
-  if (isHim && jesus === "not-drawn") return robePrompt(styleId);
+  if (isHim && jesus === "not-drawn") return thingsPrompt(styleId, ROBE);
 
   const isFromBehind = isHim && jesus === "no-face";
   return joined([

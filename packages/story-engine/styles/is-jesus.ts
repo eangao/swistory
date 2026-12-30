@@ -1,45 +1,33 @@
 import type { StoryKind } from "../contract";
+import { wordSet, wordsIn } from "./name-words";
 
-const words = (list: string) => new Set(list.split(/\s+/));
-
-const HIS_NAMES = words("jesus christ");
-// The words that may stand around his name. One that is in neither list makes it somebody else's
-// name: "Mary, the mother of Jesus". A new way to write his name is one word more here.
-const BEFORE = words(
-  "the our a baby infant newborn little young boy child twelve 12 year old adult risen living holy lord king good shepherd teacher savior saviour messiah",
+const HIS_NAMES = wordSet("jesus christ");
+// The words that may stand before his name. Any other makes it somebody else's: "Mary, the mother
+// of Jesus". A new way to write his name is one word more here.
+const BEFORE = wordSet(
+  "the our a baby infant newborn toddler little young boy child twelve 12 year old adult grown man risen resurrected living holy lord king master rabbi good shepherd teacher healer savior saviour messiah",
 );
-const AFTER = words(
-  "the our a an as at of in age aged baby infant newborn little young boy child twelve 12 year years old adult grown man risen living holy lord king good shepherd teacher healer carpenter savior saviour messiah son god lamb nazareth galilee nazarene",
-);
+const POSSESSIVE = /^(jesus|christ)'s?$/;
 // Two other men of the Bible with the same name.
-const OTHER_MEN = /\b(barabbas|justus)\b/i;
+const OTHER_MEN = wordSet("barabbas justus");
 
-/** The words of a text, small and without accents. An apostrophe stays: "Jesus' friend" is not Jesus. */
-const wordsIn = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replaceAll("’", "'")
-    .split(/[^\p{L}\p{N}']+/u)
-    .filter(Boolean);
-
+/** Whether a name starts with his, after the words that may stand before it. What follows may be anything. */
 function isHisName(name: string): boolean {
   const all = wordsIn(name);
   const first = all.findIndex((word) => HIS_NAMES.has(word));
-  if (first === -1) return false;
-  return (
-    all.slice(0, first).every((word) => BEFORE.has(word)) &&
-    all.slice(first).every((word) => HIS_NAMES.has(word) || AFTER.has(word))
-  );
+  if (first === -1 || all.some((word) => OTHER_MEN.has(word))) return false;
+  // "Jesus Christ's disciple"
+  if (POSSESSIVE.test(all[first + 1] ?? "")) return false;
+  return all.slice(0, first).every((word) => BEFORE.has(word));
 }
 
-/** Whether a character is Jesus. Only in a Bible story: elsewhere a child may simply have that name. */
-export function isJesus(kind: StoryKind | undefined, name: string): boolean {
-  if (kind !== "bible" || OTHER_MEN.test(name)) return false;
-  // What is in brackets may be anything, such as "Jesus (teaching)".
-  return isHisName(name) || isHisName(name.replace(/\([^)]*\)/g, " "));
-}
+/** A name that no child has, such as "Jesus Christ". */
+const isOnlyHis = (name: string) =>
+  isHisName(name) && wordsIn(name).some((word) => word === "christ" || word === "nazareth");
+
+/** Whether a character is Jesus. Outside a Bible story a child may simply be called Jesus. */
+export const isJesus = (kind: StoryKind | undefined, name: string): boolean =>
+  kind === "bible" ? isHisName(name) : isOnlyHis(name);
 
 /**
  * Whether a text names Jesus, such as a picture of him on a wall. `characters` are the names in the
@@ -47,10 +35,7 @@ export function isJesus(kind: StoryKind | undefined, name: string): boolean {
  */
 export function namesJesus(text: string, characters: string[] = []): boolean {
   // "Jesus" or "Jesus Rivera", but not "Jesus Christ".
-  const hasNamesake = characters.some((name) => {
-    const all = wordsIn(name);
-    return all[0] === "jesus" && (all.length === 1 || !isHisName(name));
-  });
+  const hasNamesake = characters.some((name) => wordsIn(name)[0] === "jesus" && !isOnlyHis(name));
   return wordsIn(text).some((word) => {
     const name = word.replace(/'s?$/, "").replace(/^'/, "");
     return name === "christ" || (name === "jesus" && !hasNamesake);

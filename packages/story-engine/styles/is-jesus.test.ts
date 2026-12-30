@@ -21,6 +21,15 @@ const his = [
   "Jesus, the Son of God",
   "Jesus (as a child)",
   "Jesus (teaching)",
+  "Jesus from Nazareth",
+  "Jesus, son of Mary",
+  "Jesus, Son of Joseph",
+  "Rabbi Jesus",
+  "Master Jesus",
+  "Resurrected Jesus",
+  "Toddler Jesus",
+  "The man Jesus",
+  "Jesus the Light of the World",
   "The Good Shepherd (Jesus)",
 ];
 
@@ -36,10 +45,13 @@ describe("isJesus", () => {
     "Jesus' disciple",
     "Jesus’ mother",
     "Jesus's friend",
+    "Jesus Christ's disciple",
+    "Son of Jesus",
     "A follower of Christ",
     "Jesus Barabbas",
     "Jesus (Barabbas)",
     "Jesus Justus",
+    "Jesus, called Justus",
     "Joshua",
     "Christian",
     "Christopher",
@@ -49,10 +61,21 @@ describe("isJesus", () => {
     expect(isJesus("bible", name)).toBe(false);
   });
 
-  it.each(his)("in a character-building story, or with no kind, never: %s", (name) => {
-    expect(isJesus("character", name)).toBe(false);
-    expect(isJesus(undefined, name)).toBe(false);
-  });
+  it.each(["Jesus", "Young Jesus", "Jesus Rivera", "Jesus David", "A follower of Christ", "Christopher"])(
+    "in a character-building story, or with no kind, a child or a friend: %s",
+    (name) => {
+      expect(isJesus("character", name)).toBe(false);
+      expect(isJesus(undefined, name)).toBe(false);
+    },
+  );
+
+  it.each(["Jesus Christ", "Christ", "The Risen Christ", "Jesus of Nazareth"])(
+    "in any story, a name that can only be his: %s",
+    (name) => {
+      expect(isJesus("character", name)).toBe(true);
+      expect(isJesus(undefined, name)).toBe(true);
+    },
+  );
 });
 
 describe("namesJesus", () => {

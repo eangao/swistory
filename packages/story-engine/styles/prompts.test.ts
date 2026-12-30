@@ -16,6 +16,7 @@ const picture = (name?: string, description?: string): NamedPicture => ({
 });
 const eli = picture("Eli", "A tall man with grey hair and a blue robe.");
 const mara = picture("Mara", "A girl of eight with a green scarf.");
+const godPicture = picture("God the Father", "An old man with a white beard on a throne.");
 const jesusPicture = picture("Jesus", "A man with a kind smile and a white robe.");
 
 type PageInput = MethodInput<"picture", "pagePicture">;
@@ -127,6 +128,27 @@ describe("a character's picture", () => {
       expect(character("Eli", { jesus })).toBe(character("Eli"));
       expect(character("Eli", { jesus })).not.toContain("Jesus");
     }
+  });
+});
+
+describe("God the Father", () => {
+  it.each(["bible", "character", undefined] as const)("in his own picture is warm light and no person (%s)", (kind) => {
+    for (const name of ["God", "Heavenly Father"]) {
+      const prompt = character(name, { kind }, "An old man with a white beard on a throne.");
+      expect(prompt).toMatch(/warm golden light in an open sky/);
+      expect(prompt).toContain("no person");
+      expect(prompt).toContain(STYLE_WORDS["clay-3d"]);
+      expect(prompt).toContain("No letters, words, signs, watermark, or border.");
+      expect(prompt).not.toMatch(/one figure|front view|old man|throne|<character>|\bGod\b|Father/);
+    }
+  });
+
+  it.each(scenes)("on %s has no look, and the rule wins", (_, make) => {
+    const prompt = make({ references: [godPicture, eli] });
+    expect(prompt).toContain("Image 1 is God the Father.\nImage 2 is Eli: ");
+    expect(prompt).not.toContain("throne");
+    expect(prompt).toMatch(/God the Father, show.*never drawn\. This rule wins over the scene, the looks, and the images given\./);
+    expect(make()).toMatch(/God the Father, show.*never drawn\. This rule wins over the scene\./);
   });
 });
 
@@ -247,6 +269,8 @@ describe("how Jesus is shown", () => {
       const prompt = own("not-drawn");
       expect(prompt).toMatch(/plain robe.*folded.*sandals beside it/);
       expect(prompt).toContain("no person");
+      expect(prompt).toContain("plain cloth with no pattern");
+      expect(prompt).toContain("nothing else");
       expect(prompt).not.toMatch(/kind smile|brown eyes|one figure|<character>|Jesus/);
       expect(prompt).toContain("for young children");
       expect(prompt).toContain("No letters, words, signs, watermark, or border.");
@@ -259,6 +283,18 @@ describe("how Jesus is shown", () => {
         expect(prompt).toContain("front view");
         expect(prompt).not.toMatch(/gentle face|from behind|robe/);
       }
+    });
+
+    it("Jesus Christ is him in a character-building story too", () => {
+      const own = (jesus?: JesusDepiction) => character("Jesus Christ", { kind: "character", jesus });
+      expect(own()).toMatch(RULES.face);
+      expect(own("no-face")).toContain("seen from behind");
+      expect(own("not-drawn")).toBe(character("Jesus", { jesus: "not-drawn" }));
+
+      const references = [picture("Jesus Christ", "A man with a kind smile.")];
+      const prompt = page({ kind: "character", jesus: "not-drawn", scene: "Ana prays.", references });
+      expect(prompt).toMatch(RULES["not-drawn"]);
+      expect(prompt).not.toContain("kind smile");
     });
 
     it("holds when somebody else's look has him in it", () => {
