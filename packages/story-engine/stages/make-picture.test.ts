@@ -2,7 +2,7 @@ import { accounts } from "@swistory/shared/db/schema";
 import { eq } from "drizzle-orm";
 import type { Book, InputFile, MethodInput } from "../contract";
 import { ProviderError, resolveProvider } from "../providers";
-import { getBook, saveCharacterLook } from "../store";
+import { getBook, saveCharacterLook, setCharacterReference } from "../store";
 import { readJob } from "./job";
 import { makePart } from "./make-part";
 import { newPart, type Part, type Progress } from "./progress";
@@ -160,9 +160,6 @@ function drawings(before: (count: number) => Promise<void> = async () => {}) {
 const setSettings = (settings: { jesusDepiction?: string | null; church?: string }) =>
   world.db.update(accounts).set({ settings }).where(eq(accounts.id, world.accountId));
 
-const namesSent = (input: Drawn | undefined) =>
-  input && "references" in input ? input.references.map(({ name }) => name) : null;
-
 describe("what each picture is told", () => {
   const cover = newPart("cover");
   const character = newPart("character", 1);
@@ -224,12 +221,22 @@ describe("a character who is Jesus, with a picture already", () => {
     return read(book);
   }
 
+  /** Each name sent with the key of the file its address is for, for a page and then the cover. */
   async function sentWith(jesusDepiction: string, book: Book) {
     await setSettings({ jesusDepiction });
     const { sent, adapters } = drawings();
-    for (const part of [page, newPart("cover")]) expect((await make(book, part, { adapters })).result).toBe("done");
-    return sent.map(namesSent);
+    const files: Overrides["files"] = { urlFor: async (key) => `memory:${key}` };
+    for (const part of [page, newPart("cover")]) {
+      expect((await make(book, part, { adapters, files })).result).toBe("done");
+    }
+    return sent.map((input) =>
+      "references" in input ? input.references.map(({ name, url }) => [name, url.replace("memory:", "")]) : null,
+    );
   }
+
+  /** These characters, each with the key of their own picture. */
+  const own = (book: Book, names: string[]) =>
+    names.map((name) => [name, book.characters.find((each) => each.name === name)!.reference!.key]);
 
   it.each([
     [["Jesus", "Peter"], ["Peter"]],
@@ -237,17 +244,29 @@ describe("a character who is Jesus, with a picture already", () => {
     [["Mary, the mother of Jesus", "Peter"], ["Mary, the mother of Jesus", "Peter"]],
     [["Jesus", "Young Jesus"], []],
   ])("is not sent when he is not drawn: of %j, %j are", async (names, left) => {
-    expect(await sentWith("not-drawn", await bookWith(names))).toEqual([left, left]);
+    const book = await bookWith(names);
+    expect(await sentWith("not-drawn", book)).toEqual([own(book, left), own(book, left)]);
   });
 
   it.each(["face", "no-face"])("is sent with %s", async (choice) => {
     const names = ["Jesus", "Peter"];
-    expect(await sentWith(choice, await bookWith(names))).toEqual([names, names]);
+    const book = await bookWith(names);
+    expect(await sentWith(choice, book)).toEqual([own(book, names), own(book, names)]);
   });
 
   it("is sent when he is a child of that name in a character-building story", async () => {
     const names = ["Jesus", "Hannah"];
-    expect(await sentWith("not-drawn", await bookWith(names, { choices: honestyChoices }))).toEqual([names, names]);
+    const book = await bookWith(names, { choices: honestyChoices });
+    expect(await sentWith("not-drawn", book)).toEqual([own(book, names), own(book, names)]);
+  });
+
+  it("is not mixed up with a character who has no picture yet", async () => {
+    const written = await writtenBook(world);
+    const second = written.characters[1]!;
+    const reference = { key: `books/${written.id}/second.png`, mimeType: "image/png", width: 4, height: 3 } as const;
+    await setCharacterReference(world.db, second.id, reference);
+    const sent = [[second.name, reference.key]];
+    expect(await sentWith("face", await read(written))).toEqual([sent, sent]);
   });
 });
 

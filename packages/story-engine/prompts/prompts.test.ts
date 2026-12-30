@@ -189,16 +189,15 @@ describe("the scenes of a story", () => {
   });
 
   const rules = {
-    face: ["is written \"Jesus\" in the \"characters\" list"],
+    face: ["Where Jesus is one of the \"characters\" or is in a scene, he is called \"Jesus\" there"],
     "no-face": [
-      "is written \"Jesus\" in the \"characters\" list",
+      "Where Jesus is one of the \"characters\" or is in a scene, he is called \"Jesus\" there",
       "says nothing of his face",
       "places him from behind or far away",
     ],
     "not-drawn": [
       "He is not in the \"characters\" list, on the cover, or in any scene",
       "The words of the pages still tell what he said and did.",
-      "whoever else the passage names, or a person who looks on and does nothing the passage does not say",
     ],
   };
 
@@ -207,6 +206,20 @@ describe("the scenes of a story", () => {
     for (const each of words) expect(now).toContain(each);
     const others = Object.values(rules).flat().filter((each) => !(words as string[]).includes(each));
     for (const each of others) expect(now).not.toContain(each);
+  });
+
+  it("of a Bible story leave somebody for the list, whatever the choice, and say so once", () => {
+    const lines = [
+      "as where only God acts in the passage",
+      "whoever else the passage names, or a person who looks on and does nothing the passage does not say",
+      "Such a person is only in the pictures: the words of the pages never mention them.",
+    ];
+    for (const words of lines) {
+      for (const jesus of ["face", "no-face", "not-drawn"] as const) {
+        expect(system({ kind: "bible", jesus }).split(words)).toHaveLength(2);
+        expect(system({ kind: "character", jesus })).not.toContain(words);
+      }
+    }
   });
 
   it.each([

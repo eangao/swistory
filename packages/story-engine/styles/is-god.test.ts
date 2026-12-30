@@ -17,6 +17,10 @@ describe("isGod", () => {
     "Our Father in Heaven",
     "The voice of God",
     "God (in the burning bush)",
+    "God Himself",
+    "Mighty God",
+    "The God of Abraham, Isaac, and Jacob",
+    "The God of Abraham, the God of Isaac, and the God of Jacob",
   ])("yes: %s", (name) => {
     expect(isGod(name)).toBe(true);
   });
@@ -34,6 +38,11 @@ describe("isGod", () => {
     "The Father",
     "The Lord",
     "Godfrey",
+    "Abraham and God",
+    "God and Abraham",
+    "God and Israel",
+    "The God of Abraham and Sarah",
+    "The mighty king",
     "Jesus",
     "The high priest",
     "Angel from Heaven",
