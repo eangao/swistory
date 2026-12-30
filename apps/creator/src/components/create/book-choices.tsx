@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import Image from "next/image";
 import {
   ageBand,
@@ -11,8 +11,8 @@ import {
 import { AGE_BANDS } from "@swistory/story-engine/contract";
 import { cn } from "@swistory/ui/lib/utils";
 import { costWords } from "@/lib/labels";
-import { stylePicture } from "@/lib/style-pictures";
 import type { BookCosts } from "@/server/book-costs";
+import type { StylePictures } from "@/server/style-pictures";
 
 type Choice<T> = { value: T; name: string; about: string; note?: string; suggested?: boolean };
 
@@ -70,20 +70,19 @@ function ChoiceList<T extends string | number>({
 }
 
 function StyleTile({
-  id,
   name,
+  picture,
   chosen,
   suggested,
   onChoose,
 }: {
-  id: PictureStyle;
   name: string;
+  /** The address of its sample. */
+  picture: string | undefined;
   chosen: boolean;
   suggested: boolean;
   onChoose: () => void;
 }) {
-  const picture = stylePicture(id);
-
   return (
     <button
       type="button"
@@ -154,6 +153,8 @@ export function BookChoices({
   suggested,
   hasPlan,
   costs,
+  stylePictures,
+  jesusLine,
   onAge,
   onLength,
   onStyle,
@@ -164,6 +165,9 @@ export function BookChoices({
   suggested: readonly PictureStyle[];
   hasPlan: boolean;
   costs: BookCosts;
+  stylePictures: StylePictures;
+  /** Under the styles: how Jesus is shown, for a story that has it. */
+  jesusLine: ReactNode;
   onAge: (ageBand: AgeBand) => void;
   onLength: (pageCount: PageCount) => void;
   onStyle: (styleId: PictureStyle) => void;
@@ -191,13 +195,15 @@ export function BookChoices({
           {PICTURE_STYLES.map((style) => (
             <StyleTile
               key={style.id}
-              {...style}
+              name={style.name}
+              picture={stylePictures[style.id]}
               chosen={style.id === styleId}
               suggested={suggested.includes(style.id)}
               onChoose={() => onStyle(style.id)}
             />
           ))}
         </div>
+        {jesusLine}
       </div>
     </>
   );

@@ -12,6 +12,8 @@ const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
 vi.mock("@/server/create-actions", () => ({ writeStoryPlan: vi.fn(), saveDraft: vi.fn(), startStoryBook: vi.fn() }));
+const readStylePictures = vi.fn();
+vi.mock("@/server/style-pictures", () => ({ readStylePictures: () => readStylePictures() }));
 vi.mock("@/server/go-to", async () => ({ goTo: (await import("@/testing/navigation")).redirect }));
 vi.mock("@swistory/shared/env", () => ({ providerEnv: () => ({}), storageEnv: () => null }));
 vi.mock("@swistory/shared/db", () => import("@/testing/db"));
@@ -19,6 +21,9 @@ vi.mock("@swistory/shared/db", () => import("@/testing/db"));
 openTestDb();
 beforeAll(async () => {
   await seedPlaceholderPrices(testDb().db);
+});
+beforeEach(() => {
+  readStylePictures.mockReset().mockResolvedValue({});
 });
 afterEach(cleanup);
 
@@ -34,10 +39,10 @@ const choices: BookChoices = {
   translation: "web",
 };
 
-async function newOwner() {
+async function newOwner(settings = {}) {
   const id = await addAuthUser(testDb().client);
   await ensureAccount(testDb().db, { id, email: "parent@example.com" });
-  requireAccount.mockReset().mockResolvedValue({ id, settings: {}, pictureCredits: 3, videoCredits: 0 });
+  requireAccount.mockReset().mockResolvedValue({ id, settings, pictureCredits: 3, videoCredits: 0 });
   return id;
 }
 const open = (book?: string | string[]) => CreatePage({ searchParams: Promise.resolve({ book }) });
@@ -62,6 +67,27 @@ describe("the Create page", () => {
     render(await open());
 
     expect(screen.getByRole("button", { name: /^Create my story book · \d+ picture credits?$/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{}, "Jesus is shown with a kind face."],
+    [{ jesusDepiction: null }, "Jesus is shown with a kind face."],
+    [{ jesusDepiction: "no-face" }, "Jesus is shown without his face."],
+    [{ jesusDepiction: "not-drawn" }, "Jesus is not drawn."],
+  ])("says how the account has Jesus shown: %o", async (settings, words) => {
+    await newOwner(settings);
+    render(await open());
+
+    expect(screen.getByText(words, { exact: false })).toBeInTheDocument();
+  });
+
+  it("hands down the style samples there are", async () => {
+    readStylePictures.mockResolvedValue({ "clay-3d": "/styles/clay-3d.webp" });
+    await newOwner();
+    render(await open());
+
+    const tile = screen.getByRole("button", { name: "Clay 3D" });
+    expect(tile.querySelector("img")).toHaveAttribute("src", "/styles/clay-3d.webp");
   });
 
   it("opens a draft with what was saved", async () => {

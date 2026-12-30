@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { accountSettingsSchema } from "@swistory/shared/db/account-settings";
+import { JESUS_CHOICES } from "@/lib/setting-choices";
 import { SettingsForm } from "./settings-form";
 
 const saveSetting = vi.fn();
@@ -11,10 +12,9 @@ const voices = [
   { id: "a", name: "Voice A", description: "Calm" },
   { id: "b", name: "Voice B", description: "Clear" },
 ];
-const jesus = [{ id: "far", name: "From far away", description: "Seen from behind" }];
 
 const show = (settings = {}) =>
-  render(<SettingsForm settings={accountSettingsSchema.parse(settings)} voices={voices} jesusChoices={jesus} />);
+  render(<SettingsForm settings={accountSettingsSchema.parse(settings)} voices={voices} jesusChoices={JESUS_CHOICES} />);
 const section = (name: string) => within(screen.getByRole("region", { name }));
 const movement = () => screen.getByRole("switch", { name: "Gentle movement in pictures" });
 const sounds = () => screen.getByRole("switch", { name: "Sounds when tapping" });
@@ -84,7 +84,8 @@ describe("each control saves its one field", () => {
 
   it.each([
     ["Read-aloud voice", "Voice B Clear", "voiceId", "b"],
-    ["Pictures of Jesus", "From far away Seen from behind", "jesusDepiction", "far"],
+    ["Pictures of Jesus", /^Without his face/, "jesusDepiction", "no-face"],
+    ["Pictures of Jesus", /^Not drawn/, "jesusDepiction", "not-drawn"],
   ])("a choice under %s", async (heading, name, field, value) => {
     show();
     const choice = section(heading).getByRole("button", { name });
@@ -102,6 +103,39 @@ describe("each control saves its one field", () => {
     await userEvent.click(section("Read-aloud voice").getByRole("button", { name: "Voice A Calm" }));
 
     expect(saveSetting).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pictures of Jesus", () => {
+  const cards = () => section("Pictures of Jesus").getAllByRole("button");
+  const pressed = () => cards().filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.textContent);
+
+  it("has the three choices, each with its sentence, and says what a change does", () => {
+    show();
+
+    expect(cards().map((card) => card.textContent)).toEqual([
+      expect.stringMatching(/^With a kind face [^.]+\.$/),
+      expect.stringMatching(/^Without his face [^.]+\.$/),
+      expect.stringMatching(/^Not drawn [^.]+\.$/),
+    ]);
+    expect(section("Pictures of Jesus").getByText(/A change works on new pictures\./)).toBeInTheDocument();
+  });
+
+  it("shows a kind face as chosen when nothing is, and saves nothing for it", async () => {
+    show({ jesusDepiction: null });
+    expect(pressed()).toEqual([expect.stringMatching(/^With a kind face/)]);
+
+    await userEvent.click(cards()[0]!);
+    expect(saveSetting).not.toHaveBeenCalled();
+  });
+
+  it("shows only the saved choice as chosen, and can go back to a kind face", async () => {
+    show({ jesusDepiction: "not-drawn" });
+    expect(pressed()).toEqual([expect.stringMatching(/^Not drawn/)]);
+
+    await userEvent.click(cards()[0]!);
+    expect(saveSetting).toHaveBeenCalledExactlyOnceWith({ field: "jesusDepiction", value: "face" });
+    expect(pressed()).toEqual([expect.stringMatching(/^With a kind face/)]);
   });
 });
 

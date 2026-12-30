@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen, within } from "@testing-library/react";
-import type { Choice } from "@/lib/setting-choices";
+import type { Choice, JESUS_CHOICES } from "@/lib/setting-choices";
 import SettingsPage, { maxDuration } from "./page";
 
-const lists = vi.hoisted(() => ({ VOICE_CHOICES: [] as Choice[], JESUS_CHOICES: [] as Choice[] }));
+const lists = vi.hoisted(() => ({ VOICE_CHOICES: [] as Choice[], JESUS_CHOICES: [] as (typeof JESUS_CHOICES)[number][] }));
 const requireAccount = vi.fn();
 vi.mock("@/server/gate", () => ({ requireAccount: () => requireAccount() }));
 vi.mock("@/server/session-actions", () => ({ signOut: vi.fn() }));
@@ -33,7 +33,7 @@ describe("Settings", () => {
 
   it("shows the voice and the pictures of Jesus once their lists have choices", async () => {
     lists.VOICE_CHOICES = [{ id: "a", name: "Voice A", description: "Calm" }];
-    lists.JESUS_CHOICES = [{ id: "far", name: "From far away", description: "Seen from behind" }];
+    lists.JESUS_CHOICES = [{ id: "no-face", name: "Without his face", description: "Seen from behind" }];
     await show();
 
     expect(sections()).toEqual([

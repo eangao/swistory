@@ -41,10 +41,10 @@ vi.mock("@swistory/story-engine/providers", async (original) => {
 vi.mock("next/navigation", () => import("@/testing/navigation"));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-swistory-path": "/settings" }) }));
 vi.mock("next/cache", () => ({ revalidatePath: (path: string) => revalidatePath(path) }));
-// Items 11 and 12 fill the real lists.
-vi.mock("@/lib/setting-choices", () => ({
+// Item 12 fills the real list of voices.
+vi.mock("@/lib/setting-choices", async (original) => ({
+  ...(await original<typeof import("@/lib/setting-choices")>()),
   VOICE_CHOICES: [{ id: "voice-a", name: "Voice A", description: "Calm" }],
-  JESUS_CHOICES: [{ id: "face", name: "With a kind face", description: "Gentle" }],
 }));
 
 openTestDb();
@@ -53,7 +53,7 @@ const DEFAULTS = accountSettingsSchema.parse({});
 const others: AccountSettings = {
   voiceId: "voice-old",
   translation: "kjv",
-  jesusDepiction: "no-face",
+  jesusDepiction: null,
   movement: false,
   tapSounds: false,
   autoPageTurn: true,
@@ -89,6 +89,8 @@ describe("saveSetting", () => {
     ["translation", "web"],
     ["voiceId", "voice-a"],
     ["jesusDepiction", "face"],
+    ["jesusDepiction", "no-face"],
+    ["jesusDepiction", "not-drawn"],
     ["movement", true],
     ["tapSounds", true],
     ["autoPageTurn", false],
@@ -117,7 +119,7 @@ describe("saveSetting", () => {
     ["a translation there is not", { field: "translation", value: "niv" }],
     ["a voice not in the list", { field: "voiceId", value: "sample" }],
     ["a picture choice there is not", { field: "jesusDepiction", value: "near" }],
-    ["a picture choice not in the list", { field: "jesusDepiction", value: "not-drawn" }],
+    ["a picture choice that is a number", { field: "jesusDepiction", value: 7 }],
     ["an emptied picture choice", { field: "jesusDepiction", value: null }],
     ["nothing", undefined],
   ])("refuses %s, and writes nothing", async (_, change) => {

@@ -90,16 +90,16 @@ export function SettingsSection({
 }
 
 /** A choice of one, as cards. The pressed card does nothing when it is pressed again. */
-export function ChoiceCards({
+export function ChoiceCards<Id extends string>({
   label,
   choices,
   chosen,
   onChoose,
 }: {
   label: string;
-  choices: readonly (Omit<Choice, "description"> & { description?: string; disabled?: boolean })[];
-  chosen: string | null;
-  onChoose?: (id: string) => void;
+  choices: readonly (Omit<Choice<Id>, "description"> & { description?: string; disabled?: boolean })[];
+  chosen: Id;
+  onChoose?: (id: Id) => void;
 }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2.5">
@@ -131,7 +131,7 @@ export function SettingsForm({
 }: {
   settings: AccountSettings;
   voices: readonly Choice[];
-  jesusChoices: readonly Choice[];
+  jesusChoices: readonly Choice<JesusDepiction>[];
 }) {
   const [saved, setSaved] = useState(settings);
   const [changes, setChanges] = useState<Partial<Record<SettingField, Change>>>({});
@@ -224,14 +224,14 @@ export function SettingsForm({
       {jesusChoices.length > 0 && (
         <SettingsSection
           title="Pictures of Jesus"
-          description="Families and churches differ on this. Choose what fits yours."
+          description="Families and churches differ on this. Choose what fits yours. A change works on new pictures."
           {...stateOf("jesusDepiction")}
         >
           <ChoiceCards
             label="Pictures of Jesus"
             choices={jesusChoices}
-            chosen={shown.jesusDepiction}
-            onChoose={(id) => save("jesusDepiction", id as JesusDepiction)}
+            chosen={shown.jesusDepiction ?? "face"}
+            onChoose={(id) => save("jesusDepiction", id)}
           />
         </SettingsSection>
       )}

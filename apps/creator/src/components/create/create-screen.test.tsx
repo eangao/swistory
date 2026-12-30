@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { redirect } from "next/navigation";
 import { startTransition, useState } from "react";
@@ -68,7 +68,7 @@ const alertSaying = (text: string) =>
 const announced = () => screen.getAllByRole("status").map((each) => each.textContent);
 
 const show = (props: Partial<Parameters<typeof CreateScreen>[0]> = {}) =>
-  render(<CreateScreen draft={null} costs={costs} {...props} />);
+  render(<CreateScreen draft={null} costs={costs} jesus="face" stylePictures={{}} {...props} />);
 /** From an empty screen to the answer for an idea. */
 async function ask(answer: PlanAnswer, idea = "the lost sheep") {
   writeStoryPlan.mockResolvedValueOnce(answer);
@@ -98,7 +98,7 @@ function Elsewhere() {
 const showWithLink = (opened: OpenDraft | null = null) =>
   render(
     <>
-      <CreateScreen draft={opened} costs={costs} />
+      <CreateScreen draft={opened} costs={costs} jesus="face" stylePictures={{}} />
       <Elsewhere />
     </>,
   );
@@ -329,7 +329,7 @@ describe("writing a plan", () => {
     writeStoryPlan.mockImplementationOnce(async () => redirect("/sign-in"));
     render(
       <Boundary caught={caught}>
-        <CreateScreen draft={null} costs={costs} />
+        <CreateScreen draft={null} costs={costs} jesus="face" stylePictures={{}} />
       </Boundary>,
     );
     await userEvent.type(ideaBox(), "the lost sheep");
@@ -686,7 +686,7 @@ describe("a saved draft", () => {
     await userEvent.click(writeButton());
     await screen.findByText("Saved");
     await userEvent.type(planBox(), " He finds it.");
-    rerender(<CreateScreen draft={draft} costs={costs} />);
+    rerender(<CreateScreen draft={draft} costs={costs} jesus="face" stylePictures={{}} />);
 
     expect(planBox()).toHaveValue("A shepherd looks for one lost sheep. He finds it.");
   });
@@ -735,14 +735,15 @@ describe("a saved draft", () => {
   });
 });
 
+/** A full load runs no cleanup, so what is kept is put back after the screen is taken away. */
+function reload(opened: OpenDraft | null = draft) {
+  const kept = Object.entries({ ...window.sessionStorage }) as [string, string][];
+  cleanup();
+  kept.forEach(([key, value]) => window.sessionStorage.setItem(key, value));
+  show({ draft: opened });
+}
+
 describe("a reload of a draft with no plan showing", () => {
-  /** A reload runs no cleanup, so what is kept is put back after the screen is taken away. */
-  function reload() {
-    const kept = Object.entries({ ...window.sessionStorage }) as [string, string][];
-    cleanup();
-    kept.forEach(([key, value]) => window.sessionStorage.setItem(key, value));
-    show({ draft });
-  }
   const retype = async (idea: string) => {
     await userEvent.clear(ideaBox());
     await userEvent.type(ideaBox(), idea);
@@ -942,7 +943,7 @@ describe("Create my story book", () => {
     startStoryBook.mockImplementationOnce(async () => redirect(`/books/${id}`));
     render(
       <Boundary caught={caught}>
-        <CreateScreen draft={draft} costs={costs} />
+        <CreateScreen draft={draft} costs={costs} jesus="face" stylePictures={{}} />
       </Boundary>,
     );
     await userEvent.click(startButton());
@@ -950,5 +951,152 @@ describe("Create my story book", () => {
     await waitFor(() => expect(caught).toHaveBeenCalledOnce());
     expect(caught.mock.calls[0]![0]).toMatchObject({ digest: expect.stringContaining(`/books/${id}`) });
     vi.restoreAllMocks();
+  });
+});
+
+describe("the style tiles", () => {
+  it("show a sample where there is one, and the stand-in where not", () => {
+    show({ stylePictures: { "clay-3d": "/styles/clay-3d.webp" } });
+
+    expect(button("Clay 3D").querySelector("img")).toHaveAttribute("src", "/styles/clay-3d.webp");
+    expect(styles().getAllByRole("button").filter((tile) => tile.querySelector("img"))).toHaveLength(1);
+  });
+});
+
+describe("the line on how Jesus is shown", () => {
+  const settings = () => screen.getByRole("link", { name: "Change this in Settings." });
+  /** The full loads the page began. jsdom cannot make one. */
+  const loads: string[] = [];
+  const onClick = (event: MouseEvent) => {
+    if (!(event.target instanceof HTMLAnchorElement)) return;
+    if (!event.defaultPrevented) loads.push(event.target.href);
+    event.preventDefault();
+  };
+  beforeEach(() => {
+    loads.length = 0;
+    window.addEventListener("click", onClick);
+  });
+  afterEach(() => window.removeEventListener("click", onClick));
+  const SETTINGS = new URL("/settings", window.location.href).href;
+  /** What the browser asks before it leaves a page. */
+  const asksBeforeLeaving = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+  it("stands by the picture styles of a Bible story only, and follows a change of the kind", async () => {
+    show({ jesus: "no-face" });
+    expect(styles().getByText(/^Jesus is shown without his face\./)).toBeInTheDocument();
+
+    await press(/^Character-building story/);
+    expect(screen.queryByText(/^Jesus is/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Change this in Settings." })).not.toBeInTheDocument();
+
+    await press(/^Bible story/);
+    expect(settings()).toHaveAttribute("href", "/settings");
+  });
+
+  it("leaves at once when nothing waits, and an idea with no plan is there on coming back", async () => {
+    show();
+    await userEvent.type(ideaBox(), "the lost coin");
+    await userEvent.click(settings());
+    expect(loads).toEqual([SETTINGS]);
+    expect(asksBeforeLeaving()).toBe(false);
+
+    reload(null);
+    expect(ideaBox()).toHaveValue("the lost coin");
+    expect(button(/^Bible story/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("saves a change first, then leaves", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    show({ draft });
+    await userEvent.type(planBox(), " One is lost.");
+    await userEvent.click(settings());
+    await userEvent.click(settings());
+    expect(loads).toEqual([]);
+    expect(announced()).toContain("Saving...");
+
+    await save.answer({ status: "saved", bookId: id });
+    await waitFor(() => expect(loads).toEqual([SETTINGS]));
+    expect(saveDraft).toHaveBeenCalledExactlyOnceWith({
+      bookId: id,
+      choices: { ...draft.choices, storyPlan: "A shepherd counts his sheep. One is lost." },
+    });
+    expect(asksBeforeLeaving()).toBe(false);
+  });
+
+  it("saves also what was typed while a save was on its way", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    show({ draft });
+    await press(/^Short/);
+    await userEvent.type(planBox(), " One is lost.");
+    await userEvent.click(settings());
+
+    await save.answer({ status: "saved", bookId: id });
+    await waitFor(() => expect(loads).toEqual([SETTINGS]));
+    expect(saveDraft).toHaveBeenCalledTimes(2);
+    expect(saveDraft.mock.lastCall![0].choices.storyPlan).toBe("A shepherd counts his sheep. One is lost.");
+    expect(asksBeforeLeaving()).toBe(false);
+  });
+
+  it("waits until a new draft is named in the address, so that Back opens it", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    await ask(ready);
+    await userEvent.click(settings());
+    await save.answer({ status: "saved", bookId: id });
+
+    await waitFor(() => expect(loads).toEqual([SETTINGS]));
+    expect(window.location.search).toBe(`?book=${id}`);
+  });
+
+  it("leaves it to the browser to ask when the change could not be saved", async () => {
+    saveDraft.mockResolvedValue({ status: "error" });
+    show({ draft });
+    await userEvent.type(planBox(), " One is lost.");
+    await userEvent.click(settings());
+
+    await waitFor(() => expect(loads).toEqual([SETTINGS]));
+    expect(asksBeforeLeaving()).toBe(true);
+    // Who stays can go on: the saving is not held.
+    await alertSaying("Could not save. Try again.");
+    saveDraft.mockResolvedValue({ status: "saved", bookId: id });
+    await press("Try again");
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+  });
+
+  it("does not hold a press that opens another tab", async () => {
+    saveDraft.mockReturnValueOnce(new Promise(() => {}));
+    show({ draft });
+    await press(/^Short/);
+    fireEvent.click(settings(), { ctrlKey: true });
+
+    expect(loads).toEqual([SETTINGS]);
+  });
+
+  it("stays when the line went away while it saved", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    show({ draft });
+    await press(/^Short/);
+    await userEvent.click(settings());
+    await press(/^Character-building story/);
+    await save.answer({ status: "saved", bookId: id });
+
+    expect(loads).toEqual([]);
+  });
+
+  it("stays when the book is started while it saved", async () => {
+    const save = later<SaveAnswer>();
+    saveDraft.mockReturnValueOnce(save.promise);
+    startStoryBook.mockReturnValueOnce(new Promise(() => {}));
+    show({ draft });
+    await press(/^Short/);
+    await userEvent.click(settings());
+    await userEvent.click(startButton());
+    await save.answer({ status: "saved", bookId: id });
+
+    await waitFor(() => expect(startStoryBook).toHaveBeenCalledTimes(1));
+    expect(loads).toEqual([]);
   });
 });
