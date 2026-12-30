@@ -134,6 +134,40 @@ describe("a picture", () => {
   });
 });
 
+describe("the service's own flag for an unsafe picture", () => {
+  const images = [{ url: "https://files.example.com/a.jpg" }];
+
+  it.each<[string, object]>([
+    ["the first", { images, has_nsfw_concepts: [true] }],
+    ["another than the one we use", { images, has_nsfw_concepts: [false, true] }],
+    ["one among odd values", { images, has_nsfw_concepts: [null, "no", true] }],
+    ["a bad address", { images: [{ url: 7 }], has_nsfw_concepts: [true] }],
+    ["no address", { images: [{}], has_nsfw_concepts: [true] }],
+    ["no list of pictures", { has_nsfw_concepts: [true] }],
+  ])("refuses the picture: %s", async (_case, body) => {
+    const { start, sentTo } = open({ result: [says(body)] });
+    const error = await thrownBy(start());
+
+    expect(error).toMatchObject({ code: "provider_refused" });
+    expectOwnWords(error);
+    expect(sentTo("result")).toHaveLength(1);
+    expect(sentTo("cancel")).toHaveLength(0);
+  });
+
+  it.each<[string, object]>([
+    ["false", { has_nsfw_concepts: [false] }],
+    ["absent", {}],
+    ["null", { has_nsfw_concepts: null }],
+    ["not a list", { has_nsfw_concepts: "unknown" }],
+    ["an empty list", { has_nsfw_concepts: [] }],
+    ["a list of odd values", { has_nsfw_concepts: [null, "no"] }],
+  ])("does not lose the picture when it is %s", async (_case, flag) => {
+    const { start } = open({ result: [says({ images, ...flag })] });
+
+    expect(await start()).toMatchObject({ picture: { url: "https://files.example.com/a.jpg" } });
+  });
+});
+
 describe("how it ends without a picture", () => {
   it.each<[string, Answer, string]>([
     ["its content rules", "content-policy", "provider_refused"],

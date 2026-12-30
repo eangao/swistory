@@ -302,6 +302,20 @@ describe("how Jesus is shown", () => {
         "Jesus himself is not in the picture",
       );
     });
+
+    it.each(kinds)("holds when somebody else's name has him in it (%s)", (kind) => {
+      for (const jesus of choices) {
+        const prompt = character("Mary with Baby Jesus", { kind, jesus }, "A young woman in a blue robe.");
+        expect(prompt).toContain("Jesus himself is not in the picture");
+        expect(prompt).toContain("front view");
+      }
+    });
+
+    it.each(["Jesus", "Jesus Rivera", "Young Jesus", "Maria Jesus"])("a child's own name leaves nobody out: %s", (name) => {
+      for (const jesus of choices) {
+        expect(character(name, { kind: "character", jesus }, "A boy of seven.")).not.toContain("not in the picture");
+      }
+    });
   });
 });
 

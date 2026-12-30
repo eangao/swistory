@@ -3,7 +3,7 @@
 import type { JesusDepiction, MethodInput, NamedPicture, PictureStyle } from "../contract";
 import { typed } from "../prompts/shared";
 import { isGod } from "./is-god";
-import { isJesus, namesJesus } from "./is-jesus";
+import { hasJesusInName, isJesus, namesJesus } from "./is-jesus";
 import { STYLE_WORDS } from "./style-words";
 
 type SceneInput = MethodInput<"picture", "pagePicture">;
@@ -144,8 +144,8 @@ export function characterPrompt({
     isHim && (isFromBehind ? HIS_BACK : HIS_FACE),
     // One figure only, so a mother with him in her arms is drawn without him, whatever the choice.
     !isHim &&
-      namesJesus(description, [name]) &&
-      "Where the look has Jesus, leave him out. Jesus himself is not in the picture.",
+      (hasJesusInName(name) || namesJesus(description, [name])) &&
+      "Where the name or the look has Jesus, leave him out. Jesus himself is not in the picture.",
     "Where the look has God the Father, show only warm light. He himself is never drawn.",
     plainThings("look"),
     NO_LETTERS,

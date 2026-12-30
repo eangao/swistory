@@ -28,6 +28,14 @@ const resultSchema = z.object({
   usage: z.object({ cost: z.number().nonnegative() }).nullable().catch(null),
 });
 
+/** The service's own flags, one for each picture. A missing or an odd one says nothing. */
+const flaggedSchema = z.object({ has_nsfw_concepts: z.array(z.unknown()) });
+
+function isFlagged(data: unknown): boolean {
+  const flagged = flaggedSchema.safeParse(data);
+  return flagged.success && flagged.data.has_nsfw_concepts.includes(true);
+}
+
 const failureSchema = z.object({ detail: z.array(z.unknown()).min(1) });
 const refusalSchema = z.object({ type: z.enum(["content_policy_violation", "no_media_generated"]) });
 const isRefusalEntry = (entry: unknown) => refusalSchema.safeParse(entry).success;
@@ -123,6 +131,8 @@ const isVerdict = (error: unknown) =>
 const noPicture = () => new ProviderError("invalid_output", "The picture service's answer holds no picture");
 
 function toDrawn(data: unknown, requestId: string): Drawn {
+  // First, so that a flagged answer is a refusal whatever else is wrong with it.
+  if (isFlagged(data)) throw new ProviderError("provider_refused", "The picture service marked its picture as unsafe");
   const result = resultSchema.safeParse(data);
   if (!result.success) throw noPicture();
   const { images, usage } = result.data;

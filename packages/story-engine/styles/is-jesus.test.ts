@@ -1,4 +1,4 @@
-import { isJesus, namesJesus } from "./is-jesus";
+import { hasJesusInName, isJesus, namesJesus } from "./is-jesus";
 
 const his = [
   "Jesus",
@@ -31,6 +31,13 @@ const his = [
   "The man Jesus",
   "Jesus the Light of the World",
   "The Good Shepherd (Jesus)",
+  "Crucified Jesus",
+  "Carpenter Jesus",
+  "Jesus the Carpenter",
+  "Our Savior Jesus Christ",
+  "Young Carpenter Jesus",
+  "Mary's son Jesus",
+  "The man called Jesus",
 ];
 
 describe("isJesus", () => {
@@ -40,6 +47,13 @@ describe("isJesus", () => {
 
   it.each([
     "Mary, the mother of Jesus",
+    "Mary and Jesus",
+    "Mary & Jesus",
+    "Mary with Baby Jesus",
+    "Mary holding Baby Jesus",
+    "Friend to Jesus",
+    "The disciple who loved Jesus",
+    "Jesus' friend, a follower of Christ",
     "Mother of Jesus",
     "Mary (mother of Jesus)",
     "Jesus' disciple",
@@ -52,6 +66,7 @@ describe("isJesus", () => {
     "Jesus (Barabbas)",
     "Jesus Justus",
     "Jesus, called Justus",
+    "Jesus called Justus",
     "Joshua",
     "Christian",
     "Christopher",
@@ -61,7 +76,17 @@ describe("isJesus", () => {
     expect(isJesus("bible", name)).toBe(false);
   });
 
-  it.each(["Jesus", "Young Jesus", "Jesus Rivera", "Jesus David", "A follower of Christ", "Christopher"])(
+  it.each([
+    "Jesus",
+    "Young Jesus",
+    "Jesus Rivera",
+    "Jesus David",
+    "Ana de Jesus",
+    "Maria Jesus Nazareth",
+    "Carpenter Jesus",
+    "A follower of Christ",
+    "Christopher",
+  ])(
     "in a character-building story, or with no kind, a child or a friend: %s",
     (name) => {
       expect(isJesus("character", name)).toBe(false);
@@ -96,4 +121,16 @@ describe("namesJesus", () => {
     expect(namesJesus("A play of Jesus.", ["Jesus of Nazareth"])).toBe(true);
     expect(namesJesus("A play of Jesus.", ["Jesus's friend"])).toBe(true);
   });
+});
+
+describe("hasJesusInName", () => {
+  it.each(["Mary with Baby Jesus", "Mary and Jesus", "Mary, the mother of Jesus", "A follower of Christ", "Crucified Jesus Christ"])(
+    "yes: %s",
+    (name) => expect(hasJesusInName(name)).toBe(true),
+  );
+
+  it.each(["Jesus", "Jesus Rivera", "Young Jesus", "Maria Jesus", "Ana de Jesus", "Jesus called Justus", "Jesus Barabbas", "Christopher"])(
+    "no, it is the character's own: %s",
+    (name) => expect(hasJesusInName(name)).toBe(false),
+  );
 });
