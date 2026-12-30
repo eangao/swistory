@@ -247,5 +247,22 @@ describe("readMadeFile", () => {
         message: expect.not.stringContaining("secret"),
       });
     });
+
+    it("a fetch that fails keeps what it said to itself, since that can hold the address", async () => {
+      vi.stubGlobal("fetch", async () => {
+        throw new TypeError(`fetch failed for ${file.url}`, { cause: new Error(file.url) });
+      });
+      const error = await readMadeFile(file).catch((thrown: unknown) => thrown as Error);
+
+      expect(error).toMatchObject({ code: "provider_unavailable", message: "A made file could not be read" });
+      expect((error as Error).cause).toBeUndefined();
+    });
+
+    it("a read that was stopped says that the job ended", async () => {
+      vi.stubGlobal("fetch", async () => {
+        throw new TypeError(file.url);
+      });
+      await expect(readMadeFile(file, { signal: AbortSignal.abort() })).rejects.toMatchObject({ code: "job_ended" });
+    });
   });
 });

@@ -155,6 +155,22 @@ describe("how it ends without a picture", () => {
     expect(sentTo("cancel")).toHaveLength(0);
   });
 
+  it("is not lost over a second entry that is wrong", async () => {
+    const images = [{ url: "https://files.example.com/a.jpg" }, { url: 7 }];
+    const { start } = open({ result: [says({ images })] });
+
+    expect(await start()).toMatchObject({ picture: { url: "https://files.example.com/a.jpg" } });
+  });
+
+  it("finds a refusal that is not the first thing the service says", async () => {
+    const detail = [{ type: "some_error", msg: SECRET }, { msg: SECRET }, { type: "content_policy_violation" }];
+    const { start } = open({ result: [() => Response.json({ detail }, { status: 422 })] });
+    const error = await thrownBy(start());
+
+    expect(error).toMatchObject({ code: "provider_refused" });
+    expectOwnWords(error);
+  });
+
   it("reads the reason of a request that failed, which the queue also calls completed", async () => {
     const { start } = open({ status: ["completed-with-error"], result: ["content-policy"] });
 
@@ -270,6 +286,23 @@ describe("a paid picture is not lost to one bad read", () => {
     expect(sentTo(step)).toHaveLength(2);
     expect(sentTo("cancel").map(({ method, url }) => [method, url])).toEqual([["PUT", `${QUEUE}/cancel`]]);
     expect(new Set(sent.map(({ url }) => new URL(url).host))).toEqual(new Set(["queue.fal.run"]));
+  });
+});
+
+describe("two bad reads of the status in a row", () => {
+  it.each<[string, Answer, string]>([
+    ["401", failure(401), "provider_error"],
+    ["404", failure(404), "provider_error"],
+    ["not JSON", notJson, "invalid_output"],
+  ])("%s ends it, and asks for the cancel", async (_case, answer, code) => {
+    const { start, sentTo } = open({ status: [answer] });
+    const error = await thrownBy(start());
+
+    expect(error).toMatchObject({ code });
+    expectOwnWords(error);
+    expect(sentTo("status")).toHaveLength(2);
+    expect(sentTo("result")).toHaveLength(0);
+    expect(sentTo("cancel")).toHaveLength(1);
   });
 });
 

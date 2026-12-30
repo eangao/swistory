@@ -15,20 +15,22 @@ const completedSchema = z.object({ status: z.literal("COMPLETED") });
 const side = z.number().int().positive().nullable().catch(null);
 
 /** Only the address must be right. A paid picture is not thrown away over what is said about it. */
+const imageSchema = z.object({
+  url: z.url({ protocol: /^https$/ }),
+  content_type: z.string().startsWith("image/").catch("image/jpeg"),
+  width: side,
+  height: side,
+});
+
+/** Only the first picture is used, so nothing after it can lose it. */
 const resultSchema = z.object({
-  images: z.array(
-    z.object({
-      url: z.url({ protocol: /^https$/ }),
-      content_type: z.string().startsWith("image/").catch("image/jpeg"),
-      width: side,
-      height: side,
-    }),
-  ),
+  images: z.array(z.unknown()),
   usage: z.object({ cost: z.number().nonnegative() }).nullable().catch(null),
 });
 
-const failureSchema = z.object({ detail: z.array(z.object({ type: z.string() })).min(1) });
-const REFUSALS = ["content_policy_violation", "no_media_generated"];
+const failureSchema = z.object({ detail: z.array(z.unknown()).min(1) });
+const refusalSchema = z.object({ type: z.enum(["content_policy_violation", "no_media_generated"]) });
+const isRefusalEntry = (entry: unknown) => refusalSchema.safeParse(entry).success;
 
 function parseJson(text: string): { body: unknown } | null {
   try {
@@ -43,8 +45,8 @@ const isOutage = (status: number) => status === 408 || status === 429 || status 
 function isRefusal(response: Response, text: string): boolean {
   if (response.status !== 422) return false;
   const failure = failureSchema.safeParse(parseJson(text)?.body);
-  const type = failure.success ? failure.data.detail[0]?.type : response.headers.get("x-fal-error-type");
-  return REFUSALS.includes(type ?? "");
+  if (failure.success) return failure.data.detail.some(isRefusalEntry);
+  return isRefusalEntry({ type: response.headers.get("x-fal-error-type") });
 }
 
 /** Our own words and a status number: the service's message can hold the prompt. */
@@ -118,13 +120,16 @@ async function readTwice<T>(
 const isVerdict = (error: unknown) =>
   error instanceof ProviderError && (error.code === "provider_refused" || error.code === "provider_error");
 
+const noPicture = () => new ProviderError("invalid_output", "The picture service's answer holds no picture");
+
 function toDrawn(data: unknown, requestId: string): Drawn {
   const result = resultSchema.safeParse(data);
-  if (!result.success) throw new ProviderError("invalid_output", "The picture service's answer holds no picture");
+  if (!result.success) throw noPicture();
   const { images, usage } = result.data;
-  const image = images[0];
-  if (!image) throw new ProviderError("provider_refused", "The picture service made no picture");
-  const { url, content_type: mimeType, width, height } = image;
+  if (images.length === 0) throw new ProviderError("provider_refused", "The picture service made no picture");
+  const image = imageSchema.safeParse(images[0]);
+  if (!image.success) throw noPicture();
+  const { url, content_type: mimeType, width, height } = image.data;
   const size = width && height ? { width, height } : { width: null, height: null };
   return { picture: { url, mimeType, ...size }, requestId, costUsd: usage?.cost ?? null };
 }
